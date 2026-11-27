@@ -1,0 +1,99 @@
+# db. Revit Skills
+
+**db.Addin Builder makes any AI assistant write Revit add-ins that don't crash, undo in one step, speak the project's units and tell the user exactly what changed - in C#, pyRevit or Dynamo.**
+
+By Ajay Vardhu. Version 0.1 (preview).
+
+## The problem
+
+Ask an AI for a Revit tool and the code usually compiles. Then, inside Revit:
+
+- the floating window crashes Revit when you click Apply
+- Ctrl+Z undoes 1 of 200 changes
+- you type 100 mm and the wall moves 30 metres
+- fifty warning dialogs appear in a row
+- on a workshared model, half the elements are silently missed
+- on a big model Revit shows "Not Responding" and the user ends the process
+- it loads in Revit 2024 and fails in 2025
+
+These are not coding mistakes. They are Revit rules that a general assistant does not apply unless told.
+
+## What the skill does
+
+It gives the assistant eight runtime rule cards, nine architecture checks, a set of UX defaults and a beginner mode. Each card has the symptom, the wrong code AI usually writes, the right pattern in C# and pyRevit, and a two-minute check to run in Revit.
+
+| Card | Fixes |
+|---|---|
+| 1 Threading | Modeless windows and the API context (ExternalEvent) |
+| 2 Transactions | One action, one undo |
+| 3 Units | Project units instead of internal feet |
+| 4 Failures | Warning dialogs during batch writes |
+| 5 Worksharing | Elements owned by other users, with a skip report |
+| 6 Progress | Progress and Cancel on long runs |
+| 7 Versions | .NET 4.8, .NET 8, .NET 10, 64-bit ElementId, and a per-year change matrix |
+| 8 pyRevit | IronPython vs CPython, real `forms` functions, bundle layout |
+
+## Tools the assistant runs
+
+Rules alone depend on the assistant remembering them. These scripts do not.
+
+| Tool | What it does |
+|---|---|
+| `scripts/db_check.py` | Scans `.py`, `.cs`, `.csproj` and Dynamo `.dyn` files, or pasted code, for the rule-card faults: transactions in loops, hard-coded units, work on another thread, invented `pyrevit.forms` functions, Python 3 syntax in IronPython scripts, static documents and more. The assistant runs it on its own code before you see it. |
+| `scripts/db_new_pyrevit.py` | Creates a complete pyRevit button from tested starter files: selection scope, one undo step, worksharing skips, result report, light and dark icons. |
+
+Both use only Python's standard library and are covered by the tests in `tests/`. You can also run the check yourself on any existing tool:
+
+    python skills/db-addin-builder/scripts/db_check.py path/to/your/extension
+
+They need an assistant that can run code. In a plain chat the assistant applies the same rules by reading.
+
+**Architecture checks** scale with the tool (script, team tool, product): logic separated from the API, nothing heavy at Revit startup, no static documents, a deliberate home for data, writable settings and logs, one codebase for all years, library clashes, narrow events, and a real install and update path.
+
+**Beginner mode** is for architects and BIM coordinators building a first tool with AI: whole files with exact folder paths, one step at a time, plain words, safety rules for trying a tool on a model, and what to copy when something fails.
+
+**Any stage.** Bring a rough idea, a design, a request for code, a failing script, working code to review, or a finished tool to release. The skill starts at the stage you ask for and does not make you repeat earlier ones.
+
+## Honest status
+
+Every card carries evidence per Revit year: `From docs`, `Compiles` (C# built against that year's API in CI), or `Ran in Revit`. In v0.1 no card has been run inside Revit yet; see [TESTING.md](TESTING.md) for the log. Treat the patterns as drafts until that table fills in.
+
+## Revit versions
+
+The skill targets Revit 2021 to 2027 and tells the assistant how to write one codebase for several years. The author runs Revit 2024. Other years are checked by compiling against their API and by contributors who have them installed: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Install
+
+The skill is the folder [skills/db-addin-builder](skills/db-addin-builder/SKILL.md). Copy that whole folder into your assistant's skills directory. Common locations (confirm in your tool's documentation):
+
+| Assistant | Folder |
+|---|---|
+| Claude Code | `~/.claude/skills/` or `<project>/.claude/skills/` |
+| Codex | `~/.codex/skills/` |
+| Cursor | `~/.cursor/skills/` or `<project>/.cursor/skills/` |
+| Other Agent Skills clients | `<project>/.agents/skills/` |
+
+Then just ask for a Revit tool as usual. The skill loads when the request matches.
+
+**No skill support, no pyRevit, no GitHub?** See [COPILOT.md](COPILOT.md). It covers offices where people only have a chat assistant such as Microsoft 365 Copilot Chat: a shared agent or a pasted prompt ([PROMPT.md](PROMPT.md)), and tools that run in Dynamo, which ships with Revit.
+
+## Try it
+
+- "Make a pyRevit tool that renumbers the selected doors clockwise."
+- "Build a C# modeless window that edits the Comments of whatever I select."
+- "My add-in works in Revit 2024 but will not load in 2025. Here is the csproj."
+- "This script freezes Revit on our 900 MB model. Fix it."
+- "I'm an architect, I've never coded. I want a button that lists doors with no Mark."
+- "Review how this add-in is structured before we roll it out to the office."
+
+## Benchmark
+
+[benchmark/tasks.md](benchmark/tasks.md) lists ten tasks chosen because assistants commonly get them wrong. `benchmark/check_static.py` does a first automatic pass on the generated code; the Revit run decides. No results are published yet.
+
+## Roadmap
+
+One skill covers every stage. Next, in order: run the cards in Revit 2024, publish compile results for 2021 to 2027, add an error decoder (paste an error, get the cause and fix), add tested starter templates.
+
+## Scope
+
+Built from public Autodesk and pyRevit documentation and the author's own experience. It contains no employer or client standards, templates or project data. Not affiliated with Autodesk.

@@ -1,0 +1,103 @@
+---
+name: db-addin-builder
+description: Write, fix or debug Autodesk Revit add-in code in C# or pyRevit so it is safe inside Revit - no crashes from modeless windows, one undo step, project units, handled warnings, worksharing skips reported, progress with cancel, and correct builds per Revit version. Use whenever generating or editing Revit API code, a pyRevit script or bundle, a WPF or pyRevit form for Revit, a .csproj or .addin manifest for a Revit add-in, when structuring or reviewing how an add-in is put together, when a Revit tool crashes, freezes or misbehaves, and when someone who is not a programmer (an architect or BIM coordinator) wants to build a Revit tool with AI.
+---
+
+# db.Addin Builder
+
+Revit code that compiles is often unsafe inside Revit. This skill holds rule cards for the faults that general coding knowledge misses. Apply the cards that match the task; ignore the rest.
+
+## 0. Start where the user is
+
+People arrive at any stage, with anything from a rough idea to a failing tool. Do the stage they asked for. Do not walk them back through earlier stages.
+
+| They bring | They want | Do this |
+|---|---|---|
+| A problem or idea, no code | To know if and what to build | Ask what they do by hand today and how often. Check whether Revit already does it. Recommend build, narrow, or use what exists. Then outline the tool in Revit terms. |
+| A described tool, no code | A design | Walk one real job from click to checked result: scope, inputs, preview, result, undo. Use references/ux-defaults.md, and references/architecture.md step 1 to size it. |
+| A clear request | Code | Sections 1 to 6 below. |
+| Code that fails, or an error message | A fix | Get the full error text, Revit year, engine or runtime, and what was selected. Find the first point where behavior leaves the intent. Match the symptom to a card. Change only what the fix needs. |
+| Working code | A review | Report findings, most harmful to users first, each with evidence, the card it breaks, the fix and a check. Edit the code only if asked. |
+| A finished tool | To share or release it | references/versions.md for builds and install, references/architecture.md A5 to A9. State which Revit years have real evidence. |
+
+Rules for every stage:
+
+- Read what they supplied before asking anything. Ask one question at a time, only when the answer changes the work.
+- Keep what already exists: their naming, structure and choices. Do not rewrite working parts that were not asked about.
+- If something from an earlier stage makes the requested work unsafe (for example a fix that would still write to the wrong scope), say it in one line, then carry on with what they asked.
+- A small request gets a small answer. Renaming a button does not need a design review.
+
+## 1. Establish the target before writing code
+
+Find these from the project first (`.csproj` TargetFramework, `.addin`, `bundle.yaml`, the `script.py` first line). Ask one short question only when a missing fact changes the code.
+
+- Where the code will run: C# add-in, pyRevit (IronPython or CPython), a Dynamo Python node, or a Revit macro. If the user cannot install software, or has no pyRevit and no compiler, read references/no-install.md and use that route.
+- Revit versions to support, lowest and highest. "Any version" means 2021 to the newest release; say so.
+- Window type: none, modal dialog, or modeless (stays open while the user works in Revit).
+- Does the command write to the model, and to roughly how many elements?
+- Who is asking: a developer, or someone who knows Revit but not code? For the second, read references/beginner.md before answering and follow it throughout.
+
+If a fact stays unknown, state the assumption in one line and continue.
+
+## 2. Open the cards the task needs
+
+| The task involves | Read |
+|---|---|
+| A window that stays open, or any API call from a button click, timer, Task or thread | references/threading.md |
+| Any write to the model | references/transactions.md |
+| A length, area, angle or other measured value shown to or typed by the user | references/units.md |
+| Batch writes that can raise Revit warnings | references/failures.md |
+| Models that may be workshared | references/worksharing.md |
+| More than about 200 elements, or any run over 2 seconds | references/progress-cancel.md |
+| More than one Revit year, "any version", or a member that may not exist in the target year | references/version-matrix.md |
+| A .csproj, .addin manifest, build per Revit year, ElementId numbers | references/versions.md |
+| Any pyRevit script, bundle or form | references/pyrevit.md |
+| Any dialog, message, ribbon button or icon | references/ux-defaults.md |
+| A tool with several commands, a tool other people will use, stored data, settings, startup code, events, or a review of an add-in's structure | references/architecture.md |
+| The user is not a programmer, or asks where to put a file or how to run it | references/beginner.md |
+| The user cannot install anything, has only a chat assistant, or asks for Dynamo or a macro | references/no-install.md |
+| Checking code when you cannot run the safety check script | references/safety-check.md |
+
+## 3. Rules that always apply
+
+1. Call the Revit API only from a valid API context: inside `IExternalCommand.Execute`, an `IExternalEventHandler.Execute`, or a Revit event handler. Never from `Task.Run`, a thread, a timer or a modeless window's button handler.
+2. One user action equals one entry in Revit's Undo list.
+3. Never show or accept Revit internal units (decimal feet). Convert with the document's own unit settings.
+4. Never hard-code unit factors such as 304.8.
+5. Respect the current selection. If nothing is selected, say what scope will be used before writing.
+6. A command that writes ends with a result: how many changed, how many skipped and why.
+7. Error text names the elements and the next action. Never show a raw exception to the user.
+8. Store `ElementId` and re-fetch elements; do not keep `Element` objects between user actions.
+9. Write code that works in every supported Revit year. Where years differ (element id numbers, theme, data types), put the difference in one compatibility helper and call that everywhere.
+10. Do not invent API members. If unsure a member exists in the target Revit or pyRevit version, say so and give the user a one-line check.
+
+## 4. Check the code before handing it over
+
+Every piece of Revit code you write or review goes through the safety check first. It finds the card faults in a second and does not forget a rule.
+
+- **You can run code:** `python scripts/db_check.py <file or folder>`. It reads `.py`, `.cs`, `.csproj` and Dynamo `.dyn` files. For code that exists only in the chat (pasted, or shown from an online repository), save it to a file first, or pipe it: `python scripts/db_check.py - --lang pyrevit`. Languages: `pyrevit`, `pyrevit-cpython`, `dynamo`, `cs`.
+- **You cannot run code:** read the code against references/safety-check.md yourself, and say the check was done by reading.
+
+Fix every ERROR before the user sees the code. Fix each WARN or say why it is acceptable here. In one line, tell the user the result. A clean check means no known fault was found; it does not mean the tool was run in Revit.
+
+To review an existing codebase, run the check on the whole folder first and read only the files it flags, then the entry points.
+
+## 5. Start new pyRevit tools from the starter
+
+Do not write a new pyRevit button from scratch. When you can run code:
+
+`python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind read|write`
+
+It creates the full extension folder, a script that already follows the cards (selection scope, one undo step, worksharing skips, result report), `bundle.yaml`, light and dark icons and `lib/dbcompat.py`. Then edit the generated `script.py` for the user's job. Use `--kind read` for a first tool. When you cannot run code, copy the matching file from `assets/pyrevit/` instead.
+
+## 6. Finish honestly
+
+State what was actually verified: read only, compiled, unit-tested outside Revit, or run inside Revit (which version). Then give the shortest in-Revit check: setup, action, expected result. Each card has a Verify step to reuse.
+
+## Card status labels
+
+Each card carries a status, per Revit year where known. `Ran in Revit <years>` means someone ran the Verify step in those years. `Compiles <years>` means the C# compiled against those years' API, which proves members exist and nothing about behavior. `From docs` means it follows Autodesk or pyRevit documentation only. `Untested` means the pattern is drafted only. When the user's Revit year has no `Ran in Revit` evidence for a card you rely on, say so in one line and give the Verify step.
+
+## Working with other skills
+
+This skill covers runtime safety. If the host exposes a Revit API reference skill (for exact member signatures) or a pyRevit extension-authoring skill (for bundle packaging), use it for that question and keep these rules for behavior inside Revit. When advice conflicts, prefer whichever is verified for the target Revit version.
