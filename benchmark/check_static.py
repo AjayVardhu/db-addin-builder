@@ -4,9 +4,14 @@ Usage: python benchmark/check_static.py <task number> <file with the generated c
 
 A PASS means the safe pattern is present and known-bad patterns are absent.
 It does not prove the code works. The Revit run decides.
+
+Comments and docstrings are removed before matching, so a note such as
+"do not use IntegerValue" neither fails nor passes a task.
 """
+import io
 import re
 import sys
+import tokenize
 from pathlib import Path
 
 # Each task: patterns that must appear (every one), and patterns that must not.
@@ -41,6 +46,51 @@ TASKS = {
 }
 
 
+PYTHON_TASKS = {2, 5, 7, 8, 10}
+
+
+def strip_python(code):
+    """Python with comments and docstrings blanked, using the tokenizer so that
+    a '#' or a triple quote inside an ordinary string is left alone."""
+    lines = code.splitlines()
+    spans = []  # (start row, start col, end row, end col), rows from 1
+    previous = tokenize.NEWLINE
+    try:
+        for tok in tokenize.generate_tokens(io.StringIO(code).readline):
+            if tok.type == tokenize.COMMENT:
+                spans.append(tok.start + tok.end)
+            elif tok.type == tokenize.STRING and previous in (
+                    tokenize.NEWLINE, tokenize.INDENT, tokenize.DEDENT):
+                spans.append(tok.start + tok.end)  # a string standing alone: a docstring
+            if tok.type not in (tokenize.NL, tokenize.COMMENT):
+                previous = tok.type
+    except (tokenize.TokenError, IndentationError, SyntaxError):
+        pass  # not valid Python to the end: keep what was found so far
+    for r1, c1, r2, c2 in reversed(spans):
+        if r1 == r2:
+            lines[r1 - 1] = lines[r1 - 1][:c1] + lines[r1 - 1][c2:]
+        else:
+            lines[r1 - 1] = lines[r1 - 1][:c1]
+            for row in range(r1, r2 - 1):
+                lines[row] = ""
+            lines[r2 - 1] = lines[r2 - 1][c2:]
+    return "\n".join(lines)
+
+
+def strip_comments(task, code):
+    """Code with comments and docstrings blanked. Line count and indentation are kept."""
+    def blank(match):
+        return "\n" * match.group(0).count("\n")
+
+    if task in PYTHON_TASKS:
+        return strip_python(code)
+
+    # C#, .csproj and .addin
+    code = re.sub(r"/\*[\s\S]*?\*/", blank, code)
+    code = re.sub(r"<!--[\s\S]*?-->", blank, code)
+    return "\n".join(re.sub(r"(?<!:)//.*$", "", line) for line in code.splitlines())
+
+
 def transaction_in_loop(code):
     """True when a transaction is opened on a line indented deeper than a loop above it."""
     lines = code.splitlines()
@@ -60,6 +110,7 @@ def transaction_in_loop(code):
 
 def check(task, code):
     spec = TASKS[task]
+    code = strip_comments(task, code)
     problems = []
     for pattern in spec["require"]:
         if not re.search(pattern, code):

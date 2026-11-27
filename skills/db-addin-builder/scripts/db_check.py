@@ -214,9 +214,15 @@ def check_text(text, lang):
 
     if not re.search(r"ExternalEvent", code):
         show = r"\.Show\s*\(\s*\)" if lang == "cs" else r"\.show\s*\(\s*\)"
+        # Revit's own TaskDialog is modal: dialog.Show() on one is not a modeless window.
+        task_dialogs = set(re.findall(r"\b(\w+)\s*=\s*(?:new\s+)?TaskDialog\s*\(", code))
         for number, line in enumerate(lines, 1):
-            if re.search(show, line):
-                results.append(file_finding("modeless-no-event", number))
+            found = re.search(r"(\w+)?" + show, line)
+            if not found:
+                continue
+            if found.group(1) in task_dialogs or "TaskDialogResult" in line:
+                continue
+            results.append(file_finding("modeless-no-event", number))
 
     if lang in PYREVIT:
         for number, line in enumerate(lines, 1):

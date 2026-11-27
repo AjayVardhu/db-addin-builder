@@ -1,0 +1,179 @@
+<!-- ===== File: DbLogSelectedId.csproj ===== -->
+<!--
+  Assumptions (nobody was available to ask):
+  - Add-in name "DbLogSelectedId"; rename freely, but keep the names in the two .addin files in step.
+  - Revit 2024 and 2025 are installed in the default folder on the build machine.
+    If one is not, replace the two HintPath references with a NuGet package of
+    Revit API reference assemblies for that year.
+  - Revit 2024 runs add-ins on .NET Framework 4.8 and Revit 2025 on .NET 8, so ONE DLL
+    cannot serve both. This one project produces two builds:
+        dotnet build -c R24     ->  bin\R24\DbLogSelectedId.dll   (net48)
+        dotnet build -c R25     ->  bin\R25\DbLogSelectedId.dll   (net8.0-windows)
+    Always pass -c R24 or -c R25; there is no Debug/Release configuration.
+  - Autodesk is moving Revit 2025 to .NET 10 through updates. Confirm the runtime of
+    the installed 2025 build and re-test the R25 build after each Revit update.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Configurations>R24;R25</Configurations>
+    <AssemblyName>DbLogSelectedId</AssemblyName>
+    <RootNamespace>DbLogSelectedId</RootNamespace>
+    <UseWPF>true</UseWPF>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <!-- Fixed, predictable output folders that the .addin files point at. -->
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <OutputPath>bin\$(Configuration)\</OutputPath>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)'=='R24'">
+    <TargetFramework>net48</TargetFramework>
+    <RevitVersion>2024</RevitVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='R25'">
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <RevitVersion>2025</RevitVersion>
+    <!-- Add-in is loaded by Revit, not started as an app. -->
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- Gives R2024 / R2025 for #if, to be used only in one Compat file if ever needed. -->
+    <DefineConstants>$(DefineConstants);R$(RevitVersion)</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Private=false: never copy RevitAPI.dll next to the add-in. -->
+    <Reference Include="RevitAPI">
+      <HintPath>$(ProgramW6432)\Autodesk\Revit $(RevitVersion)\RevitAPI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="RevitAPIUI">
+      <HintPath>$(ProgramW6432)\Autodesk\Revit $(RevitVersion)\RevitAPIUI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+</Project>
+
+<!-- ===== File: Addins\2024\DbLogSelectedId.addin  (Revit 2024, .NET Framework 4.8 build) ===== -->
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Manifest for Revit 2024 ONLY. Copy to:
+    %AppData%\Autodesk\Revit\Addins\2024\DbLogSelectedId.addin        (current user)
+    or %ProgramData%\Autodesk\Revit\Addins\2024\                      (all users)
+  Assumption: the R24 build (bin\R24\DbLogSelectedId.dll, net48) is copied to the
+  folder DbLogSelectedId\ next to this manifest. A relative Assembly path is resolved
+  from the Addins\2024 folder. Never point this manifest at the other year's DLL.
+  The AddInId GUID was generated for this add-in; keep it fixed, do not reuse it elsewhere.
+  Assumption: VendorId "DB" - replace with your own vendor id.
+  The command appears under Add-Ins > External Tools.
+-->
+<RevitAddIns>
+  <AddIn Type="Command">
+    <Name>Log Selected Id</Name>
+    <Text>Log Selected Id</Text>
+    <Description>Logs the id number of the selected element.</Description>
+    <Assembly>DbLogSelectedId\DbLogSelectedId.dll</Assembly>
+    <FullClassName>DbLogSelectedId.LogSelectedIdCommand</FullClassName>
+    <AddInId>61350eef-4f82-4657-9ec1-05eeed9653ab</AddInId>
+    <VendorId>DB</VendorId>
+    <VendorDescription>DB</VendorDescription>
+    <VisibilityMode>AlwaysVisible</VisibilityMode>
+  </AddIn>
+</RevitAddIns>
+
+<!-- ===== File: Addins\2025\DbLogSelectedId.addin  (Revit 2025, .NET 8 build) ===== -->
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Manifest for Revit 2025 ONLY. Copy to:
+    %AppData%\Autodesk\Revit\Addins\2025\DbLogSelectedId.addin        (current user)
+    or %ProgramData%\Autodesk\Revit\Addins\2025\                      (all users)
+  Assumption: the R25 build (bin\R25\DbLogSelectedId.dll, net8.0-windows) is copied to the
+  folder DbLogSelectedId\ next to this manifest. A relative Assembly path is resolved
+  from the Addins\2025 folder. Never point this manifest at the other year's DLL.
+  The AddInId GUID was generated for this add-in; keep it fixed, do not reuse it elsewhere.
+  Assumption: VendorId "DB" - replace with your own vendor id.
+  The command appears under Add-Ins > External Tools.
+-->
+<RevitAddIns>
+  <AddIn Type="Command">
+    <Name>Log Selected Id</Name>
+    <Text>Log Selected Id</Text>
+    <Description>Logs the id number of the selected element.</Description>
+    <Assembly>DbLogSelectedId\DbLogSelectedId.dll</Assembly>
+    <FullClassName>DbLogSelectedId.LogSelectedIdCommand</FullClassName>
+    <AddInId>61350eef-4f82-4657-9ec1-05eeed9653ab</AddInId>
+    <VendorId>DB</VendorId>
+    <VendorDescription>DB</VendorDescription>
+    <VisibilityMode>AlwaysVisible</VisibilityMode>
+  </AddIn>
+</RevitAddIns>
+
+// ===== File: LogSelectedIdCommand.cs  (contains the line that logs the selected element's id) =====
+// Read-only command: no transaction, nothing is written to the model.
+// Same source for Revit 2024 and 2025: ElementId.Value (64-bit) exists in both,
+// so no #if is needed. Do NOT use ElementId.IntegerValue (deprecated since 2024).
+using System;
+using System.Diagnostics;
+using System.Linq;
+using Autodesk.Revit.Attributes;
+using Autodesk.Revit.DB;
+using Autodesk.Revit.UI;
+
+namespace DbLogSelectedId
+{
+    [Transaction(TransactionMode.ReadOnly)]
+    public class LogSelectedIdCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+        {
+            try
+            {
+                UIDocument uidoc = commandData.Application.ActiveUIDocument;
+                if (uidoc == null)
+                {
+                    TaskDialog.Show("Log Selected Id", "Open a project or family first, then run the command again.");
+                    return Result.Cancelled;
+                }
+
+                var ids = uidoc.Selection.GetElementIds();
+                if (ids.Count == 0)
+                {
+                    TaskDialog.Show("Log Selected Id", "Nothing is selected. Select one element, then run the command again.");
+                    return Result.Cancelled;
+                }
+
+                // Assumption: "the selected element" means the first one when several are selected.
+                ElementId id = ids.First();
+                long idNumber = id.Value; // 64-bit id number, Revit 2024 and later
+
+                // THE LOG LINE. Assumption: "logs" means the .NET trace output
+                // (visible in the Visual Studio Output window or DebugView).
+                Trace.WriteLine("DbLogSelectedId: selected element id = " + idNumber);
+
+                string note = ids.Count > 1
+                    ? "\n" + (ids.Count - 1) + " other selected element(s) were not logged."
+                    : "";
+                TaskDialog.Show("Log Selected Id", "Logged element id " + idNumber + "." + note);
+                return Result.Succeeded;
+            }
+            catch (Exception ex)
+            {
+                // Full detail goes to the log; the user gets a plain message, not a raw exception.
+                Trace.WriteLine("DbLogSelectedId failed: " + ex);
+                message = "The element id could not be logged. Select one element and try again.";
+                return Result.Failed;
+            }
+        }
+    }
+}
+
+// ===== Verification status =====
+// Safety check (scripts/db_check.py) on the .csproj and .cs: 0 errors, 0 warnings.
+// Not compiled and not run in Revit here: Revit 2024 = not tested, Revit 2025 = not tested.
+// Pattern status is "From docs". Shortest in-Revit check, per year:
+//   1. dotnet build -c R24 (then -c R25); expect zero obsolete-member warnings.
+//   2. Copy that year's DLL and .addin as described in the manifest comment; start that Revit year.
+//   3. Select one wall, run Add-Ins > External Tools > Log Selected Id.
+//      Expected: dialog "Logged element id <number>" and the same number in the trace output.
