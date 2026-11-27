@@ -10,11 +10,11 @@ The skill targets Revit 2021 to 2027. Each card earns evidence per year at three
 
 ## 1. Compiles (C#) - filled by CI
 
-Copy the result of the latest run. As of v0.1 the check has not run yet.
+Result of the GitHub run on 27 Nov 2026 (commit b113f83): every year built with 0 warnings and 0 errors. This covers the C# in `compile-check/Cards.cs` (cards 1 to 7). It does not cover the pyRevit or Dynamo code, or the project file template in the versions card.
 
 | | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 | 2027 |
 |---|---|---|---|---|---|---|---|
-| compile-check/Cards.cs | | | | | | | |
+| compile-check/Cards.cs | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
 
 A red year is useful: it shows exactly which member is missing there. Fix the card, not the check.
 

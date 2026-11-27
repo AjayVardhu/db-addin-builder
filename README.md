@@ -56,7 +56,7 @@ They need an assistant that can run code. In a plain chat the assistant applies 
 
 ## Honest status
 
-Every card carries evidence per Revit year: `From docs`, `Compiles` (C# built against that year's API in CI), or `Ran in Revit`. In v0.1 no card has been run inside Revit yet; see [TESTING.md](TESTING.md) for the log. Treat the patterns as drafts until that table fills in.
+Every card carries evidence per Revit year: `From docs`, `Compiles` (C# built against that year's API in CI), or `Ran in Revit`. The C# patterns compile against the API of every year from 2021 to 2027. No card has been run inside Revit yet; see [TESTING.md](TESTING.md) for the log. Treat the patterns as drafts until that table fills in.
 
 ## Revit versions
 
