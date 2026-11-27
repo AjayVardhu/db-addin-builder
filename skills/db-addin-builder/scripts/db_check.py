@@ -1,0 +1,355 @@
+#!/usr/bin/env python3
+"""db.Addin Builder safety check.
+
+Scans Revit tool code for faults that run fine on paper and fail inside Revit.
+Standard library only. Python 3.8 or later.
+
+  python db_check.py <file or folder> [more paths]     check files (.py .cs .csproj .dyn)
+  python db_check.py - --lang pyrevit < pasted.py      check pasted code from standard input
+  python db_check.py <path> --json                     machine-readable output
+  python db_check.py --rules-md                        print the rules as a Markdown checklist
+
+Languages for --lang: pyrevit, pyrevit-cpython, dynamo, cs
+Exit code: 1 when any ERROR is found (or any WARN with --strict), otherwise 0.
+
+A clean result means none of these known faults were found.
+It does not prove the tool works in Revit.
+"""
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+PY = ("pyrevit", "pyrevit-cpython", "dynamo")
+PYREVIT = ("pyrevit", "pyrevit-cpython")
+ALL = PY + ("cs",)
+
+FORMS_OK = set("""alert alert_ifnot SelectFromList ask_for_string ask_for_unique_string ask_for_one_item
+ask_for_date ask_for_color ask_to_use_selected CommandSwitchWindow GetValueWindow SearchPrompt
+pick_file pick_folder save_file pick_excel_file save_excel_file select_sheets select_views
+select_levels select_revisions select_titleblocks select_viewtemplates select_schedules
+select_open_docs select_parameters select_family_parameters select_swatch select_image
+ProgressBar WPFWindow WarningBar toast inform_wip check_workshared check_selection
+check_modelview check_modeldoc check_familydoc check_viewtype TemplateListItem
+TemplateUserInputWindow ParamDef SheetOption ViewOption""".split())
+
+# id, card, severity, languages, line pattern, message, fix, file-level "unless" pattern
+LINE_RULES = [
+    ("hard-unit", "3 Units", "ERROR", ALL,
+     r"(?<![\w.])(304\.8|0\.3048|3\.2808\d*|0\.00328\d*)(?![\w.])",
+     "Hard-coded unit factor. This is wrong in any project that is not in the assumed unit.",
+     "Convert with UnitUtils.ConvertToInternalUnits / ConvertFromInternalUnits using the document's own unit.", None),
+    ("removed-units-api", "3 Units", "ERROR", ALL,
+     r"\bDisplayUnitType\b|\bUnitType\.UT_|\bDUT_[A-Z]",
+     "Uses the old units API, removed in Revit 2022.",
+     "Use SpecTypeId / UnitTypeId (ForgeTypeId). See references/units.md.", None),
+    ("off-thread", "1 Threading", "ERROR", ALL,
+     r"\bTask\.Run\b|\bBackgroundWorker\b|\bnew\s+Thread\s*\(|\bThreadPool\b|\bthreading\.Thread\b",
+     "Work is started on another thread. The Revit API must only be called on Revit's own thread.",
+     "Keep Revit API calls in the command or an IExternalEventHandler. See references/threading.md.", None),
+    ("element-id-int", "7 Versions", "WARN", ALL,
+     r"\bIntegerValue\b",
+     "ElementId.IntegerValue is deprecated since Revit 2024 and fails on large ids.",
+     "Use .Value, or one compatibility helper if 2023 or older is supported. See references/version-matrix.md.",
+     r"is_newer_than|hasattr\([^)]*[\"']Value[\"']|#if\s"),
+    ("static-document", "A3 Architecture", "ERROR", ("cs",),
+     r"\bstatic\s+(?:readonly\s+)?(?:Document|UIDocument|UIApplication|Element|View)\s+\w+\s*[;={]",
+     "A Revit document or element is kept in a static field. It goes stale when the user switches or closes projects.",
+     "Take the document from the command's arguments each run; store ElementId, not Element.", None),
+    ("unnamed-transaction", "2 Transactions", "WARN", ("cs",),
+     r"new\s+Transaction\s*\(\s*\w+\s*\)|new\s+Transaction\s*\(\s*\w+\s*,\s*\"(?:t|T|tx|test|Test|Transaction|transaction)?\"\s*\)",
+     "Transaction has no meaningful name. The name is what the user sees in the Undo list.",
+     "Name it for what the user did, in Revit terms, for example \"Renumber doors\".", None),
+    ("raw-exception", "UX", "WARN", ("cs",),
+     r"TaskDialog\.Show\s*\([^;]*\b\w+\.(?:ToString\s*\(\s*\)|StackTrace)",
+     "A raw exception or stack trace is shown to the user.",
+     "Show a short message naming the elements and the next action; write details to a log.", None),
+    ("py2-fstring", "8 pyRevit", "ERROR", ("pyrevit",),
+     r"(?<![\w\"'])[fF][rR]?(\"|')",
+     "f-string. The default pyRevit engine (IronPython 2.7) cannot run it.",
+     "Use \"...{}\".format(value), or switch the script to CPython with '#! python3' on line 1.", None),
+    ("py2-syntax", "8 pyRevit", "ERROR", ("pyrevit",),
+     r"\bnonlocal\b|^\s*def\s+\w+\s*\([^)]*\)\s*->|^\s*def\s+\w+\s*\([^)]*:\s*\w[^)=]*\)|^\s*async\s+def\b|\bawait\s",
+     "Python 3 only syntax. The default pyRevit engine (IronPython 2.7) cannot run it.",
+     "Remove type hints, nonlocal and async, or switch the script to CPython with '#! python3'.", None),
+    ("py2-modules", "8 pyRevit", "ERROR", ("pyrevit",),
+     r"^\s*(?:import|from)\s+(?:pathlib|numpy|pandas|dataclasses|typing|asyncio|requests)\b",
+     "This module is not available in the default pyRevit engine (IronPython 2.7).",
+     "Use os.path and the .NET libraries, or switch the script to CPython with '#! python3'.", None),
+    ("dynamo-pyrevit", "no-install", "ERROR", ("dynamo",),
+     r"^\s*(?:import|from)\s+pyrevit\b",
+     "pyrevit is imported in a Dynamo script. It does not exist inside Dynamo.",
+     "Use RevitServices (DocumentManager, TransactionManager). See references/no-install.md.", None),
+    ("dynamo-own-transaction", "no-install", "WARN", ("dynamo",),
+     r"(?<![A-Za-z])Transaction\s*\(",
+     "A Transaction is opened directly in a Dynamo script.",
+     "Use TransactionManager.Instance.EnsureInTransaction(doc) and TransactionTaskDone().", None),
+]
+
+FILE_RULES_DOC = [
+    ("transaction-in-loop", "2 Transactions", "ERROR",
+     "A transaction is opened inside a loop, so each element becomes its own Undo entry.",
+     "Open one transaction around the loop, or wrap the steps in a TransactionGroup and Assimilate."),
+    ("modeless-no-event", "1 Threading", "WARN",
+     "A window is shown modeless (.Show()) and the file has no ExternalEvent. Its buttons cannot safely call the Revit API.",
+     "Use ShowDialog()/show_dialog() if the window need not stay open, otherwise route work through ExternalEvent."),
+    ("unknown-forms-member", "8 pyRevit", "WARN",
+     "A pyrevit.forms member that is not on the confirmed list. Assistants often invent these.",
+     "Check it exists in the installed pyRevit, or use a member listed in references/pyrevit.md."),
+    ("dynamo-no-transaction", "no-install", "WARN",
+     "A Dynamo script writes to the model without TransactionManager.",
+     "Wrap writes in TransactionManager.Instance.EnsureInTransaction(doc) and TransactionTaskDone()."),
+    ("heavy-startup", "A2 Architecture", "WARN",
+     "OnStartup does file, network or dialog work. This slows Revit's start for every user.",
+     "Create the ribbon only; load everything else when a command first runs."),
+    ("workshared-unchecked", "5 Worksharing", "NOTE",
+     "The tool writes to elements and never checks worksharing ownership.",
+     "If models may be workshared, check WorksharingUtils.GetCheckoutStatus and report skipped elements."),
+    ("revitapi-copied", "7 Versions", "WARN",
+     "A RevitAPI reference is not marked Private=false, so RevitAPI.dll may be copied next to the add-in.",
+     "Add <Private>false</Private> to the RevitAPI and RevitAPIUI references."),
+]
+FILE_RULE = {r[0]: r for r in FILE_RULES_DOC}
+
+TXN = r"(?<![A-Za-z])Transaction\s*\("
+WRITES = r"\.Set\s*\(|\.Delete\s*\(|\bCreate\.\w+\s*\(|ElementTransformUtils\.\w+\s*\("
+
+
+def detect(path, text):
+    suffix = path.suffix.lower() if path else ""
+    if suffix == ".cs":
+        return "cs"
+    if suffix == ".csproj":
+        return "csproj"
+    if re.search(r"RevitServices|DocumentManager\.Instance", text):
+        return "dynamo"
+    first = text.lstrip().splitlines()[0] if text.strip() else ""
+    return "pyrevit-cpython" if re.match(r"#!\s*python3", first) else "pyrevit"
+
+
+def clean_lines(text, lang):
+    """Lines with whole-line comments blanked, so rules do not fire on commentary."""
+    out = []
+    for line in text.splitlines():
+        stripped = line.strip()
+        if lang == "cs":
+            if stripped.startswith("//") or stripped.startswith("*") or stripped.startswith("/*"):
+                line = ""
+            else:
+                line = re.sub(r"(?<!:)//.*$", "", line)
+        elif stripped.startswith("#") and not stripped.startswith("#!"):
+            line = ""
+        out.append(line)
+    return out
+
+
+def transaction_in_loop(lines, lang):
+    loop_re = r"\s*(for|foreach|while)\b" if lang == "cs" else r"\s*(for|while)\b.*:\s*$"
+    loops, hits = [], []
+    for number, line in enumerate(lines, 1):
+        if not line.strip() or line.strip() == "{":
+            continue
+        indent = len(line) - len(line.lstrip())
+        loops = [i for i in loops if i < indent]
+        if loops and re.search(TXN, line):
+            hits.append(number)
+        if re.match(loop_re, line):
+            loops.append(indent)
+    return hits
+
+
+def body_after(text, marker):
+    """Text of the brace block that follows the first match of marker (C#)."""
+    found = re.search(marker, text)
+    if not found:
+        return ""
+    start = text.find("{", found.end())
+    if start < 0:
+        return ""
+    depth = 0
+    for i in range(start, len(text)):
+        if text[i] == "{":
+            depth += 1
+        elif text[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[start:i]
+    return text[start:]
+
+
+def finding(rule_id, card, severity, line, message, fix):
+    return {"rule": rule_id, "card": card, "severity": severity, "line": line, "message": message, "fix": fix}
+
+
+def file_finding(rule_id, line=0):
+    _, card, severity, message, fix = FILE_RULE[rule_id]
+    return finding(rule_id, card, severity, line, message, fix)
+
+
+def check_text(text, lang):
+    results = []
+    if lang == "csproj":
+        for block in re.findall(r"<Reference\s+Include=\"RevitAPI(?:UI)?\"[^>]*?(?:/>|>.*?</Reference>)", text, re.S):
+            if not re.search(r"<Private>\s*false\s*</Private>", block, re.I):
+                results.append(file_finding("revitapi-copied"))
+                break
+        return results
+
+    lines = clean_lines(text, lang)
+    code = "\n".join(lines)
+
+    for rule_id, card, severity, langs, pattern, message, fix, unless in LINE_RULES:
+        if lang not in langs:
+            continue
+        if unless and re.search(unless, code):
+            continue
+        for number, line in enumerate(lines, 1):
+            if re.search(pattern, line):
+                results.append(finding(rule_id, card, severity, number, message, fix))
+
+    if lang != "dynamo" and not re.search(r"TransactionGroup|Assimilate", code):
+        for number in transaction_in_loop(lines, lang):
+            results.append(file_finding("transaction-in-loop", number))
+
+    if not re.search(r"ExternalEvent", code):
+        show = r"\.Show\s*\(\s*\)" if lang == "cs" else r"\.show\s*\(\s*\)"
+        for number, line in enumerate(lines, 1):
+            if re.search(show, line):
+                results.append(file_finding("modeless-no-event", number))
+
+    if lang in PYREVIT:
+        for number, line in enumerate(lines, 1):
+            for name in re.findall(r"(?<![\w.])forms\.([A-Za-z_]\w*)", line):
+                if name not in FORMS_OK:
+                    item = file_finding("unknown-forms-member", number)
+                    item["message"] = "forms.%s: %s" % (name, item["message"])
+                    results.append(item)
+
+    if lang == "dynamo" and re.search(WRITES, code) and not re.search(r"TransactionManager", code):
+        results.append(file_finding("dynamo-no-transaction"))
+
+    if lang == "cs" and re.search(r"IExternalApplication", code):
+        startup = body_after(code, r"\bOnStartup\s*\(")
+        if re.search(r"\bFile\.(Read|Open)|HttpClient|WebClient|WebRequest|TaskDialog\.Show|\.ShowDialog\s*\(|Thread\.Sleep", startup):
+            results.append(file_finding("heavy-startup"))
+
+    if re.search(WRITES, code) and re.search(r"\b(for|foreach|while)\b", code) \
+            and not re.search(r"IsWorkshared|GetCheckoutStatus", code):
+        results.append(file_finding("workshared-unchecked"))
+
+    order = {"ERROR": 0, "WARN": 1, "NOTE": 2}
+    return sorted(results, key=lambda r: (order[r["severity"]], r["line"]))
+
+
+def dyn_scripts(text):
+    """Python code of each Python Script node in a Dynamo .dyn file."""
+    try:
+        graph = json.loads(text)
+    except ValueError:
+        return []
+    return [(node.get("Id", "?")[:8], node["Code"]) for node in graph.get("Nodes", [])
+            if isinstance(node, dict) and isinstance(node.get("Code"), str)]
+
+
+def gather(paths):
+    files = []
+    for raw in paths:
+        path = Path(raw)
+        if path.is_dir():
+            for sub in sorted(path.rglob("*")):
+                skip = {"bin", "obj", ".git", "node_modules", "__pycache__"} & set(sub.parts)
+                if sub.is_file() and sub.suffix.lower() in (".py", ".cs", ".csproj", ".dyn") and not skip:
+                    files.append(sub)
+        elif path.is_file():
+            files.append(path)
+        else:
+            print("Not found: %s" % raw, file=sys.stderr)
+    return files
+
+
+LANG_NAME = {"cs": "C#", "csproj": "C# project", "pyrevit": "pyRevit, IronPython 2.7",
+             "pyrevit-cpython": "pyRevit, CPython", "dynamo": "Dynamo Python"}
+
+
+def rules_markdown():
+    rows = [(r[0], r[1], r[2], r[5], r[6]) for r in LINE_RULES] + \
+           [(r[0], r[1], r[2], r[3], r[4]) for r in FILE_RULES_DOC]
+    order = {"ERROR": 0, "WARN": 1, "NOTE": 2}
+    rows.sort(key=lambda r: order[r[2]])
+    out = ["# Safety check rules", "",
+           "**Status:** Generated from scripts/db_check.py. Do not edit by hand; run `python scripts/db_check.py --rules-md`.", "",
+           "These are the faults the safety check script looks for. When you can run code, run the script. "
+           "When you cannot (a chat with no code execution), read the code against this list yourself before handing it over, "
+           "and say that the check was done by reading, not by the script.", "",
+           "| Level | Rule | Card | What is wrong | Fix |", "|---|---|---|---|---|"]
+    for rule_id, card, severity, message, fix in rows:
+        out.append("| %s | %s | %s | %s | %s |" % (severity, rule_id, card, message, fix))
+    out += ["", "ERROR: fix before the user runs it. WARN: fix or explain why it is acceptable here. NOTE: mention if it applies.", "",
+            "A clean result means none of these known faults were found. It does not prove the tool works in Revit."]
+    return "\n".join(out) + "\n"
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="db.Addin Builder safety check for Revit tool code.")
+    parser.add_argument("paths", nargs="*", help="files or folders, or - for standard input")
+    parser.add_argument("--lang", choices=ALL, help="language of pasted code when reading from -")
+    parser.add_argument("--json", action="store_true", help="print JSON")
+    parser.add_argument("--strict", action="store_true", help="warnings also fail")
+    parser.add_argument("--rules-md", action="store_true", help="print the rules as Markdown")
+    args = parser.parse_args(argv)
+
+    if args.rules_md:
+        sys.stdout.write(rules_markdown())
+        return 0
+    if not args.paths:
+        parser.print_help()
+        return 2
+
+    report = []
+    if args.paths == ["-"]:
+        text = sys.stdin.read()
+        lang = args.lang or detect(None, text)
+        report.append({"file": "pasted code", "language": lang, "findings": check_text(text, lang)})
+    else:
+        for path in gather(args.paths):
+            text = path.read_text(encoding="utf-8", errors="replace")
+            if path.suffix.lower() == ".dyn":
+                for node_id, code in dyn_scripts(text):
+                    report.append({"file": "%s [Python node %s]" % (path, node_id), "language": "dynamo",
+                                   "findings": check_text(code, "dynamo")})
+                continue
+            lang = detect(path, text)
+            report.append({"file": str(path), "language": lang, "findings": check_text(text, lang)})
+
+    counts = {"ERROR": 0, "WARN": 0, "NOTE": 0}
+    for entry in report:
+        for item in entry["findings"]:
+            counts[item["severity"]] += 1
+
+    if args.json:
+        print(json.dumps({"files": report, "counts": counts}, indent=2))
+    else:
+        print("db.Addin Builder safety check")
+        for entry in report:
+            if not entry["findings"]:
+                continue
+            print("\n%s  (%s)" % (entry["file"], LANG_NAME[entry["language"]]))
+            for item in entry["findings"]:
+                where = "line %d" % item["line"] if item["line"] else "file"
+                print("  %-5s %s  [%s / %s]" % (item["severity"], where, item["card"], item["rule"]))
+                print("        %s" % item["message"])
+                print("        Fix: %s" % item["fix"])
+        print("\nChecked %d file(s): %d error(s), %d warning(s), %d note(s)."
+              % (len(report), counts["ERROR"], counts["WARN"], counts["NOTE"]))
+        if not report:
+            print("No .py, .cs, .csproj or .dyn files found.")
+        print("A clean result means none of these known faults were found. It does not prove the tool works in Revit.")
+
+    if counts["ERROR"] or (args.strict and counts["WARN"]):
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
