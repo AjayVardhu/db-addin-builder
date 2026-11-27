@@ -81,7 +81,7 @@ A common split: keep the Revit-facing button in IronPython, and move heavy data 
 
 ## One script, many Revit years
 
-A pyRevit script is not rebuilt per year, so it must branch at run time where the API differs. Use `HOST_APP.version` or `HOST_APP.is_newer_than(2023)` from `pyrevit`, inside one helper in `lib/`. The branch points are listed in references/version-matrix.md.
+A pyRevit script is not rebuilt per year, so it must branch at run time where the API differs. Use `HOST_APP.is_newer_than(2023)` from `pyrevit`, inside one helper in `lib/`. `HOST_APP.version` is text such as `"2024"`: wrap it in `int(...)` before comparing, because comparing it with a number is silently wrong in IronPython 2.7. The branch points are listed in references/version-matrix.md.
 
 ## Bundle layout
 

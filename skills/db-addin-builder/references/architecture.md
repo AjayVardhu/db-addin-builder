@@ -70,7 +70,7 @@ If unsure, ask one question: "Who else will run this, and on how many machines?"
 
 - **Symptom:** "Could not load file or assembly ... version ...", or the add-in works alone and fails when another add-in is installed. The error depends on which add-in loaded first.
 - **Why:** add-ins traditionally share one loading context inside Revit, so two add-ins shipping different versions of the same library collide, and Revit ships its own copies of some common libraries.
-- **Right:** use as few libraries as possible. Prefer what the runtime already provides (for example the built-in JSON support on .NET 8 and later). Check which version Revit itself ships for the target year and match it. Recent Revit releases add manifest settings to isolate an add-in's dependencies (verify availability for the target year). For older years, merging dependencies into the add-in assembly is a common workaround.
+- **Right:** use as few libraries as possible. Prefer what the runtime already provides (for example the built-in JSON support on .NET 8 and later). Check which version Revit itself ships for the target year and match it. From Revit 2026 the manifest can give an add-in its own loading context (`UseRevitContext` set to false under `ManifestSettings`), and Revit 2027 adds settings for sharing assemblies between add-ins; read the SDK sample manifest for the target year before using them. For older years, merging dependencies into the add-in assembly is a common workaround.
 - **Verify:** install alongside two or three widely used add-ins and pyRevit, start Revit, run each command.
 
 ## A8 - Events and updaters kept narrow

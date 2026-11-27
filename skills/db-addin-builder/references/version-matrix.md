@@ -1,6 +1,6 @@
 # Revit version matrix
 
-**Status:** From docs (checked November 2026). Rows marked (verify) should be confirmed in the Revit API "What's New" page or an API diff for that year before relying on them.
+**Status:** From docs (checked 27 November 2026 against the Revit 2026 and 2027 API "What's New" pages and the pyRevit source). Rows marked (verify) should be confirmed in the Revit API "What's New" page or an API diff for that year before relying on them.
 
 Use this file whenever the supported Revit years are known, or when the user says "any version".
 
@@ -14,8 +14,8 @@ Use this file whenever the supported Revit years are known, or when the user say
 | 2023 | .NET Framework 4.8 | `ParameterType` removed (verify). |
 | 2024 | .NET Framework 4.8 | `ElementId` becomes 64-bit: use `.Value` and the `long` constructor; `IntegerValue` deprecated. Dark theme and `UIThemeManager` added. `BuiltInParameterGroup` deprecated in favour of `GroupTypeId`. |
 | 2025 | .NET 8 | First release off .NET Framework: new project style, different dependency loading. `BuiltInParameterGroup` removed (verify). |
-| 2026 | .NET 8 at release, moving to .NET 10 by update | `ElementId.IntegerValue` and the `int` constructor removed (verify). |
-| 2027 | .NET 10 | Add-in dependency isolation settings in the manifest; add-in folder changes (verify details). |
+| 2026 | .NET 8 at release; .NET 10 from the 2026.5 update (the 2025.5 update does the same for 2025) | `ElementId.IntegerValue` and the `int` constructor removed: code that still uses them does not compile or run here. First add-in dependency isolation settings in the manifest (`UseRevitContext`, `ContextName`). |
+| 2027 | .NET 10 | The all-users add-in folder moves from `C:\ProgramData\Autodesk\Revit\Addins\<year>` to `C:\Program Files\Autodesk\Revit\Addins\<year>`; the per-user folder is unchanged. More manifest isolation settings (shared assemblies, dependencies between add-ins). |
 
 ## How to write for more than one year
 
@@ -31,7 +31,7 @@ Use this file whenever the supported Revit years are known, or when the user say
 
 | Topic | 2021 - 2023 | 2024 and later |
 |---|---|---|
-| Element id as a number | `id.IntegerValue` | `id.Value` |
+| Element id as a number | `id.IntegerValue` | `id.Value` (the only one from 2026) |
 | Build an id from a number | `new ElementId(int)` | `new ElementId(long)` |
 | Ribbon icons | light theme only | check `UIThemeManager.CurrentTheme`, supply dark icons |
 | Parameter group | `BuiltInParameterGroup` | `GroupTypeId` |
@@ -54,7 +54,7 @@ def id_value(element_id):
     return element_id.IntegerValue
 ```
 
-`HOST_APP.version` gives the year as a number. Keep such helpers in the extension's `lib/` folder.
+`HOST_APP.version` is text (`"2024"`), not a number. Never compare it with a number: in IronPython 2.7 `HOST_APP.version >= 2024` is always true and raises no error. Use `HOST_APP.is_newer_than(2023)` / `HOST_APP.is_older_than(2024)`, or `int(HOST_APP.version)`. Keep such helpers in the extension's `lib/` folder.
 
 ## Older than 2021
 

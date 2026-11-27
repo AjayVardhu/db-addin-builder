@@ -13,15 +13,16 @@ For what changed in each Revit year and how to write one codebase for several ye
 | Revit | Runtime the add-in must target |
 |---|---|
 | 2021 - 2024 | .NET Framework 4.8 |
-| 2025, 2026 (as first released) | .NET 8 |
+| 2025, 2026 as first released | .NET 8 |
+| 2025.5 and 2026.5 updates and later | .NET 10 runtime; the API is unchanged |
 | 2027 | .NET 10 |
 
-Autodesk announced in 2026 that Revit 2025 and 2026 are moving to .NET 10 through updates, because Microsoft's support for .NET 8 ended in November 2026. Treat the runtime of an installed 2025 or 2026 as something to confirm for the exact build, and test the add-in after each Revit update.
+Microsoft's support for .NET 8 ended on 10 November 2026, so Autodesk moved Revit 2025 and 2026 to the .NET 10 runtime in the 2025.5 and 2026.5 updates. Autodesk states that add-ins built for .NET 8 should keep working there unless a .NET 10 breaking change or a third-party library affects them. So: keep building the 2025 and 2026 configurations for `net8.0-windows` (that build loads before and after the update), ask which update the user's machines are on, and test the add-in on both when you can. An add-in built for .NET 10 does not load in a 2025 or 2026 that has not had the update.
 
 ## Wrong code AI usually writes
 
 - A single old-style .NET Framework project offered for "Revit 2024 to 2026".
-- `ElementId.IntegerValue` and `new ElementId(int)`. Both were deprecated in Revit 2024 when ids became 64-bit. On large ids `IntegerValue` fails.
+- `ElementId.IntegerValue` and `new ElementId(int)`. Both were deprecated in Revit 2024 when ids became 64-bit and removed in Revit 2026. On large ids `IntegerValue` fails.
 - Hard-coded reference paths to one Revit install folder.
 - A third-party library version that clashes with the one Revit itself loads.
 
@@ -100,7 +101,14 @@ Store ids as `long` or as text in files and settings, never as `int`.
 
 ## The .addin manifest
 
-One manifest per Revit year, placed in `%ProgramData%\Autodesk\Revit\Addins\<year>\` (all users) or `%AppData%\Autodesk\Revit\Addins\<year>\` (current user). The `<Assembly>` path points to that year's build. Each add-in needs its own fixed `<AddInId>` GUID; do not reuse one from a sample.
+One manifest per Revit year. The `<Assembly>` path points to that year's build. Each add-in needs its own fixed `<AddInId>` GUID; do not reuse one from a sample.
+
+| Install for | Revit 2021 - 2026 | Revit 2027 |
+|---|---|---|
+| Current user (no admin rights needed) | `%AppData%\Autodesk\Revit\Addins\<year>\` | the same |
+| All users | `%ProgramData%\Autodesk\Revit\Addins\<year>\` | `C:\Program Files\Autodesk\Revit\Addins\<year>\` (needs admin rights) |
+
+Revit 2027 no longer reads the ProgramData folder: a manifest left there is ignored and the add-in is simply missing from the ribbon. The Program Files folder is `Autodesk\Revit\Addins\2027`, not the `Revit 2027` install folder. For a tool one person installs for themselves, use the per-user folder in every year.
 
 ## pyRevit
 

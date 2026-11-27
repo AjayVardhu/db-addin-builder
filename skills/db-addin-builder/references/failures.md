@@ -76,4 +76,4 @@ Rules that go with it:
 1. Run the tool so that it produces a known warning, for example give two doors the same Mark.
 2. No Revit warning dialog appears during the run.
 3. The tool's result lists the warning text and how many times it occurred.
-4. Manage > Review Warnings still shows the warning in the model (it was recorded, not erased).
+4. Open Manage > Review Warnings and note whether the warning is listed there. Do not rely on it: a warning deleted by the preprocessor is removed from failure processing at once and may not be kept in that list. This is why the tool's own result must list every collected warning.
