@@ -4,6 +4,9 @@
 Keep differences between Revit years here, in one place, and call these from the scripts.
 Engine: IronPython 2.7 (pyRevit default).
 """
+import clr
+from System import Double
+
 from pyrevit import HOST_APP, DB
 
 
@@ -22,6 +25,15 @@ def length_unit(doc):
 def to_internal_length(doc, value):
     """A number typed in project units -> Revit's internal feet."""
     return DB.UnitUtils.ConvertToInternalUnits(float(value), length_unit(doc))
+
+
+def parse_length(doc, text):
+    """Text the user typed (1500, 1,5 m, 3' 6") -> Revit's internal feet, or None if not a length.
+    Revit does the parsing, so the project's units and number format are respected."""
+    parsed = clr.Reference[Double]()
+    if DB.UnitFormatUtils.TryParse(doc.GetUnits(), DB.SpecTypeId.Length, text, parsed):
+        return parsed.Value
+    return None
 
 
 def from_internal_length(doc, internal_feet):

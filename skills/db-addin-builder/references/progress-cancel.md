@@ -15,13 +15,16 @@ On a large model the tool runs for minutes. Revit's title bar shows "Not Respond
 ## Right pattern - pyRevit
 
 ```python
-from pyrevit import forms, revit
+from pyrevit import forms, revit, DB
 
+doc = revit.doc
 total = len(elements)
 done = 0
 cancelled = False
 
-with revit.Transaction("Update door data"):
+t = DB.Transaction(doc, "Update door data")   # own transaction, so Cancel can roll back
+t.Start()
+try:
     with forms.ProgressBar(title="Updating doors ({value} of {max_value})",
                            cancellable=True) as pb:
         for i, el in enumerate(elements):
@@ -31,9 +34,18 @@ with revit.Transaction("Update door data"):
             # ... write ...
             done += 1
             pb.update_progress(i + 1, total)
+    if cancelled:
+        t.RollBack()
+        done = 0
+    elif t.Commit() != DB.TransactionStatus.Committed:
+        done = 0
+except Exception:
+    if t.HasStarted() and not t.HasEnded():
+        t.RollBack()
+    raise
 ```
 
-Decide what Cancel means and say it in the result. The safe default is to roll back everything; for that, create the `DB.Transaction` yourself and call `RollBack()` when cancelled instead of using the `with` block above.
+Cancel here rolls back everything, which is the safe default: the result can say "Cancelled. No doors were changed." Do not put the loop in a `with revit.Transaction(...)` block and `break` out of it: that commits the part already done. Keep partial work only as an explicit choice the user made, and then state the count.
 
 ## Right pattern - C#
 

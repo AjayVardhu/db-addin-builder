@@ -60,6 +60,11 @@ class FaultsAreCaught(unittest.TestCase):
         self.assertIn("off-thread", rules("Task.Run(() => DoRevitWork(doc));", "cs"))
         self.assertIn("off-thread", rules("t = threading.Thread(target=work)", "pyrevit"))
 
+    def test_host_version_compared_with_number(self):
+        self.assertIn("host-version-compare", rules("if HOST_APP.version >= 2024:\n    pass", "pyrevit"))
+        self.assertNotIn("host-version-compare", rules("if int(HOST_APP.version) >= 2024:\n    pass", "pyrevit"))
+        self.assertNotIn("host-version-compare", rules("if HOST_APP.is_newer_than(2023):\n    pass", "pyrevit"))
+
     def test_modeless_without_external_event(self):
         self.assertIn("modeless-no-event", rules("var w = new MyWindow();\nw.Show();", "cs"))
         self.assertNotIn("modeless-no-event", rules("w.ShowDialog();", "cs"))
