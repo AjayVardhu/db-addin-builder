@@ -1,8 +1,10 @@
-# db. Revit Skills
+# db.Addin Builder
+
+An AI skill for people who build tools for Autodesk® Revit®.
 
 **db.Addin Builder makes any AI assistant write Revit add-ins that don't crash, undo in one step, speak the project's units and tell the user exactly what changed - in C#, pyRevit or Dynamo.**
 
-By Ajay Vardhu. Version 0.1 (preview).
+By Ajay Vardhu. Version 0.6 (preview).
 
 ## The problem
 
@@ -96,4 +98,6 @@ One skill covers every stage. Next, in order: run the cards in Revit 2024, publi
 
 ## Scope
 
-Built from public Autodesk and pyRevit documentation and the author's own experience. It contains no employer or client standards, templates or project data. Not affiliated with Autodesk.
+Built from public Autodesk and pyRevit documentation and the author's own experience. It contains no employer or client standards, templates or project data.
+
+db.Addin Builder is an independent project. It is not affiliated with, sponsored by or endorsed by Autodesk, Inc. Autodesk and Revit are registered trademarks or trademarks of Autodesk, Inc., and/or its subsidiaries and/or affiliates in the USA and/or other countries.
