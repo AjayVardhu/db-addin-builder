@@ -22,7 +22,7 @@ These are not coding mistakes. They are Revit rules that a general assistant doe
 
 ## What the skill does
 
-It gives the assistant eight runtime rule cards, nine architecture checks, a set of UX defaults and a beginner mode. Each card has the symptom, the wrong code AI usually writes, the right pattern in C# and pyRevit, and a two-minute check to run in Revit.
+It gives the assistant ten runtime rule cards, nine architecture checks, a set of UX defaults, a beginner mode, and pages for exchanging data with Excel and for upgrading a tool that already exists. Each card has the symptom, the wrong code AI usually writes, the right pattern in C# and pyRevit, and a two-minute check to run in Revit.
 
 | Card | Fixes |
 |---|---|
@@ -34,6 +34,8 @@ It gives the assistant eight runtime rule cards, nine architecture checks, a set
 | 6 Progress | Progress and Cancel on long runs |
 | 7 Versions | .NET 4.8, .NET 8, .NET 10, 64-bit ElementId, and a per-year change matrix |
 | 8 pyRevit | IronPython vs CPython, real `forms` functions, bundle layout |
+| 9 Picking | Esc during a pick is an answer, not an error; the two `OperationCanceledException` types |
+| 10 Speed | Filtered collectors, no model search or `Regenerate` inside a loop |
 
 ## Tools the assistant runs
 
@@ -42,19 +44,25 @@ Rules alone depend on the assistant remembering them. These scripts do not.
 | Tool | What it does |
 |---|---|
 | `scripts/db_check.py` | Scans `.py`, `.cs`, `.csproj` and Dynamo `.dyn` files, or pasted code, for the rule-card faults: transactions in loops, hard-coded units, work on another thread, invented `pyrevit.forms` functions, Python 3 syntax in IronPython scripts, static documents and more. The assistant runs it on its own code before you see it. |
-| `scripts/db_decode.py` | Paste an error from Revit, pyRevit, Visual Studio or a build log and get the likely cause, the fix, the card to read, a check in Revit and a source. 22 common messages, each with an Autodesk documentation or forum link and an evidence level. None has been reproduced in Revit by this project yet. |
+| `scripts/db_decode.py` | Paste an error from Revit, pyRevit, Visual Studio or a build log and get the likely cause, the fix, the card to read, a check in Revit and a source. 26 common messages, each with a source link and an evidence level. None has been reproduced in Revit by this project yet. |
+| `scripts/db_dyn.py` | Reads a Dynamo `.dyn` graph and lists what is in it before it is moved to pyRevit, C# or a newer Revit year: the Dynamo version, run mode, inputs, every Python node with its engine and safety check result, the Revit nodes, and the packages it cannot run without. |
 | `scripts/db_new_pyrevit.py` | Creates a complete pyRevit button from starter files (both starters have run in Revit 2024; see [TESTING.md](TESTING.md)): selection scope, one undo step, worksharing skips, result report, light and dark icons. |
 
-All three use only Python's standard library and are covered by the tests in `tests/`. You can also run them yourself, without an assistant:
+All four use only Python's standard library and are covered by the tests in `tests/`. You can also run them yourself, without an assistant:
 
     python skills/db-addin-builder/scripts/db_check.py path/to/your/extension
     python skills/db-addin-builder/scripts/db_decode.py error.txt
+    python skills/db-addin-builder/scripts/db_dyn.py path/to/graph.dyn
 
 They need an assistant that can run code. In a plain chat the assistant applies the same rules by reading.
 
 **Architecture checks** scale with the tool (script, team tool, product): logic separated from the API, nothing heavy at Revit startup, no static documents, a deliberate home for data, writable settings and logs, one codebase for all years, library clashes, narrow events, and a real install and update path.
 
 **Beginner mode** is for architects and BIM coordinators building a first tool with AI: whole files with exact folder paths, one step at a time, plain words, safety rules for trying a tool on a model, and what to copy when something fails.
+
+**Excel and CSV.** Export a list, edit it in Excel, import it back: rows matched by `UniqueId`, only changed cells written, a preview before writing. Two small helpers ship with the skill, `dbcsv.py` for pyRevit and `DbCsv.cs` for C#. They need no Excel and no packages, and they avoid three faults found in IronPython 2.7 while testing (see [data-exchange.md](skills/db-addin-builder/references/data-exchange.md)).
+
+**Upgrading.** Move a Dynamo graph to a pyRevit button, or an old tool to a newer Revit year, by recording what it does first and comparing afterwards.
 
 **Any stage.** Bring a rough idea, a design, a request for code, a failing script, working code to review, or a finished tool to release. The skill starts at the stage you ask for and does not make you repeat earlier ones.
 
@@ -78,7 +86,7 @@ The skill targets Revit 2021 to 2027 and tells the assistant how to write one co
 
 ## Security and privacy
 
-- **The scripts are local and read-only by default.** `db_check.py` and `db_decode.py` only read the files you name and print a report. `db_new_pyrevit.py` writes only into the folder you give it with `--out`. All three use Python's standard library only: no packages to install, no network calls, no telemetry. Read them; they are short.
+- **The scripts are local and read-only by default.** `db_check.py`, `db_decode.py` and `db_dyn.py` only read the files you name and print a report. `db_new_pyrevit.py` writes only into the folder you give it with `--out`. All four use Python's standard library only: no packages to install, no network calls, no telemetry. Read them; they are short.
 - **The skill itself is text.** It tells an assistant how to write Revit code; it does not run anything inside Revit. Code an assistant writes with it still needs your review and a test on a copy of the model.
 - **What you paste into an AI is your responsibility.** Do not paste client names, model files or contract details; follow your company's AI policy. The skill reminds beginners of this (see `references/beginner.md`).
 
@@ -105,6 +113,8 @@ Then just ask for a Revit tool as usual. The skill loads when the request matche
 - "This script freezes Revit on our 900 MB model. Fix it."
 - "I'm an architect, I've never coded. I want a button that lists doors with no Mark."
 - "Review how this add-in is structured before we roll it out to the office."
+- "Turn this Dynamo graph into a pyRevit button. Here is the .dyn file."
+- "Export all doors to Excel so the team can fill in fire ratings, then read the file back."
 
 ## Benchmark
 
@@ -112,7 +122,7 @@ Then just ask for a Revit tool as usual. The skill loads when the request matche
 
 ## Roadmap
 
-One skill covers every stage. Next, in order: finish running the cards in Revit 2024 (cards 1, 4, 6, 7 and 5 remain), run the benchmark answers in Revit, reproduce the decoder's most common errors in Revit, then add a C# starter.
+One skill covers every stage. Next, in order: a C# starter with a multi-year build, then running the remaining cards in Revit 2024 (cards 1, 4, 5, 6, 7, 9, 10 and the data exchange buttons), the benchmark answers, and the decoder's most common errors.
 
 ## License
 

@@ -102,6 +102,12 @@ LINE_RULES = [
      "nothing in Revit in another language.",
      "Use the BuiltInParameter (C# get_Parameter(BuiltInParameter.X), pyRevit dbcompat.find_param(el, DB.BuiltInParameter.X)).",
      None),
+    ("pick-wrong-cancel-type", "9 Picking", "ERROR", ("cs",),
+     r"catch\s*\(\s*(?:System\.)?OperationCanceledException\b",
+     "This catches System.OperationCanceledException. A cancelled pick throws "
+     "Autodesk.Revit.Exceptions.OperationCanceledException, a different type, so Esc still ends in an error.",
+     "Write catch (Autodesk.Revit.Exceptions.OperationCanceledException) in full. See references/picking.md.",
+     r"using\s+Autodesk\.Revit\.Exceptions\s*;|=\s*Autodesk\.Revit\.Exceptions\.OperationCanceledException\s*;"),
     ("dynamo-pyrevit", "no-install", "ERROR", ("dynamo",),
      r"^\s*(?:import|from)\s+pyrevit\b",
      "pyrevit is imported in a Dynamo script. It does not exist inside Dynamo.",
@@ -128,6 +134,27 @@ FILE_RULES_DOC = [
     ("heavy-startup", "A2 Architecture", "WARN",
      "OnStartup does file, network or dialog work. This slows Revit's start for every user.",
      "Create the ribbon only; load everything else when a command first runs."),
+    ("pick-no-cancel", "9 Picking", "WARN",
+     "The user is asked to pick in Revit and the file never handles OperationCanceledException. "
+     "Pressing Esc, the normal way to back out, ends in an error.",
+     "Catch Autodesk.Revit.Exceptions.OperationCanceledException around the pick and stop quietly, "
+     "or use pyRevit's revit.pick_element(), which returns None on Esc. See references/picking.md."),
+    ("collector-no-filter", "10 Speed", "ERROR",
+     "A FilteredElementCollector is read with no filter applied. Revit throws "
+     "\"The collector does not have a filter applied\".",
+     "Add OfClass / OfCategory, or at least WhereElementIsNotElementType(). See references/speed.md."),
+    ("collector-whole-model", "10 Speed", "WARN",
+     "A FilteredElementCollector reads every element in the model, with no class or category filter. "
+     "On a large model this is the slow part of the tool.",
+     "Narrow it with OfCategory / OfClass, or search only the active view: "
+     "FilteredElementCollector(doc, view.Id). See references/speed.md."),
+    ("collector-in-loop", "10 Speed", "WARN",
+     "A whole-model FilteredElementCollector is created inside a loop, so the model is searched once per element.",
+     "Collect once before the loop and look the items up from a dictionary. See references/speed.md."),
+    ("regenerate-in-loop", "10 Speed", "WARN",
+     "doc.Regenerate() is called inside a loop. Each call updates the whole model.",
+     "Make all the changes first and regenerate once, only if the next step reads the new geometry. "
+     "Commit regenerates by itself. See references/speed.md."),
     ("workshared-unchecked", "5 Worksharing", "NOTE",
      "The tool writes to elements and never checks worksharing ownership.",
      "If models may be workshared, check WorksharingUtils.GetCheckoutStatus and report skipped elements."),
@@ -169,7 +196,8 @@ def clean_lines(text, lang):
     return out
 
 
-def transaction_in_loop(lines, lang):
+def lines_in_loops(lines, lang, pattern):
+    """Numbers of the lines inside a for/while loop that match pattern."""
     loop_re = r"\s*(for|foreach|while)\b" if lang == "cs" else r"\s*(for|while)\b.*:\s*$"
     loops, hits = [], []
     for number, line in enumerate(lines, 1):
@@ -177,11 +205,62 @@ def transaction_in_loop(lines, lang):
             continue
         indent = len(line) - len(line.lstrip())
         loops = [i for i in loops if i < indent]
-        if loops and re.search(TXN, line):
+        if loops and re.search(pattern, line):
             hits.append(number)
         if re.match(loop_re, line):
             loops.append(indent)
     return hits
+
+
+def transaction_in_loop(lines, lang):
+    return lines_in_loops(lines, lang, TXN)
+
+
+PICKS = r"\.(?:PickObjects?|PickPoint|PickBox|PickElementsByRectangle)\s*\("
+COLLECTOR = r"\bFilteredElementCollector\s*\("
+# Collector methods that narrow the search by class, category or another real filter.
+NARROWS = (r"\.(?:OfClass|OfCategory|OfCategoryId|WherePasses|OwnedByView|ContainedInDesignOption|"
+           r"WhereElementIsCurveDriven|WhereElementIsViewIndependent|IntersectWith)\b")
+# Any filter at all, including the two that only split types from instances.
+ANY_FILTER = NARROWS[:-3] + r"|WhereElementIsNotElementType|WhereElementIsElementType|Excluding|UnionWith)\b"
+
+
+def collectors(code):
+    """Each FilteredElementCollector(...) in the code: (line, argument count, variable name or None,
+    the chain of calls that follows it in the same statement)."""
+    found = []
+    for match in re.finditer(COLLECTOR, code):
+        depth, i, args = 1, match.end(), 1
+        start = i
+        while i < len(code) and depth:
+            char = code[i]
+            if char in "([":
+                depth += 1
+            elif char in ")]":
+                depth -= 1
+            elif char == "," and depth == 1:
+                args += 1
+            i += 1
+        if not code[start:i - 1].strip():
+            args = 0
+        chain_start = i
+        while i < len(code):                       # follow .Method(...) links, across line breaks
+            link = re.match(r"[\s\\]*\.\s*\w+", code[i:])
+            if not link:
+                break
+            i += link.end()
+            call = re.match(r"\s*(?:<[^>()]*>)?\s*\(", code[i:])
+            if call:
+                depth, i = 1, i + call.end()
+                while i < len(code) and depth:
+                    depth += {"(": 1, ")": -1}.get(code[i], 0)
+                    i += 1
+        line_start = code.rfind("\n", 0, match.start()) + 1
+        named = re.match(r"\s*(?:[\w.<>\[\]]+\s+)?(\w+)\s*=\s*(?:new\s+)?(?:[\w.]+\.)?$",
+                         code[line_start:match.start()])
+        found.append((code.count("\n", 0, match.start()) + 1, args, named.group(1) if named else None,
+                      code[chain_start:i]))
+    return found
 
 
 def body_after(text, marker):
@@ -282,6 +361,25 @@ def check_text(text, lang, suppressed=None):
             if found.group(1) in task_dialogs or "TaskDialogResult" in line:
                 continue
             results.append(file_finding("modeless-no-event", number))
+
+    if not re.search(r"OperationCanceledException", code):
+        for number, line in enumerate(lines, 1):
+            if re.search(PICKS, line):
+                results.append(file_finding("pick-no-cancel", number))
+
+    for number, args, name, chain in collectors(code):
+        later = r"\b%s\s*%s" % (re.escape(name), "%s") if name else None
+        if not re.search(ANY_FILTER, chain):
+            reads = re.search(r"\.(?:ToElements|ToElementIds|FirstElement|FirstElementId|GetElementCount)\b", chain)
+            if reads:
+                results.append(file_finding("collector-no-filter", number))
+            continue
+        if args == 1 and not re.search(NARROWS, chain) and not (later and re.search(later % NARROWS, code)):
+            results.append(file_finding("collector-whole-model", number))
+    for number in lines_in_loops(lines, lang, COLLECTOR + r"\s*[\w.]+\s*\)"):
+        results.append(file_finding("collector-in-loop", number))
+    for number in lines_in_loops(lines, lang, r"\.Regenerate\s*\(\s*\)"):
+        results.append(file_finding("regenerate-in-loop", number))
 
     if lang in PYREVIT:
         for number, line in enumerate(lines, 1):

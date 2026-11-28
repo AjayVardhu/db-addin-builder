@@ -133,10 +133,30 @@ class GoodPatternsPass(unittest.TestCase):
                  ("units.md", "python", 0, "pyrevit"), ("failures.md", "csharp", 0, "cs"),
                  ("worksharing.md", "csharp", 0, "cs"), ("worksharing.md", "python", 0, "pyrevit"),
                  ("progress-cancel.md", "python", 0, "pyrevit"), ("progress-cancel.md", "csharp", 0, "cs"),
-                 ("no-install.md", "python", 0, "dynamo"), ("no-install.md", "csharp", 0, "cs")]
+                 ("no-install.md", "python", 0, "dynamo"), ("no-install.md", "csharp", 0, "cs"),
+                 ("picking.md", "csharp", 1, "cs"), ("picking.md", "csharp", 2, "cs"),
+                 ("picking.md", "python", 0, "pyrevit"), ("picking.md", "python", 1, "pyrevit"),
+                 ("speed.md", "python", 1, "pyrevit"), ("speed.md", "csharp", 0, "cs"),
+                 ("data-exchange.md", "python", 1, "pyrevit"), ("data-exchange.md", "python", 2, "pyrevit"),
+                 ("data-exchange.md", "csharp", 1, "cs")]
         for reference, language, index, lang in cases:
             with self.subTest(reference=reference, language=language, index=index):
                 self.assertEqual(errors(code_blocks(reference, language)[index], lang), [])
+
+    def test_right_patterns_of_new_cards_have_no_warnings_either(self):
+        for reference, language, index, lang in [("picking.md", "csharp", 1, "cs"), ("picking.md", "python", 1, "pyrevit"),
+                                                 ("speed.md", "python", 1, "pyrevit"), ("speed.md", "csharp", 0, "cs")]:
+            with self.subTest(reference=reference, language=language, index=index):
+                found = [f["rule"] for f in db_check.check_text(code_blocks(reference, language)[index], lang)
+                         if f["severity"] in ("ERROR", "WARN")]
+                self.assertEqual(found, [])
+
+    def test_wrong_code_in_the_new_cards_is_caught(self):
+        picking = rules(code_blocks("picking.md", "csharp")[0], "cs")
+        self.assertIn("pick-wrong-cancel-type", picking)
+        speed = rules(code_blocks("speed.md", "python")[0], "pyrevit")
+        for rule in ("collector-whole-model", "collector-in-loop", "regenerate-in-loop", "collector-no-filter"):
+            self.assertIn(rule, speed)
 
     def test_compile_check_source(self):
         text = (ROOT / "compile-check" / "Cards.cs").read_text(encoding="utf-8")
@@ -145,7 +165,7 @@ class GoodPatternsPass(unittest.TestCase):
 
 class Starters(unittest.TestCase):
     def test_templates_are_clean(self):
-        for name in ("read_script.py", "write_script.py", "dbcompat.py"):
+        for name in ("read_script.py", "write_script.py", "dbcompat.py", "dbcsv.py"):
             path = SKILL / "assets" / "pyrevit" / name
             with self.subTest(name=name):
                 found = [f for f in db_check.check_text(path.read_text(encoding="utf-8"), "pyrevit")
@@ -162,6 +182,7 @@ class Starters(unittest.TestCase):
             for name in ("script.py", "bundle.yaml", "icon.png", "icon.dark.png"):
                 self.assertTrue((audit / name).is_file(), name)
             self.assertTrue((base / "lib" / "dbcompat.py").is_file())
+            self.assertTrue((base / "lib" / "dbcsv.py").is_file())
             self.assertEqual((audit / "icon.png").read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
             self.assertIn('title: "Door Audit"', (audit / "bundle.yaml").read_text())
             for script in base.rglob("script.py"):
@@ -235,7 +256,7 @@ class ErrorDecoder(unittest.TestCase):
         for e in self.d.ERRORS:
             for key in self.d.REQUIRED:
                 self.assertTrue(e.get(key), "{} missing {}".format(e.get("id"), key))
-            self.assertIn(e["evidence"], ("From docs", "From forum"), e["id"])
+            self.assertIn(e["evidence"], ("From docs", "From forum", "Ran in IronPython 2.7.12"), e["id"])
             self.assertTrue(e["source"].startswith("https://"), e["id"])
             for path in re.findall(r"(?:references|assets|scripts)/[\w./-]+\.(?:md|py)", e["card"]):
                 self.assertTrue((SKILL / path).exists(), "{}: {}".format(e["id"], path))
@@ -311,3 +332,212 @@ class Languages(unittest.TestCase):
         self.assertIn("builtin-param-by-name", rules('p = el.LookupParameter("Mark")\n', "pyrevit"))
         self.assertIn("builtin-param-by-name", rules('var p = el.LookupParameter("Comments");\n', "cs"))
         self.assertNotIn("builtin-param-by-name", rules('p = el.LookupParameter("Fire Rating")\n', "pyrevit"))
+
+
+class Picking(unittest.TestCase):
+    PICK_CS = "var r = uidoc.Selection.PickObject(ObjectType.Element);\n"
+
+    def test_pick_without_cancel_handling_is_flagged(self):
+        self.assertIn("pick-no-cancel", rules(self.PICK_CS, "cs"))
+        self.assertIn("pick-no-cancel", rules('p = uidoc.Selection.PickPoint("Pick a point")\n', "pyrevit"))
+        self.assertIn("pick-no-cancel", rules("refs = uidoc.Selection.PickObjects(ObjectType.Element)\n", "dynamo"))
+
+    def test_handled_pick_and_pyrevit_helper_are_accepted(self):
+        handled = ("try { " + self.PICK_CS + " }\n"
+                   "catch (Autodesk.Revit.Exceptions.OperationCanceledException) { return Result.Cancelled; }\n")
+        self.assertEqual(rules(handled, "cs"), set())
+        python = ("from Autodesk.Revit.Exceptions import OperationCanceledException\ntry:\n"
+                  "    r = uidoc.Selection.PickObject(ObjectType.Element)\nexcept OperationCanceledException:\n    pass\n")
+        self.assertNotIn("pick-no-cancel", rules(python, "pyrevit"))
+        self.assertNotIn("pick-no-cancel", rules('el = revit.pick_element("Pick a wall")\n', "pyrevit"))
+
+    def test_system_exception_type_is_an_error(self):
+        wrong = "using System;\ntry { " + self.PICK_CS + " }\ncatch (OperationCanceledException) { }\n"
+        self.assertIn("pick-wrong-cancel-type", rules(wrong, "cs"))
+        self.assertIn("pick-wrong-cancel-type",
+                      rules("catch (System.OperationCanceledException) { }\n", "cs"))
+        with_using = "using Autodesk.Revit.Exceptions;\n" + wrong.replace("using System;\n", "")
+        self.assertNotIn("pick-wrong-cancel-type", rules(with_using, "cs"))
+        alias = "using Cancelled = Autodesk.Revit.Exceptions.OperationCanceledException;\n" + wrong
+        self.assertNotIn("pick-wrong-cancel-type", rules(alias, "cs"))
+
+
+class Speed(unittest.TestCase):
+    def test_collector_read_without_any_filter(self):
+        self.assertIn("collector-no-filter", rules("els = DB.FilteredElementCollector(doc).ToElements()\n", "pyrevit"))
+        self.assertIn("collector-no-filter", rules("var n = new FilteredElementCollector(doc).GetElementCount();\n", "cs"))
+        self.assertNotIn("collector-no-filter", rules("col = DB.FilteredElementCollector(doc)\n", "pyrevit"))
+
+    def test_whole_model_collector(self):
+        whole = "els = DB.FilteredElementCollector(doc).WhereElementIsNotElementType().ToElements()\n"
+        self.assertIn("collector-whole-model", rules(whole, "pyrevit"))
+        self.assertIn("collector-whole-model",
+                      rules("var all = new FilteredElementCollector(doc)\n    .WhereElementIsNotElementType();\n", "cs"))
+
+    def test_narrowed_collectors_are_accepted(self):
+        ok = [("els = (DB.FilteredElementCollector(doc)\n       .OfCategory(DB.BuiltInCategory.OST_Doors)\n"
+               "       .WhereElementIsNotElementType()\n       .ToElements())\n", "pyrevit"),
+              ("col = DB.FilteredElementCollector(doc)\ncol.OfClass(DB.Wall)\n", "pyrevit"),
+              ("col = DB.FilteredElementCollector(doc).WhereElementIsNotElementType()\ncol.WherePasses(f)\n", "pyrevit"),
+              ("c = DB.FilteredElementCollector(doc, doc.ActiveView.Id)\nx = list(c.WhereElementIsNotElementType())\n",
+               "pyrevit"),
+              ("var walls = new FilteredElementCollector(doc)\n    .OfClass(typeof(Wall))\n    .Cast<Wall>()\n"
+               "    .ToList();\n", "cs")]
+        for code, lang in ok:
+            with self.subTest(code=code):
+                self.assertEqual({r for r in rules(code, lang) if r.startswith("collector")}, set())
+
+    def test_collector_and_regenerate_inside_a_loop(self):
+        python = ("for d in doors:\n    lv = DB.FilteredElementCollector(doc).OfClass(DB.Level).ToElements()\n"
+                  "    doc.Regenerate()\n")
+        self.assertTrue({"collector-in-loop", "regenerate-in-loop"} <= rules(python, "pyrevit"))
+        cs = ("foreach (var d in doors)\n{\n    var lv = new FilteredElementCollector(doc).OfClass(typeof(Level));\n"
+              "    doc.Regenerate();\n}\n")
+        self.assertTrue({"collector-in-loop", "regenerate-in-loop"} <= rules(cs, "cs"))
+
+    def test_per_view_collector_in_a_loop_and_single_regenerate_are_accepted(self):
+        per_view = "for s in sheets:\n    x = DB.FilteredElementCollector(doc, s.Id).OfClass(DB.Viewport)\n"
+        self.assertNotIn("collector-in-loop", rules(per_view, "pyrevit"))
+        once = "for d in doors:\n    d.Pinned = True\ndoc.Regenerate()\n"
+        self.assertNotIn("regenerate-in-loop", rules(once, "pyrevit"))
+
+
+class CsvHelper(unittest.TestCase):
+    """assets/pyrevit/dbcsv.py, in the plain Python branch. The IronPython branch is run by hand: TESTING.md."""
+
+    def setUp(self):
+        sys.path.insert(0, str(SKILL / "assets" / "pyrevit"))
+        import dbcsv
+        self.dbcsv = dbcsv
+
+    def test_round_trip_keeps_text_exactly(self):
+        rows = [["UniqueId", "Mark", "Comments"],
+                ["a-1", "001", 'T\u00fcr, "A"\nline2\n\nline4 \u65e5\u672c'],
+                ["a-2", "", "=1+1"], ["a-3", "x;y", " padded "]]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = str(Path(tmp) / "doors.csv")
+            self.dbcsv.write_csv(path, rows)
+            raw = Path(path).read_bytes()
+            self.assertEqual(raw.count(b"\xef\xbb\xbf"), 1, "the UTF-8 mark must appear once, at the start")
+            self.assertTrue(raw.startswith(b"\xef\xbb\xbf"))
+            self.assertEqual(self.dbcsv.read_csv(path), rows)
+
+    def test_reads_what_excel_saves_with_a_decimal_comma(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "excel.csv"
+            path.write_bytes("UniqueId;Mark;H\r\na-1;D1;2,5\r\n;;\r\n".encode("utf-8"))
+            self.assertEqual(self.dbcsv.read_csv(str(path)), [["UniqueId", "Mark", "H"], ["a-1", "D1", "2,5"]])
+
+    def test_refuses_a_file_that_is_not_utf8(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "ansi.csv"
+            path.write_bytes("Id;Mark\r\n123;T\u00fcr\r\n".encode("cp1252"))
+            with self.assertRaises(ValueError) as caught:
+                self.dbcsv.read_csv(str(path))
+            self.assertIn("CSV UTF-8", str(caught.exception))
+
+    def test_columns_by_header_and_missing_cells(self):
+        found, missing = self.dbcsv.column_map([" Mark", "UniqueId ", "Extra"], ["UniqueId", "Mark", "Comments"])
+        self.assertEqual((found, missing), ({"UniqueId": 1, "Mark": 0}, ["Comments"]))
+        self.assertIsNone(self.dbcsv.cell(["a", ""], 2))
+        self.assertEqual(self.dbcsv.cell(["a", ""], 1), "")
+
+
+class DynamoInventory(unittest.TestCase):
+    GRAPH = {
+        "Name": "Set comments", "Description": "", "IsCustomNode": False,
+        "Nodes": [
+            {"Id": "py1", "ConcreteType": "PythonNodeModels.PythonNode, PythonNodeModels", "NodeType": "PythonScriptNode",
+             "Engine": "IronPython2",
+             "Code": "from pyrevit import forms\nfor e in IN[0]:\n    x = FilteredElementCollector(doc).OfClass(Level)\n"},
+            {"Id": "sel", "ConcreteType": "Dynamo.Nodes.DSModelElementsSelection, DSRevitNodesUI", "NodeType": "ExtensionNode"},
+            {"Id": "set", "ConcreteType": "Dynamo.Graph.Nodes.ZeroTouch.DSFunction, DynamoCore", "NodeType": "FunctionNode",
+             "FunctionSignature": "Revit.Elements.Element.SetParameterByName@string,var"},
+            {"Id": "pkg", "ConcreteType": "Dynamo.Graph.Nodes.CustomNodes.Function, DynamoCore", "NodeType": "FunctionNode",
+             "FunctionSignature": "0f0fbf25-7b2f-4b4f-b3a8-6a54c5d7c0b1"},
+            {"Id": "xl", "ConcreteType": "Dynamo.Graph.Nodes.ZeroTouch.DSFunction, DynamoCore", "NodeType": "FunctionNode",
+             "FunctionSignature": "DSOffice.Data.ExportToExcel@string,string,int,int,var[][],bool,bool"},
+        ],
+        "NodeLibraryDependencies": [{"Name": "Clockwork for Dynamo 2.x", "Version": "2.3.0", "ReferenceType": "Package",
+                                     "Nodes": ["pkg"]}],
+        "View": {"Dynamo": {"Version": "2.17.0.3472", "RunType": "Automatic"},
+                 "NodeViews": [{"Id": "py1", "Name": "Python Script"}, {"Id": "sel", "Name": "Select Model Elements",
+                                                                         "IsSetAsInput": True},
+                               {"Id": "pkg", "Name": "Element.SetName"}]},
+    }
+
+    def setUp(self):
+        import db_dyn
+        self.db_dyn = db_dyn
+
+    def test_inventory(self):
+        data = self.db_dyn.inventory(json.dumps(self.GRAPH))
+        self.assertEqual((data["dynamo_version"], data["revit_year"], data["run_mode"]), ("2.17.0.3472", "2024", "Automatic"))
+        self.assertEqual(data["inputs"], ["Select Model Elements"])
+        node = data["python_nodes"][0]
+        self.assertEqual((node["engine"], node["lines"]), ("IronPython2", 3))
+        self.assertIn("dynamo-pyrevit", node["rules"])
+        self.assertIn("collector-in-loop", node["rules"])
+        self.assertIn("Revit.Elements.Element.SetParameterByName", data["revit_nodes"])
+        self.assertIn("DSModelElementsSelection", data["revit_nodes"])
+        self.assertEqual(data["custom_nodes"], [{"name": "Element.SetName", "package": "Clockwork for Dynamo 2.x 2.3.0"}])
+        notes = " ".join(data["notes"])
+        for expected in ("Run mode is Automatic", "IronPython2 engine", "display units", "data-exchange.md", "Package and custom"):
+            self.assertIn(expected, notes)
+
+    def test_text_report_and_command_line(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "tool.dyn"
+            path.write_text(json.dumps(self.GRAPH), encoding="utf-8")
+            run = subprocess.run([sys.executable, str(SKILL / "scripts" / "db_dyn.py"), str(path)],
+                                 capture_output=True, text=True)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertIn("ships with Revit 2024", run.stdout)
+            self.assertIn("Clockwork for Dynamo 2.x 2.3.0", run.stdout)
+            as_json = subprocess.run([sys.executable, str(SKILL / "scripts" / "db_dyn.py"), str(path), "--json"],
+                                     capture_output=True, text=True)
+            self.assertNotIn("code", json.loads(as_json.stdout)["python_nodes"][0])
+
+    def test_old_and_broken_files_are_explained(self):
+        with self.assertRaises(ValueError) as old:
+            self.db_dyn.inventory('<Workspace Version="1.3.4.6666"></Workspace>')
+        self.assertIn("Dynamo 1.x", str(old.exception))
+        with self.assertRaises(ValueError):
+            self.db_dyn.inventory("not a graph")
+        with self.assertRaises(ValueError):
+            self.db_dyn.inventory('{"Name": "no nodes"}')
+
+    def test_revit_year_for_a_dynamo_version(self):
+        for version, year in (("2.13.1.3887", "2023"), ("2.19.3.6394", "2024"), ("3.0.3.7597", "2025"),
+                              ("3.3.2.11986", "2025"), ("3.4.1.7055", "2026"), ("4.0.2.3852", "2027"), ("2.7.0.8544", "")):
+            self.assertEqual(self.db_dyn.revit_year(version), year, version)
+
+
+class NewDecoderEntries(unittest.TestCase):
+    def setUp(self):
+        import db_decode
+        self.d = db_decode
+
+    def first(self, text):
+        hits = self.d.decode(text)
+        return hits[0][1]["id"] if hits else None
+
+    def test_cancelled_pick(self):
+        trace = ("Autodesk.Revit.Exceptions.OperationCanceledException\n"
+                 "   at Autodesk.Revit.UI.Selection.Selection.PickObject(ObjectType objectType, String statusPrompt)")
+        self.assertEqual(self.first(trace), "pick-cancelled")
+
+    def test_dotnet_task_cancellation_is_not_called_a_pick(self):
+        self.assertIsNone(self.first("System.OperationCanceledException: The operation was canceled."))
+
+    def test_collector_and_ambiguous_type(self):
+        self.assertEqual(self.first("The collector does not have a filter applied."), "collector-no-filter")
+        self.assertEqual(self.first("error CS0104: 'OperationCanceledException' is an ambiguous reference between "
+                                    "'Autodesk.Revit.Exceptions.OperationCanceledException' and "
+                                    "'System.OperationCanceledException'"), "cancel-type-ambiguous")
+
+    def test_evidence_levels_are_explained_in_the_generated_page(self):
+        page = self.d.errors_markdown()
+        for level in {e["evidence"] for e in self.d.ERRORS}:
+            self.assertIn("`%s`" % level.replace("2024", "<year>"), page)
+

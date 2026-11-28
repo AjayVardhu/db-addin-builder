@@ -51,7 +51,8 @@ name = "Door {}".format(mark)
 | Pick from a list (single or multi) | `forms.SelectFromList.show(items, title=..., multiselect=True, name_attr="Name")` |
 | One text value | `forms.ask_for_string(default=..., prompt=..., title=...)` |
 | One of several commands | `forms.CommandSwitchWindow.show(options, message=...)` |
-| File open / save | `forms.pick_file(file_ext="xlsx")`, `forms.save_file(file_ext="csv")` |
+| File open / save | `forms.pick_file(file_ext="xlsx")`, `forms.save_file(file_ext="csv")`. Both return `None` when the user closes the dialog. For what goes in the file: references/data-exchange.md |
+| Pick in the model | `revit.pick_element(message)`, `revit.pick_elements(message)`. Both return `None` on Esc: references/picking.md |
 | Pick sheets / views | `forms.select_sheets()`, `forms.select_views()` |
 | Progress | `forms.ProgressBar(...)` - see references/progress-cancel.md |
 | Custom window from XAML | subclass `forms.WPFWindow` |

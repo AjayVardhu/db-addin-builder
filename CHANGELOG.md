@@ -5,6 +5,17 @@ All notable changes to db.Addin Builder. Dates are when the change reached `main
 ## Unreleased (towards 1.0)
 
 ### Added
+- Card 9, picking: Esc during `PickObject` and the other pick methods is an answer, not an error. Covers the two unrelated `OperationCanceledException` types in C#, pyRevit's pick helpers that return `None`, and picking before the transaction. Always-on rule 12.
+- Card 10, speed: filtered collectors, no model search or `Regenerate` inside a loop, loop over ids when writing.
+- `references/data-exchange.md`: export to and import from Excel or CSV. Rows matched by `UniqueId`, only changed cells written, preview before writing, units through Revit's own parser.
+- `assets/pyrevit/dbcsv.py` and `assets/csharp/DbCsv.cs`: small CSV helpers with no dependencies that read each other's files and what Excel saves. Both ran outside Revit (see TESTING.md); the starter generator now puts `dbcsv.py` in `lib/`.
+- `references/upgrade.md`: moving a Dynamo graph to pyRevit or C#, or an existing tool to a newer Revit year, by recording what it does first and comparing afterwards.
+- `scripts/db_dyn.py`: inventory of a Dynamo `.dyn` graph (version, run mode, inputs, Python nodes with engine and safety check result, Revit nodes, packages).
+- Safety check rules: `pick-no-cancel`, `pick-wrong-cancel-type`, `collector-no-filter`, `collector-whole-model`, `collector-in-loop`, `regenerate-in-loop`.
+- Error decoder: 4 new entries (cancelled pick, ambiguous `OperationCanceledException`, collector with no filter, `'ascii' codec can't encode` when writing a file), 26 in total. New evidence level `Ran in IronPython 2.7.12`.
+- `dbcompat.parse_value`: text for any measured value to Revit's internal number.
+- Revit test buttons: `revit-tests/pick_esc_script.py`, `revit-tests/csv_exchange/`.
+- CI: the C# CSV helper runs on .NET Framework 4.8 and .NET 8; C# files in `assets/csharp/` are compiled for every Revit year.
 - Safety check: `# db-check: ignore <rule>` comments (same line or the comment line above), `ignore-file`, `skip-file` for files that are not Revit code, and `--github` output for GitHub Actions annotations. Suppressed and skipped files are listed in the summary.
 - Safety check rule `builtin-param-by-name`: Revit's own parameters looked up by their English name.
 - Always-on rule 11: get Revit's own parameters by `BuiltInParameter` and categories by `BuiltInCategory`, because Revit translates their names.

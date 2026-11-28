@@ -86,7 +86,7 @@ static void Pump()
 Rules that go with it:
 
 - Show progress for anything over about 2 seconds. Show a count ("412 of 5,000"), not only a bar.
-- Do the slow part smartly first: collect with filters (`FilteredElementCollector` with class, category and view filters) rather than looping over everything and testing in code. Often the best progress bar is a faster query.
+- Do the slow part smartly first: collect with filters (`FilteredElementCollector` with class, category and view filters) rather than looping over everything and testing in code: references/speed.md. Often the best progress bar is a faster query.
 - While the progress window is up, the user must not start another command. Keep it owned by Revit's main window and block re-entry.
 - After Cancel, say exactly what state the model is in: "Cancelled. No doors were changed."
 

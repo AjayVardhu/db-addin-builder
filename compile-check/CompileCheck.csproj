@@ -57,6 +57,11 @@
     <TargetFramework>net48</TargetFramework>
   </PropertyGroup>
 
+  <!-- C# files the skill hands to users are compiled here too, for every year. -->
+  <ItemGroup>
+    <Compile Include="..\skills\db-addin-builder\assets\csharp\*.cs" LinkBase="assets" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="$(RevitVersion).*" />
     <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" Version="$(RevitVersion).*" />
