@@ -57,6 +57,18 @@ public static class CsvTest
         try { DbCsv.Read(path); } catch (InvalidDataException) { refused = true; }
         Check("a file that is not UTF-8 is refused, not misread", refused);
 
+        File.WriteAllBytes(path, new UTF8Encoding(false).GetBytes("\"a;b;c;d\",Mark,\"x;y\"\r1,2,3\r"));
+        List<string[]> quotedHeader = DbCsv.Read(path);
+        Check("separators inside quotes do not decide the delimiter; CR-only line ends",
+              quotedHeader.Count == 2 && quotedHeader[0].Length == 3 && quotedHeader[0][0] == "a;b;c;d");
+
+        File.WriteAllBytes(path, new UTF8Encoding(false).GetBytes("sep=;\r\nId;Mark\r\n1;A,B\r\n"));
+        List<string[]> sep = DbCsv.Read(path);
+        Check("Excel's sep= first line", sep.Count == 2 && sep[0][0] == "Id" && sep[1][1] == "A,B");
+
+        File.WriteAllBytes(path, new byte[0]);
+        Check("an empty file gives no rows", DbCsv.Read(path).Count == 0);
+
         Dictionary<string, int> map = DbCsv.ColumnMap(new[] { " Mark", "UniqueId ", "Extra" });
         Check("columns found by header text", map["UniqueId"] == 1 && map["Mark"] == 0 && !map.ContainsKey("Comments"));
 

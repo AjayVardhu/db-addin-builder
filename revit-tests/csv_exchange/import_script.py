@@ -17,6 +17,7 @@ COLUMNS = [
 
 doc = revit.doc
 output = script.get_output()
+DOORS = DB.ElementId(DB.BuiltInCategory.OST_Doors)
 
 
 def worksharing_reason(el):
@@ -39,7 +40,7 @@ def plan_cell(param, new_text):
         return new_text, None
     if param.StorageType == DB.StorageType.Double:
         if new_text == (param.AsValueString() or ""):
-            return None, None                                   # same text as exported: no rounding drift
+            return None, None                                   # same text as exported: leave it alone
         value = dbcompat.parse_value(doc, param.Definition.GetDataType(), new_text)
         if value is None:
             return None, "'{}' is not a valid value".format(new_text)
@@ -78,6 +79,9 @@ for row in rows[1:]:
     element = doc.GetElement(unique_id) if unique_id else None
     if element is None:
         skipped.append((None, "Row with UniqueId '{}' is not in this model".format(unique_id)))
+        continue
+    if not element.Category or element.Category.Id != DOORS:
+        skipped.append((element, "Not a door"))
         continue
     reason = worksharing_reason(element)
     if reason:

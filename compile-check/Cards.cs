@@ -355,6 +355,8 @@ namespace Db.CompileCheck
         public static int ImportMarks(Document doc, string path)
         {
             List<string[]> read = Db.DbCsv.Read(path);
+            if (read.Count < 2) return 0;
+            var skipped = new List<string>();
             Dictionary<string, int> columns = Db.DbCsv.ColumnMap(read[0]);
             if (!columns.ContainsKey("UniqueId") || !columns.ContainsKey("Mark")) return 0;
 
@@ -363,9 +365,11 @@ namespace Db.CompileCheck
             {
                 string uniqueId = (Db.DbCsv.Cell(read[i], columns["UniqueId"]) ?? "").Trim();
                 Element element = uniqueId.Length == 0 ? null : doc.GetElement(uniqueId);
-                Parameter mark = element?.get_Parameter(BuiltInParameter.ALL_MODEL_MARK);
+                if (element == null) { skipped.Add("Row " + (i + 1) + ": not in this model"); continue; }
+                Parameter mark = element.get_Parameter(BuiltInParameter.ALL_MODEL_MARK);
                 string newText = Db.DbCsv.Cell(read[i], columns["Mark"]);
-                if (mark == null || mark.IsReadOnly || newText == null || newText == (mark.AsString() ?? "")) continue;
+                if (mark == null || newText == null || newText == (mark.AsString() ?? "")) continue;
+                if (mark.IsReadOnly) { skipped.Add(element.Id + ": Mark is read-only"); continue; }
                 planned.Add(new KeyValuePair<Parameter, string>(mark, newText));
             }
             if (planned.Count == 0) return 0;

@@ -1,6 +1,6 @@
 # Card 9 - Picking in Revit: Esc is an answer, not an error
 
-**Status:** From docs (Revit 2026 API reference; pyRevit 6.5.4 source). Not run in Revit yet. C#: see TESTING.md for the compile result per year. The two C# type facts were checked with the C# compiler outside Revit.
+**Status:** From docs (Revit 2026 API reference; pyRevit 6.5.4 and 7.1.0 source). Not run in Revit yet. C#: Compiles 2021-2027. The two C# type facts were checked with the C# compiler outside Revit (TESTING.md).
 
 ## Symptom
 
@@ -21,7 +21,7 @@ Reference picked = uidoc.Selection.PickObject(ObjectType.Element, "Pick a wall")
 try { picked = uidoc.Selection.PickObject(ObjectType.Element, "Pick a wall"); }
 catch (OperationCanceledException) { return Result.Cancelled; }
 
-// 3. Checking for null. The documentation sample does this, but Esc never returns null; it throws.
+// 3. Checking the result for null after example 1. Esc never returns null; it throws before this line runs.
 if (picked == null) return Result.Cancelled;
 ```
 
@@ -57,7 +57,7 @@ public class WallPickFilter : Autodesk.Revit.UI.Selection.ISelectionFilter
 
 ## Right pattern - pyRevit
 
-pyRevit's own pick helpers already catch the exception and return `None` on Esc (checked in the pyRevit 6.5.4 source, `pyrevit/revit/selection.py`). Use them first:
+pyRevit's `revit.pick_element`, `revit.pick_elements`, their `_by_category` versions and `revit.pick_point` catch the exception and return `None` on Esc (checked in the pyRevit 6.5.4 and 7.1.0 source, `pyrevit/revit/selection.py`). `revit.pick_rectangle` does not: treat it like a direct API call. Use the helpers first:
 
 ```python
 from pyrevit import revit, script
@@ -95,6 +95,7 @@ Rules that go with it:
 - `PickObjects` shows Finish and Cancel on Revit's options bar. Finish with nothing picked returns an empty list: treat it like Esc.
 - In a pick-until-Esc loop, Esc ends the loop and the tool then works with what was picked. Say how many were picked before writing.
 - A pick is a Revit API call. From a modeless window it must go through an external event, like any other: references/threading.md.
+- The safety check looks at the whole file: one handled pick anywhere silences `pick-no-cancel` for the others in that file. Check each pick yourself.
 - Other prompts that wait for the user in Revit can be cancelled the same way. Check the documentation of the method for `OperationCanceledException` before calling it.
 
 ## Verify (2 minutes)

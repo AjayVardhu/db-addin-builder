@@ -11,11 +11,12 @@ The skill targets Revit 2021 to 2027. Each card earns evidence per year at three
 
 ## 1. Compiles (C#) - filled by CI
 
-Result of the GitHub run on 27 Nov 2026 (commit b113f83): every year built with 0 warnings and 0 errors. This covers the C# in `compile-check/Cards.cs` (cards 1 to 7). It does not cover the pyRevit or Dynamo code, or the project file template in the versions card.
+Result of the GitHub run on 28 Nov 2026 (pull request #7): every year built. This covers the C# in `compile-check/Cards.cs` (cards 1 to 7, 9 and 10, and the data exchange pattern) and the helper `assets/csharp/DbCsv.cs`. It does not cover the pyRevit or Dynamo code, or the project file template in the versions card. The earlier run on 27 Nov 2026 (commit b113f83) covered cards 1 to 7.
 
 | | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 | 2027 |
 |---|---|---|---|---|---|---|---|
 | compile-check/Cards.cs | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| assets/csharp/DbCsv.cs | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
 
 A red year is useful: it shows exactly which member is missing there. Fix the card, not the check.
 
@@ -111,6 +112,7 @@ Some parts of the skill are plain file handling or plain C#, with no Revit in th
 - The UTF-8 mark is written once, at the start of the file. PASS.
 - A file as Excel saves it where the decimal sign is a comma (semicolons, no mark, an empty last row): read correctly. PASS.
 - A file in Windows-1252 (Excel's plain "CSV"): refused with the "save as CSV UTF-8" message. PASS.
+- A header with separators inside quotes, old Mac line ends, Excel's `sep=;` first line, an empty file: read correctly. PASS.
 - Not covered: Windows itself, .NET Framework (Mono stands in for it), a real file saved by Excel, a file locked by Excel, pyRevit's CPython engine. The Revit buttons in `revit-tests/csv_exchange/` cover the first four when Ajay runs them.
 
 Found while testing, same engine. Each is why `dbcsv.py` is written the way it is:
@@ -123,10 +125,10 @@ Found while testing, same engine. Each is why `dbcsv.py` is written the way it i
 
 ### 28 Nov 2026 - CSV helper for C#, `assets/csharp/DbCsv.cs`
 
-- Compiled as C# 7.3 with the .NET 8 SDK's compiler and run on .NET 8.0 (Linux); also compiled and run on Mono 6.8. `tests/csharp/CsvTest.cs`: 7 checks, all PASS on both.
+- Compiled as C# 7.3 with the .NET 8 SDK's compiler and run on .NET 8.0 (Linux); also compiled and run on Mono 6.8. `tests/csharp/CsvTest.cs`: 10 checks, all PASS on both.
 - Both directions between the two helpers: `DbCsv.Read` read a file written by `dbcsv.py` under IronPython 2.7.12, and `dbcsv.read_csv` (IronPython and CPython) read a file written by `DbCsv.Write`, cell for cell. PASS.
 - Found while testing, .NET 8: `Microsoft.VisualBasic.FileIO.TextFieldParser` dropped a blank line inside a quoted cell (`line2`, blank, `line4` came back as two lines). `DbCsv` therefore has its own small reader.
-- GitHub also runs `CsvTest` on Windows for .NET Framework 4.8 and .NET 8 on every push (the `csv` job).
+- GitHub runs `CsvTest` on Windows for .NET Framework 4.8 and .NET 8 on every push (the `csv` job). On pull request #7, 28 Nov 2026: all checks PASS on each (the last one, reading a file from `dbcsv.py`, is run by hand).
 
 ### 28 Nov 2026 - the two OperationCanceledException types (card 9)
 
@@ -139,6 +141,7 @@ Checked with the C# compiler and stand-in classes shaped like the documented Rev
 ### 28 Nov 2026 - Dynamo graph inventory, `scripts/db_dyn.py`
 
 - Run on two graphs from the Dynamo repository, saved by Dynamo 2.7 (IronPython2 node) and Dynamo 4.1 (PythonNet3 nodes): version, run mode, engines, node names and counts read correctly.
+- A fresh reviewer with no context read the whole of Phase 2 on 28 Nov 2026 and broke the first version of the new safety check rules and both CSV helpers in several ways; each case is now a test (`ReviewFindings` in `tests/test_tools.py`).
 - Not covered: a graph with Revit nodes, package nodes or Dynamo Player inputs saved by a real Dynamo for Revit. The tests use a hand-written graph in the same format for those. Run it on one of Ajay's own graphs before relying on those parts.
 
 ## Revit tests waiting for a session (Phase 2)

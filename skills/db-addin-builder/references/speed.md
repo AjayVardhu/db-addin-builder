@@ -1,6 +1,6 @@
 # Card 10 - Speed: ask Revit for less
 
-**Status:** From docs (Revit API Developer's Guide and API reference, Autodesk's The Building Coder blog where marked). Not measured in Revit by this project. C#: see TESTING.md for the compile result per year.
+**Status:** From docs (Revit API Developer's Guide and API reference, Autodesk's The Building Coder blog where marked). Not measured in Revit by this project. C#: Compiles 2021-2027.
 
 ## Symptom
 
@@ -12,7 +12,7 @@ Three habits cause most slow Revit tools:
 
 1. **Reading the whole model and testing in code.** Revit can reject most elements without loading them. Autodesk's guide: quick filters work on a small record of each element, and elements a quick filter rejects are never expanded in memory. A test written in Python or C# runs only after Revit has loaded the element and handed it across.
 2. **Searching the model inside a loop.** One search per element turns 5,000 doors into 5,000 searches.
-3. **Regenerating inside a loop.** `doc.Regenerate()` updates the whole model. Committing a transaction regenerates as well, which is one more reason a transaction per element (card 2) is slow.
+3. **Regenerating inside a loop.** Each `doc.Regenerate()` makes Revit recalculate everything the changes so far affect. Committing a transaction regenerates as well, which is one more reason a transaction per element (card 2) is slow.
 
 ## Wrong code AI usually writes
 
@@ -59,7 +59,7 @@ for door in doors:                      # loop over the collector; no ToElements
     rows.append((door.Id, level.Name if level else ""))
 ```
 
-Only what the user can see: `DB.FilteredElementCollector(doc, doc.ActiveView.Id)` searches the elements visible in that view, which is usually what "the doors on this plan" means and is far smaller than the model.
+Only what the user can see: `DB.FilteredElementCollector(doc, doc.ActiveView.Id)` searches the elements visible in that view, which is usually what "the doors on this plan" means. It is normally a much smaller set, but working out what is visible has a cost of its own: measure.
 
 ## Right pattern - C#
 

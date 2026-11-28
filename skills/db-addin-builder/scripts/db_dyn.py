@@ -30,8 +30,9 @@ SHIPS_WITH = [((2, 13), (2, 16), "2023"), ((2, 17), (2, 19), "2024"), ((3, 0), (
               ((3, 4), (3, 7), "2026"), ((4, 0), (4, 99), "2027")]
 
 ENGINE_NOTES = {
-    "IronPython2": "IronPython2 engine: not built into Dynamo 2.13 and later (Revit 2023 and later). There it needs "
-                   "the DynamoIronPython2.7 package, or the code must be updated to Python 3.",
+    "IronPython2": "IronPython2 engine: from Dynamo 2.13 (Revit 2023) it is no longer part of Dynamo itself but a "
+                   "separate package, DynamoIronPython2.7. Check that the package is installed on every machine, "
+                   "or update the code to Python 3.",
     "CPython3": "CPython3 engine: Dynamo 4 (Revit 2027) replaces it with PythonNet3 and converts these nodes when "
                 "the graph is opened, keeping a backup. Test the converted graph before relying on it.",
     "PythonNet3": "PythonNet3 engine: the default from Dynamo 4 (Revit 2027). In Dynamo 3.3 to 3.6 (Revit 2025, 2026) "
@@ -58,7 +59,7 @@ def short_type(concrete):
 def inventory(text):
     """Everything this tool reports about one graph, as a dictionary. Raises ValueError for a file
     that is not a Dynamo 2 or later graph."""
-    stripped = text.lstrip("﻿ \t\r\n")
+    stripped = text.lstrip("\ufeff \t\r\n")
     if stripped.startswith("<"):
         raise ValueError("This is a Dynamo 1.x graph (XML). Open it in a newer Dynamo and save it, "
                          "or paste the code of its Python nodes instead.")
@@ -69,17 +70,17 @@ def inventory(text):
     if not isinstance(graph, dict) or not isinstance(graph.get("Nodes"), list):
         raise ValueError("This file is not a Dynamo graph: it has no list of nodes.")
 
-    view = graph.get("View") or {}
-    dynamo = view.get("Dynamo") or {}
-    names = {item.get("Id"): item for item in view.get("NodeViews") or [] if isinstance(item, dict)}
+    view = graph.get("View") if isinstance(graph.get("View"), dict) else {}
+    dynamo = view.get("Dynamo") if isinstance(view.get("Dynamo"), dict) else {}
+    names = {item.get("Id"): item for item in (view.get("NodeViews") if isinstance(view.get("NodeViews"), list) else []) if isinstance(item, dict)}
 
     package_of = {}
     packages = []
-    for item in graph.get("NodeLibraryDependencies") or []:
+    for item in (graph.get("NodeLibraryDependencies") if isinstance(graph.get("NodeLibraryDependencies"), list) else []):
         if not isinstance(item, dict):
             continue
         label = "%s %s" % (item.get("Name", "?"), item.get("Version", "")) if item.get("Version") else item.get("Name", "?")
-        nodes = item.get("Nodes") or []
+        nodes = item.get("Nodes") if isinstance(item.get("Nodes"), list) else []
         packages.append({"name": label.strip(), "kind": item.get("ReferenceType", "Package"), "nodes": len(nodes)})
         for node_id in nodes:
             package_of[node_id] = label.strip()

@@ -58,7 +58,11 @@ namespace Db
             {
                 throw new InvalidDataException(NotUtf8);
             }
-            if (text.Length > 0 && text[0] == '﻿') text = text.Substring(1);
+            if (text.Length > 0 && text[0] == '\uFEFF') text = text.Substring(1);
+            int end = text.IndexOfAny(new[] { '\r', '\n' });
+            string firstLine = (end < 0 ? text : text.Substring(0, end)).Trim();
+            if (firstLine.Length == 5 && firstLine.StartsWith("sep=", StringComparison.OrdinalIgnoreCase))
+                return Parse(end < 0 ? "" : text.Substring(end), firstLine[4]);     // Excel's own "sep=;" first line
             return Parse(text, FindDelimiter(text));
         }
 
@@ -85,7 +89,7 @@ namespace Db
 
         public static char FindDelimiter(string text)
         {
-            int end = text.IndexOf('\n');
+            int end = text.IndexOfAny(new[] { '\r', '\n' });
             string firstLine = end < 0 ? text : text.Substring(0, end);
             char best = ',';
             int bestCount = Count(firstLine, ',');
@@ -151,7 +155,12 @@ namespace Db
         private static int Count(string text, char wanted)
         {
             int count = 0;
-            foreach (char c in text) if (c == wanted) count++;
+            bool quoted = false;                     // separators inside quotes are part of a cell
+            foreach (char c in text)
+            {
+                if (c == '"') quoted = !quoted;
+                else if (c == wanted && !quoted) count++;
+            }
             return count;
         }
     }
