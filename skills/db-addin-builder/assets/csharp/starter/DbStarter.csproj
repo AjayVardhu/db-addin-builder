@@ -18,6 +18,9 @@
     <Version>0.1.0</Version>
     <OutputType>Library</OutputType>
     <UseWPF>true</UseWPF>
+    <!-- Revit's own API files use Windows Forms as well as WPF. Without this line the builds for
+         Revit 2025 and later warn about conflicting versions of System.Drawing (MSB3277). -->
+    <UseWindowsForms>true</UseWindowsForms>
     <PlatformTarget>x64</PlatformTarget>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>

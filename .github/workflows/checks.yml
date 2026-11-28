@@ -111,7 +111,7 @@ jobs:
       - name: The hook passes clean Revit code and stops a transaction in a loop
         run: |
           pre-commit try-repo . db-check --files skills/db-addin-builder/assets/pyrevit/write_script.py
-          printf 'for d in doors:\n    with revit.Transaction("x"):\n        pass\n' > bad_example.py
+          printf 'from pyrevit import revit\nfor d in doors:\n    with revit.Transaction("x"):\n        pass\n' > bad_example.py
           git add bad_example.py
           if pre-commit try-repo . db-check --files bad_example.py; then echo "hook did not stop a faulty file"; exit 1; fi
           git rm -q --cached bad_example.py && rm bad_example.py
