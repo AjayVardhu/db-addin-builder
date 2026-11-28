@@ -27,7 +27,7 @@ Write PASS or FAIL with date, Revit build and who ran it. Blank means not run.
 | 1 Threading | C# | | | | | | | |
 | 1 Threading | pyRevit | | | | | | | |
 | 2 Transactions | C# | | | | | | | |
-| 2 Transactions | pyRevit | | | | | | | |
+| 2 Transactions | pyRevit | | | | PASS 28 Nov 2026, 2024.3, Ajay | | | |
 | 3 Units | C# | | | | | | | |
 | 3 Units | pyRevit | | | | | | | |
 | 4 Failures | C# | | | | | | | |
@@ -58,6 +58,18 @@ Each entry: date, who, Revit build, pyRevit version and engine, button and the c
 - Undo list after the runs: no entry from the tool (read-only opens no transaction). PASS.
 - What this proves for card 8: the IronPython 2.7 script runs, and `forms.alert` (yes/no), `output.print_md`, `output.print_table`, `output.linkify`, `revit.get_selection()` and `.set_to()` work in this pyRevit version. Other `forms` members in card 8's table remain From docs.
 - Not covered: `lib/dbcompat.py` (the read starter does not import it). Dark-theme icon: the dark icon showed in the dark theme; the light theme was not checked, so the icon row stays blank.
+
+### 28 Nov 2026 - Set Comments (write starter, card 2) - PASS
+
+- Ran by: Ajay. Same Revit build and pyRevit as above.
+- Button: `write_script.py` from branch `review-before-revit-tests` (own `DB.Transaction`, commit status checked).
+- Model: same wall, 13 doors made with Copy (Multiple), not Array, so no groups.
+- 13 doors selected, Yes: "Changed: 13 | Skipped: 0 | Scope: selection", "One Ctrl+Z undoes this whole change." PASS.
+- Properties with all 13 selected: Comments = CHECKED (not `<varies>`). PASS.
+- Undo list: exactly one new entry, "Set Comments on elements". PASS.
+- One Ctrl+Z: Comments empty on all 13. PASS.
+- Redo, run again on the same 13: "Nothing to change. 13 element(s) checked; the reasons are in the output window." PASS for the message; the output table ("Already 'CHECKED'") was not captured.
+- Not covered: the "Nothing was changed" path when Revit refuses the commit; worksharing skips (model not workshared); the no-selection "active view" prompt.
 
 ## Author's plan with Revit 2024 only
 
