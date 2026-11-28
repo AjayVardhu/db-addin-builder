@@ -57,9 +57,24 @@ doc = revit.doc
 units = doc.GetUnits()
 length_unit = units.GetFormatOptions(DB.SpecTypeId.Length).GetUnitTypeId()
 
-internal_feet = DB.UnitUtils.ConvertToInternalUnits(float(user_text), length_unit)
+# Best for input (IronPython engine): let Revit parse what the user typed.
+import clr
+from System import Double
+
+parsed = clr.Reference[Double]()
+if DB.UnitFormatUtils.TryParse(units, DB.SpecTypeId.Length, user_text, parsed):
+    internal_feet = parsed.Value
+else:
+    pass  # show: "Enter a length, for example 1500"
+
+# Only when the value is already a plain number in project units:
+internal_feet = DB.UnitUtils.ConvertToInternalUnits(number, length_unit)
+
+# Display: text exactly as the project shows lengths
 label = DB.UnitFormatUtils.Format(units, DB.SpecTypeId.Length, internal_feet, False)
 ```
+
+Do not call `float(user_text)` on what the user typed: it fails on `1,5` and on `3' 6"`.
 
 Rules that go with it:
 

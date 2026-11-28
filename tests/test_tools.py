@@ -17,6 +17,8 @@ SKILL = ROOT / "skills" / "db-addin-builder"
 sys.path.insert(0, str(SKILL / "scripts"))
 import db_check  # noqa: E402
 import db_new_pyrevit  # noqa: E402
+sys.path.insert(0, str(ROOT / "benchmark"))
+import check_static  # noqa: E402
 
 
 def rules(text, lang):
@@ -58,10 +60,18 @@ class FaultsAreCaught(unittest.TestCase):
         self.assertIn("off-thread", rules("Task.Run(() => DoRevitWork(doc));", "cs"))
         self.assertIn("off-thread", rules("t = threading.Thread(target=work)", "pyrevit"))
 
+    def test_host_version_compared_with_number(self):
+        self.assertIn("host-version-compare", rules("if HOST_APP.version >= 2024:\n    pass", "pyrevit"))
+        self.assertNotIn("host-version-compare", rules("if int(HOST_APP.version) >= 2024:\n    pass", "pyrevit"))
+        self.assertNotIn("host-version-compare", rules("if HOST_APP.is_newer_than(2023):\n    pass", "pyrevit"))
+
     def test_modeless_without_external_event(self):
         self.assertIn("modeless-no-event", rules("var w = new MyWindow();\nw.Show();", "cs"))
         self.assertNotIn("modeless-no-event", rules("w.ShowDialog();", "cs"))
         self.assertNotIn("modeless-no-event", rules('TaskDialog.Show("a", "b");', "cs"))
+        self.assertNotIn("modeless-no-event", rules('var td = new TaskDialog("a");\ntd.Show();', "cs"))
+        self.assertNotIn("modeless-no-event", rules('td = TaskDialog("a")\ntd.Show()', "pyrevit"))
+        self.assertNotIn("modeless-no-event", rules("if (confirm.Show() != TaskDialogResult.Yes) return;", "cs"))
         self.assertIn("modeless-no-event", rules('MyWin("ui.xaml").show()', "pyrevit"))
         self.assertNotIn("modeless-no-event", rules("forms.SelectFromList.show(items)", "pyrevit"))
 
@@ -178,6 +188,30 @@ class CommandLine(unittest.TestCase):
     def test_rules_file_is_current(self):
         current = (SKILL / "references" / "safety-check.md").read_text(encoding="utf-8")
         self.assertEqual(current, db_check.rules_markdown(), "run: python scripts/db_check.py --rules-md > references/safety-check.md")
+
+
+class BenchmarkChecker(unittest.TestCase):
+    GOOD_9 = "<TargetFrameworks>net48;net8.0-windows</TargetFrameworks>\nlong n = id.Value;\n"
+
+    def test_comments_do_not_fail_a_task(self):
+        self.assertEqual(check_static.check(9, self.GOOD_9 + "// Do NOT use ElementId.IntegerValue\n"), [])
+        self.assertEqual(check_static.check(9, self.GOOD_9 + "<!-- not IntegerValue -->\n/* IntegerValue */\n"), [])
+        self.assertTrue(check_static.check(9, self.GOOD_9 + "int n = id.IntegerValue;\n"))
+
+    def test_docstrings_do_not_fail_a_task(self):
+        good = ('def to_text(feet):\n    """Internal feet -> text."""\n'
+                '    return UnitUtils.ConvertToInternalUnits(feet, unit)  # 304.8 would be wrong\n')
+        self.assertEqual(check_static.check(5, good), [])
+        self.assertTrue(check_static.check(5, good + "def f(a) -> int:\n    pass\n"))
+
+    def test_code_after_a_multiline_string_is_still_read(self):
+        code = ('XAML = """\n<Window/>\n"""\n'
+                'class H(IExternalEventHandler):\n    """Doc."""\n'
+                'ev = ExternalEvent.Create(H())\nev.Raise()\n')
+        self.assertEqual(check_static.check(2, code), [])
+
+    def test_comments_do_not_pass_a_task(self):
+        self.assertTrue(check_static.check(7, "# should use IsWorkshared and GetCheckoutStatus\n"))
 
 
 if __name__ == "__main__":

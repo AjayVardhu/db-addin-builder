@@ -50,7 +50,7 @@ LINE_RULES = [
      "Keep Revit API calls in the command or an IExternalEventHandler. See references/threading.md.", None),
     ("element-id-int", "7 Versions", "WARN", ALL,
      r"\bIntegerValue\b",
-     "ElementId.IntegerValue is deprecated since Revit 2024 and fails on large ids.",
+     "ElementId.IntegerValue is deprecated since Revit 2024, removed in Revit 2026, and fails on large ids.",
      "Use .Value, or one compatibility helper if 2023 or older is supported. See references/version-matrix.md.",
      r"is_newer_than|hasattr\([^)]*[\"']Value[\"']|#if\s"),
     ("static-document", "A3 Architecture", "ERROR", ("cs",),
@@ -77,6 +77,10 @@ LINE_RULES = [
      r"^\s*(?:import|from)\s+(?:pathlib|numpy|pandas|dataclasses|typing|asyncio|requests)\b",
      "This module is not available in the default pyRevit engine (IronPython 2.7).",
      "Use os.path and the .NET libraries, or switch the script to CPython with '#! python3'.", None),
+    ("host-version-compare", "8 pyRevit", "ERROR", PYREVIT,
+     r"(?<!int\()HOST_APP\.version\s*(?:[<>]=?|[!=]=)\s*\d|\d\s*(?:[<>]=?|[!=]=)\s*HOST_APP\.version\b",
+     "HOST_APP.version is text and is compared with a number. In IronPython 2.7 the result is silently wrong.",
+     "Use HOST_APP.is_newer_than(2023) / is_older_than(2024), or int(HOST_APP.version).", None),
     ("dynamo-pyrevit", "no-install", "ERROR", ("dynamo",),
      r"^\s*(?:import|from)\s+pyrevit\b",
      "pyrevit is imported in a Dynamo script. It does not exist inside Dynamo.",
@@ -214,9 +218,15 @@ def check_text(text, lang):
 
     if not re.search(r"ExternalEvent", code):
         show = r"\.Show\s*\(\s*\)" if lang == "cs" else r"\.show\s*\(\s*\)"
+        # Revit's own TaskDialog is modal: dialog.Show() on one is not a modeless window.
+        task_dialogs = set(re.findall(r"\b(\w+)\s*=\s*(?:new\s+)?TaskDialog\s*\(", code))
         for number, line in enumerate(lines, 1):
-            if re.search(show, line):
-                results.append(file_finding("modeless-no-event", number))
+            found = re.search(r"(\w+)?" + show, line)
+            if not found:
+                continue
+            if found.group(1) in task_dialogs or "TaskDialogResult" in line:
+                continue
+            results.append(file_finding("modeless-no-event", number))
 
     if lang in PYREVIT:
         for number, line in enumerate(lines, 1):
