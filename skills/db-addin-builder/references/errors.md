@@ -6,7 +6,7 @@ Generated from `scripts/db_decode.py`. Do not edit by hand; run `python scripts/
 
 Use when someone pastes an error from Revit, pyRevit, Visual Studio or a build log. Match the exact text, then give the cause, the fix, the card and the check. If you can run code, run `python scripts/db_decode.py -` and paste the error instead of reading this file.
 
-Evidence: `From docs` = in Autodesk or pyRevit documentation or source. `From forum` = seen in the Revit API forum or similar with an accepted answer. `Ran in Revit <year>` = reproduced by this project (TESTING.md). `Ran in IronPython 2.7.12` = reproduced by this project in pyRevit's default engine, outside Revit.
+Evidence: `From docs` = in Autodesk or pyRevit documentation or source. `From forum` = seen in the Revit API forum or similar with an accepted answer. `Ran in Revit <year>` = reproduced by this project (TESTING.md). `Ran in IronPython 2.7.12` = reproduced by this project in pyRevit's default engine, outside Revit. `Reproduced in a build` = a compiler error this project got from a real build against the Revit API.
 
 | Message contains | What it means | Card | Evidence |
 |---|---|---|---|
@@ -34,6 +34,7 @@ Evidence: `From docs` = in Autodesk or pyRevit documentation or source. `From fo
 | 'NoneType' object has no attribute 'Set' | A parameter was not found (LookupParameter returned nothing) | references/transactions.md (card 2, result report) | From docs |
 | Autodesk.Revit.Exceptions.OperationCanceledException | The user pressed Esc while the tool was waiting for a pick | references/picking.md (card 9) | From docs |
 | 'OperationCanceledException' is an ambiguous reference between 'Autodesk.Revit.Exceptio... | Two different OperationCanceledException types are in scope (C# build error) | references/picking.md (card 9) | From docs |
+| 'TextBox' is an ambiguous reference between 'System.Windows.Controls.TextBox' and 'Auto... | A WPF class and a Revit class have the same name (C# build error) | references/debugging.md | Reproduced in a build |
 | The collector does not have a filter applied. Extraction or iteration of elements is no... | A FilteredElementCollector was read before any filter was applied | references/speed.md (card 10) | From docs |
 | ordinal not in range(128) | Text with accents or non-Latin letters written to a file opened the Python 2 way | references/data-exchange.md | Ran in IronPython 2.7.12 |
 
@@ -252,6 +253,15 @@ Evidence: `From docs` = in Autodesk or pyRevit documentation or source. `From fo
 - **Card:** references/picking.md (card 9)
 - **Check in Revit:** Build succeeds. In Revit, press Esc at the pick prompt: the command ends with no error dialog.
 - **Source:** https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/aea34480-ceb5-b49f-129d-0799e7bb1c21.htm (From docs)
+
+## A WPF class and a Revit class have the same name (C# build error) (`ambiguous-wpf-revit`)
+
+- **Where:** C# build, in a file that uses both WPF (a window) and the Revit API
+- **Cause:** Both libraries have classes called TextBox, ComboBox, Line, Grid, Point and others. With both namespaces imported the short name could mean either, and the compiler refuses to guess.
+- **Fix:** At the top of that file say which one you mean, for example using TextBox = System.Windows.Controls.TextBox; or write the full name where it is used. Do not remove a using to make the error go away; other lines need it.
+- **Card:** references/debugging.md
+- **Check in Revit:** The build succeeds, and the window still shows the control.
+- **Source:** https://github.com/AjayVardhu/db-addin-builder/blob/main/TESTING.md (Reproduced in a build)
 
 ## A FilteredElementCollector was read before any filter was applied (`collector-no-filter`)
 

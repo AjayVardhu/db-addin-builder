@@ -256,7 +256,7 @@ class ErrorDecoder(unittest.TestCase):
         for e in self.d.ERRORS:
             for key in self.d.REQUIRED:
                 self.assertTrue(e.get(key), "{} missing {}".format(e.get("id"), key))
-            self.assertIn(e["evidence"], ("From docs", "From forum", "Ran in IronPython 2.7.12"), e["id"])
+            self.assertIn(e["evidence"], ("From docs", "From forum", "Ran in IronPython 2.7.12", "Reproduced in a build"), e["id"])
             self.assertTrue(e["source"].startswith("https://"), e["id"])
             for path in re.findall(r"(?:references|assets|scripts)/[\w./-]+\.(?:md|py)", e["card"]):
                 self.assertTrue((SKILL / path).exists(), "{}: {}".format(e["id"], path))
@@ -572,7 +572,9 @@ class ReviewFindings(unittest.TestCase):
         import db_decode
         line = ("error CS0104: 'Line' is an ambiguous reference between 'Autodesk.Revit.DB.Line' and "
                 "'System.Windows.Shapes.Line'")
-        self.assertEqual(db_decode.decode(line), [])
+        self.assertEqual(db_decode.decode(line)[0][1]["id"], "ambiguous-wpf-revit")
+        self.assertEqual(db_decode.decode("error CS0104: 'Timer' is an ambiguous reference between "
+                                          "'System.Threading.Timer' and 'System.Timers.Timer'"), [])
         self.assertEqual(db_decode.decode("UnicodeEncodeError: 'charmap' codec can't encode character"), [])
 
     def test_csv_edge_cases(self):
