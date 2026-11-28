@@ -2,7 +2,7 @@
 
 **Status:** Design principles are established; the Revit-specific mappings are the author's judgment. Theme and icon API notes: From docs.
 
-Each row takes a recognised usability principle and turns it into something concrete to build. Apply them by default when writing any dialog, message or ribbon button. This file is the minimum; a full interface review belongs to the db-addin-design skill.
+Each row takes a recognised usability principle and turns it into something concrete to build. Apply them by default when writing any dialog, message or ribbon button. This file is the minimum to build with; to judge or improve an existing interface, follow references/ux-review.md.
 
 ## Principles mapped to Revit
 
