@@ -68,7 +68,7 @@ Each entry: date, who, Revit build, pyRevit version and engine, button and the c
 - Properties with all 13 selected: Comments = CHECKED (not `<varies>`). PASS.
 - Undo list: exactly one new entry, "Set Comments on elements". PASS.
 - One Ctrl+Z: Comments empty on all 13. PASS.
-- Redo, run again on the same 13: "Nothing to change. 13 element(s) checked; the reasons are in the output window." PASS for the message; the output table ("Already 'CHECKED'") was not captured.
+- Redo, run again on the same 13: "Nothing to change. 13 element(s) checked; the reasons are in the output window." PASS. Output window: "Nothing was changed" and a table of all 13 doors, each "Already 'CHECKED'", with working id links.
 - Not covered: the "Nothing was changed" path when Revit refuses the commit; worksharing skips (model not workshared); the no-selection "active view" prompt.
 
 ## Author's plan with Revit 2024 only
