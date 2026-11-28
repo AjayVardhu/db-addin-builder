@@ -64,7 +64,7 @@ If a fact stays unknown, state the assumption in one line and continue.
 3. Never show or accept Revit internal units (decimal feet). Convert with the document's own unit settings.
 4. Never hard-code unit factors such as 304.8.
 5. Respect the current selection. If nothing is selected, say what scope will be used before writing.
-6. A command that writes ends with a result: how many changed, how many skipped and why.
+6. A command that writes ends with a result: how many changed, how many skipped and why. Count a change only after the commit returned `Committed`.
 7. Error text names the elements and the next action. Never show a raw exception to the user.
 8. Store `ElementId` and re-fetch elements; do not keep `Element` objects between user actions.
 9. Write code that works in every supported Revit year. Where years differ (element id numbers, theme, data types), put the difference in one compatibility helper and call that everywhere.
@@ -708,8 +708,17 @@ class EditorWindow(forms.WPFWindow):
 
         def work(uiapp):
             doc = uiapp.ActiveUIDocument.Document
-            with revit.Transaction("Set Mark", doc=doc):
+            t = DB.Transaction(doc, "Set Mark")   # own transaction: see card 2
+            t.Start()
+            try:
                 pass  # write here
+                kept = t.Commit() == DB.TransactionStatus.Committed
+            except Exception:
+                if t.HasStarted() and not t.HasEnded():
+                    t.RollBack()
+                raise
+            if not kept:
+                forms.alert("Revit did not keep the change.")
 
         self.handler.work = work
         self.ex_event.Raise()
@@ -785,26 +794,33 @@ using (var tg = new TransactionGroup(doc, "Place and tag rooms"))
 }
 ```
 
-pyRevit:
+pyRevit: open the transaction yourself, because the result matters. `with revit.Transaction(...)` commits on leaving the block but does not tell the script when Revit refuses the commit (checked in the pyRevit source up to 7.1.0), so a tool written that way reports changes Revit did not keep.
 
 ```python
-from pyrevit import revit
+from pyrevit import revit, DB, forms
 
-with revit.Transaction("Renumber doors"):
+doc = revit.doc
+t = DB.Transaction(doc, "Renumber doors")
+t.Start()
+try:
     for door in doors:
         pass  # writes
+    kept = t.Commit() == DB.TransactionStatus.Committed
+except Exception:
+    if t.HasStarted() and not t.HasEnded():
+        t.RollBack()
+    raise
 
-with revit.TransactionGroup("Place and tag rooms"):
-    with revit.Transaction("Place"):
-        pass
-    with revit.Transaction("Tag"):
-        pass
+if not kept:
+    forms.alert("Nothing was changed. Revit did not keep the change.")
 ```
+
+For several steps, use `DB.TransactionGroup` the same way and check that `Assimilate()` returns `TransactionStatus.Committed`.
 
 Rules that go with it:
 
 - Name the transaction with what the user did, in Revit terms: "Renumber doors", not "Transaction1" or the tool's name.
-- Check `t.Commit()` returns `TransactionStatus.Committed`. A failure dialog can roll it back.
+- Check `t.Commit()` returns `TransactionStatus.Committed`. A failure dialog can roll it back. Only then report what changed.
 - Do the reading and validation before `Start()`. Keep the transaction short.
 - Read-only commands open no transaction. In C#, mark them `[Transaction(TransactionMode.ReadOnly)]` when they never write.
 - If the user cancels mid-run, roll back. Offer "keep what was done" only as an explicit choice.
@@ -1051,6 +1067,10 @@ for eid in target_ids:
         if status == DB.CheckoutStatus.OwnedByOtherUser:
             info = DB.WorksharingUtils.GetWorksharingTooltipInfo(doc, eid)
             skipped.append((eid, "Owned by " + info.Owner))
+            continue
+        updates = DB.WorksharingUtils.GetModelUpdatesStatus(doc, eid)
+        if updates in (DB.ModelUpdatesStatus.UpdatedInCentral, DB.ModelUpdatesStatus.DeletedInCentral):
+            skipped.append((eid, "Changed in central - Reload Latest first"))
             continue
     editable.append(eid)
 ```
@@ -1377,6 +1397,7 @@ These are the faults the safety check script looks for. When you can run code, r
 | WARN | element-id-int | 7 Versions | ElementId.IntegerValue is deprecated since Revit 2024, removed in Revit 2026, and fails on large ids. | Use .Value, or one compatibility helper if 2023 or older is supported. See references/version-matrix.md. |
 | WARN | unnamed-transaction | 2 Transactions | Transaction has no meaningful name. The name is what the user sees in the Undo list. | Name it for what the user did, in Revit terms, for example "Renumber doors". |
 | WARN | raw-exception | UX | A raw exception or stack trace is shown to the user. | Show a short message naming the elements and the next action; write details to a log. |
+| WARN | pyrevit-unchecked-commit | 2 Transactions | pyRevit's 'with revit.Transaction(...)' does not tell the script when Revit refuses the commit, so the tool can report changes Revit did not keep. | Open DB.Transaction yourself and check Commit() returns TransactionStatus.Committed before reporting. See references/transactions.md. |
 | WARN | dynamo-own-transaction | no-install | A Transaction is opened directly in a Dynamo script. | Use TransactionManager.Instance.EnsureInTransaction(doc) and TransactionTaskDone(). |
 | WARN | modeless-no-event | 1 Threading | A window is shown modeless (.Show()) and the file has no ExternalEvent. Its buttons cannot safely call the Revit API. | Use ShowDialog()/show_dialog() if the window need not stay open, otherwise route work through ExternalEvent. |
 | WARN | unknown-forms-member | 8 pyRevit | A pyrevit.forms member that is not on the confirmed list. Assistants often invent these. | Check it exists in the installed pyRevit, or use a member listed in references/pyrevit.md. |

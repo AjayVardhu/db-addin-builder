@@ -13,7 +13,7 @@ When you write, fix or review Autodesk Revit add-in code (C# or pyRevit), follow
 **Runtime rules**
 
 1. Call the Revit API only inside `IExternalCommand.Execute`, an `IExternalEventHandler.Execute`, or a Revit event handler. Never from `Task.Run`, a thread, a timer, or a modeless window's button handler. A modeless window sends work through `ExternalEvent.Create(handler)` (created inside the command) and `Raise()`.
-2. One user action is one Undo entry. Use one `Transaction` around the whole loop, or a `TransactionGroup` with `Assimilate()` when steps must commit in between. Roll back on cancel or error. Name it in Revit terms ("Renumber doors").
+2. One user action is one Undo entry. Use one `Transaction` around the whole loop, or a `TransactionGroup` with `Assimilate()` when steps must commit in between. Roll back on cancel or error. Report changes only after `Commit()` returns `Committed`; in pyRevit open `DB.Transaction` yourself, because `with revit.Transaction(...)` hides a refused commit. Name it in Revit terms ("Renumber doors").
 3. Revit stores lengths in decimal feet. Never show or accept that. Get the unit with `doc.GetUnits().GetFormatOptions(SpecTypeId.Length).GetUnitTypeId()` and convert with `UnitUtils.ConvertToInternalUnits` / `ConvertFromInternalUnits`, or use `UnitFormatUtils.Format` and `TryParse`. Never hard-code 304.8. Show the unit beside every number.
 4. Batch writes register an `IFailuresPreprocessor` that records warnings and calls `DeleteWarning`, then reports them grouped. Do not auto-resolve errors.
 5. If `doc.IsWorkshared`, check `WorksharingUtils.GetCheckoutStatus` first. Skip elements owned by others, tell the user before writing, and list them afterwards with the owner.

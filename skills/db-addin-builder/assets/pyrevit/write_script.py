@@ -29,6 +29,18 @@ def get_targets():
     return list(collector.WhereElementIsNotElementType()), "active view"
 
 
+def worksharing_reason(el):
+    """Why a workshared element cannot be edited now, or None if it can."""
+    if not doc.IsWorkshared:
+        return None
+    if DB.WorksharingUtils.GetCheckoutStatus(doc, el.Id) == DB.CheckoutStatus.OwnedByOtherUser:
+        return "Owned by {}".format(DB.WorksharingUtils.GetWorksharingTooltipInfo(doc, el.Id).Owner)
+    updates = DB.WorksharingUtils.GetModelUpdatesStatus(doc, el.Id)
+    if updates in (DB.ModelUpdatesStatus.UpdatedInCentral, DB.ModelUpdatesStatus.DeletedInCentral):
+        return "Changed in central - Reload Latest first"
+    return None
+
+
 def split_editable(elements):
     """Separate what can be written from what must be skipped, with a reason for each skip."""
     editable, skipped = [], []
@@ -40,12 +52,14 @@ def split_editable(elements):
             skipped.append((el, "'{}' is read-only".format(PARAM_NAME)))
         elif param.StorageType != DB.StorageType.String:
             skipped.append((el, "'{}' is not a text parameter".format(PARAM_NAME)))
-        elif doc.IsWorkshared and DB.WorksharingUtils.GetCheckoutStatus(
-                doc, el.Id) == DB.CheckoutStatus.OwnedByOtherUser:
-            owner = DB.WorksharingUtils.GetWorksharingTooltipInfo(doc, el.Id).Owner
-            skipped.append((el, "Owned by {}".format(owner)))
+        elif param.AsString() == NEW_VALUE:
+            skipped.append((el, "Already '{}'".format(NEW_VALUE)))
         else:
-            editable.append((el, param))
+            reason = worksharing_reason(el)
+            if reason:
+                skipped.append((el, reason))
+            else:
+                editable.append((el, param))
     return editable, skipped
 
 
@@ -53,8 +67,14 @@ elements, scope = get_targets()
 editable, skipped = split_editable(elements)
 
 if not editable:
-    forms.alert("Nothing to change. {} element(s) checked, none can take '{}'.".format(
-        len(elements), PARAM_NAME), title=TOOL_TITLE, exitscript=True)
+    forms.alert("Nothing to change. {} element(s) checked; the reasons are in the output window.".format(
+        len(elements)), title=TOOL_TITLE)
+    output.print_md("## {}".format(TOOL_TITLE))
+    output.print_table(
+        table_data=[[output.linkify(el.Id), reason] for el, reason in skipped],
+        columns=["Element", "Why skipped"],
+        title="Nothing was changed")
+    script.exit()
 
 question = "Set '{}' to '{}' on {} element(s) from the {}?".format(
     PARAM_NAME, NEW_VALUE, len(editable), scope)
@@ -63,19 +83,35 @@ if skipped:
 if not forms.alert(question, title=TOOL_TITLE, yes=True, no=True):
     script.exit()
 
-changed = 0
-with revit.Transaction("Set {} on elements".format(PARAM_NAME)):
+# Our own transaction, not "with revit.Transaction(...)": pyRevit's wrapper does not tell the
+# script when Revit refuses the commit, and the report below must only count what Revit kept.
+changed, refused = [], []
+t = DB.Transaction(doc, "Set {} on elements".format(PARAM_NAME))
+t.Start()
+try:
     for el, param in editable:
         if param.Set(NEW_VALUE):      # <- the write. Replace with your own change.
-            changed += 1
+            changed.append(el)
         else:
-            skipped.append((el, "Revit refused the value"))
+            refused.append((el, "Revit refused the value"))
+    kept = t.Commit() == DB.TransactionStatus.Committed
+except Exception as error:
+    if t.HasStarted() and not t.HasEnded():
+        t.RollBack()
+    forms.alert("Nothing was changed. Revit reported:\n\n{}".format(error), title=TOOL_TITLE, exitscript=True)
 
 output.print_md("## {}".format(TOOL_TITLE))
-output.print_md("**Changed:** {}  |  **Skipped:** {}  |  Scope: {}".format(changed, len(skipped), scope))
+if not kept:
+    output.print_md("**Nothing was changed.** Revit did not keep the change; "
+                    "the warning or error it showed explains why.")
+    script.exit()
+
+skipped.extend(refused)
+output.print_md("**Changed:** {}  |  **Skipped:** {}  |  Scope: {}".format(len(changed), len(skipped), scope))
 if skipped:
     output.print_table(
         table_data=[[output.linkify(el.Id), reason] for el, reason in skipped],
         columns=["Element", "Why skipped"],
         title="Skipped elements")
-output.print_md("One Ctrl+Z undoes this whole change.")
+if changed:
+    output.print_md("One Ctrl+Z undoes this whole change.")
