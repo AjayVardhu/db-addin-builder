@@ -13,11 +13,12 @@ People arrive at any stage, with anything from a rough idea to a failing tool. D
 
 | They bring | They want | Do this |
 |---|---|---|
-| A problem or idea, no code | To know if and what to build | Ask what they do by hand today and how often. Check whether Revit already does it. Recommend build, narrow, or use what exists. Then outline the tool in Revit terms. |
-| A described tool, no code | A design | Walk one real job from click to checked result: scope, inputs, preview, result, undo. Use references/ux-defaults.md, and references/architecture.md step 1 to size it. |
+| A problem or idea, no code | To know if and what to build | Follow references/plan-review.md: the job today, whether Revit or the office already does it, then Build, Narrow or Use what exists, in its report format. |
+| A described tool or a written plan, no code | A design, or a check of the plan | Follow references/plan-review.md steps 4 and 5: size, route, one real run from click to result, cards, risks, first test. Use references/ux-defaults.md for the run. |
 | A clear request | Code | Sections 1 to 6 below. |
-| Code that fails, or an error message | A fix | Get the full error text, Revit year, engine or runtime, and what was selected. Find the first point where behavior leaves the intent. Match the symptom to a card. Change only what the fix needs. |
-| Working code | A review | Report findings, most harmful to users first, each with evidence, the card it breaks, the fix and a check. Edit the code only if asked. |
+| Code that fails, or an error message | A fix | Get the full error text, Revit year, engine or runtime, and what was selected. Decode the message first: run `python scripts/db_decode.py -` and paste it, or look it up in references/errors.md. Then find the first point where behavior leaves the intent, match it to a card and change only what the fix needs. |
+| Working code | A review | Follow references/review.md: run the safety check on the folder, walk one real job, rank findings by harm to the user and the model, and report in its format with a verdict. Edit the code only if asked. |
+| A screenshot or the code of a dialog, window, message or ribbon button | To know if it is good, or to improve it | Follow references/ux-review.md: score its 20 checks, then give exact before and after changes and the improved dialog. |
 | A finished tool | To share or release it | references/versions.md for builds and install, references/architecture.md A5 to A9. State which Revit years have real evidence. |
 
 Rules for every stage:
@@ -56,7 +57,11 @@ If a fact stays unknown, state the assumption in one line and continue.
 | A tool with several commands, a tool other people will use, stored data, settings, startup code, events, or a review of an add-in's structure | references/architecture.md |
 | The user is not a programmer, or asks where to put a file or how to run it | references/beginner.md |
 | The user cannot install anything, has only a chat assistant, or asks for Dynamo or a macro | references/no-install.md |
+| An error message from Revit, pyRevit, Visual Studio or a build | references/errors.md (or run scripts/db_decode.py) |
 | Checking code when you cannot run the safety check script | references/safety-check.md |
+| Reviewing an existing tool, add-in, script or pull request | references/review.md |
+| Judging or improving a dialog, window, message or ribbon button | references/ux-review.md |
+| Deciding whether and how to build a tool, or checking a plan | references/plan-review.md |
 
 ## 3. Rules that always apply
 
