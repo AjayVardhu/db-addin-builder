@@ -59,6 +59,7 @@ Work down this list. Each line is a separate cause.
 | Revit was restarted after the build | Revit loads the DLL once, at start |
 | Revit is running the DLL you just built | A breakpoint shown hollow with a warning sign means Visual Studio has no matching build loaded. Compare the path in the `.addin` file with the build's output folder |
 | The build stopped with "Revit <year> is not installed on this computer" | The project looks for that year's API files in `C:\Program Files\Autodesk\Revit <year>`. Choose an installed year or add `-p:RevitApiFromNuGet=true` |
+| The build warns MSB3277 about `System.Drawing` or `Microsoft.VisualBasic` (Revit 2025 and later) | The project lacks `<UseWindowsForms>true</UseWindowsForms>`. The starter has it. Seen in this project's own build |
 | The build stopped with CS0104 | A WPF class and a Revit class share a name (`TextBox` here; other shared names behave the same). Add `using TextBox = System.Windows.Controls.TextBox;` at the top of that file. Seen in this project's own build |
 
 For any error text, decode it first: `python scripts/db_decode.py -`.
