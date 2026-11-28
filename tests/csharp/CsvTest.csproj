@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Runs assets/csharp/DbCsv.cs outside Revit on both runtime families Revit uses:
+    net48 (Revit 2021 to 2024) and net8.0 (Revit 2025 and later). The commands are in CsvTest.cs.
+    LangVersion 7.3 is what a .NET Framework 4.8 project gets by default, so the helper stays usable there.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net48;net8.0</TargetFrameworks>
+    <LangVersion>7.3</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="CsvTest.cs" />
+    <Compile Include="..\..\skills\db-addin-builder\assets\csharp\DbCsv.cs" Link="DbCsv.cs" />
+  </ItemGroup>
+
+</Project>

@@ -60,6 +60,8 @@ OUT = ["Changed: {}".format(len(changed)),
 | 6 Progress | No progress bar or Cancel is available. Tell the user Revit will look frozen during a long run. Run on a small selection first, then the full set. |
 | 7 Versions | One script for all years. Read an id number with `el.Id.Value if hasattr(el.Id, "Value") else el.Id.IntegerValue`. |
 | 8 Engine | Open the Python node editor and read the engine name shown there. Recent Revit years default to a CPython 3 engine; older graphs may use IronPython 2. Write for the engine shown and say which one you assumed. |
+| 9 Picking | Prefer Dynamo's Select Model Element nodes for input. A pick called inside the Python node needs the same Esc handling as anywhere else: references/picking.md. |
+| 10 Speed | Unchanged. Filter collectors by category or class; no search or `Regenerate` inside a loop. |
 
 More Dynamo specifics:
 

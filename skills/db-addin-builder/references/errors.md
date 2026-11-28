@@ -1,12 +1,12 @@
 # Error decoder
 
-**Status:** Each entry is From docs or From forum, as marked. No entry has been reproduced in Revit by this project yet.
+**Status:** Each entry carries its own evidence level, as marked. No entry has been reproduced in Revit by this project yet.
 
 Generated from `scripts/db_decode.py`. Do not edit by hand; run `python scripts/db_decode.py --md > references/errors.md`.
 
 Use when someone pastes an error from Revit, pyRevit, Visual Studio or a build log. Match the exact text, then give the cause, the fix, the card and the check. If you can run code, run `python scripts/db_decode.py -` and paste the error instead of reading this file.
 
-Evidence: `From docs` = in Autodesk or pyRevit documentation or source. `From forum` = seen in the Revit API forum or similar with an accepted answer. `Ran in Revit <year>` = reproduced by this project (TESTING.md).
+Evidence: `From docs` = in Autodesk or pyRevit documentation or source. `From forum` = seen in the Revit API forum or similar with an accepted answer. `Ran in Revit <year>` = reproduced by this project (TESTING.md). `Ran in IronPython 2.7.12` = reproduced by this project in pyRevit's default engine, outside Revit.
 
 | Message contains | What it means | Card | Evidence |
 |---|---|---|---|
@@ -32,6 +32,10 @@ Evidence: `From docs` = in Autodesk or pyRevit documentation or source. `From fo
 | unexpected token 'f"Changed {count} doors"' | Python 3 syntax in an IronPython 2.7 script | references/pyrevit.md (card 8) | From forum |
 | Cannot import name RoomFilter | A Revit class imported from the wrong namespace | references/pyrevit.md (card 8) | From forum |
 | 'NoneType' object has no attribute 'Set' | A parameter was not found (LookupParameter returned nothing) | references/transactions.md (card 2, result report) | From docs |
+| Autodesk.Revit.Exceptions.OperationCanceledException | The user pressed Esc while the tool was waiting for a pick | references/picking.md (card 9) | From docs |
+| 'OperationCanceledException' is an ambiguous reference between 'Autodesk.Revit.Exceptio... | Two different OperationCanceledException types are in scope (C# build error) | references/picking.md (card 9) | From docs |
+| The collector does not have a filter applied. Extraction or iteration of elements is no... | A FilteredElementCollector was read before any filter was applied | references/speed.md (card 10) | From docs |
+| ordinal not in range(128) | Text with accents or non-Latin letters written to a file opened the Python 2 way | references/data-exchange.md | Ran in IronPython 2.7.12 |
 
 ## Transaction started outside the Revit API context (`outside-api-context`)
 
@@ -230,5 +234,41 @@ Evidence: `From docs` = in Autodesk or pyRevit documentation or source. `From fo
 - **Card:** references/transactions.md (card 2, result report); assets/pyrevit/write_script.py
 - **Check in Revit:** Run on a selection that includes one element without the parameter; it is listed as skipped.
 - **Source:** https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/4400b9f8-3787-0947-5113-2522ff5e5de2.htm (From docs)
+
+## The user pressed Esc while the tool was waiting for a pick (`pick-cancelled`)
+
+- **Where:** C#, pyRevit or Dynamo, at PickObject, PickObjects, PickPoint, PickBox or PickElementsByRectangle
+- **Cause:** Not a fault in Revit. Every pick method throws this exception when the user presses Esc or right-clicks Cancel, which is the normal way to back out. The tool did not catch it, so the user sees an error for doing nothing wrong.
+- **Fix:** Catch Autodesk.Revit.Exceptions.OperationCanceledException around the pick and stop quietly: return Result.Cancelled in C#, script.exit() in pyRevit. Or use pyRevit's revit.pick_element(), which returns None on Esc. Pick before the transaction starts.
+- **Card:** references/picking.md (card 9)
+- **Check in Revit:** Run the tool and press Esc at the pick prompt: no error window, nothing in the Undo list, nothing changed.
+- **Source:** https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/0315fd62-b533-1817-2f2d-d9ebd4bc8e33.htm (From docs)
+
+## Two different OperationCanceledException types are in scope (C# build error) (`cancel-type-ambiguous`)
+
+- **Where:** C# build, in a file with both using System; and using Autodesk.Revit.Exceptions;
+- **Cause:** .NET has System.OperationCanceledException and Revit has its own Autodesk.Revit.Exceptions.OperationCanceledException. They are unrelated classes; a cancelled pick throws Revit's. With both namespaces imported the short name is ambiguous. With only using System; the code compiles but catches the wrong one and Esc still ends in an error.
+- **Fix:** Write the Revit type in full: catch (Autodesk.Revit.Exceptions.OperationCanceledException). Do not fix the build error by deleting the Revit using and keeping the short name.
+- **Card:** references/picking.md (card 9)
+- **Check in Revit:** Build succeeds. In Revit, press Esc at the pick prompt: the command ends with no error dialog.
+- **Source:** https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/aea34480-ceb5-b49f-129d-0799e7bb1c21.htm (From docs)
+
+## A FilteredElementCollector was read before any filter was applied (`collector-no-filter`)
+
+- **Where:** C#, pyRevit or Dynamo, at ToElements, ToElementIds, FirstElement or a loop over the collector
+- **Cause:** FilteredElementCollector(doc) alone is not allowed to return anything. Revit requires at least one filter before elements are read.
+- **Fix:** Say what you want: OfCategory(BuiltInCategory.OST_Doors) or OfClass(typeof(Wall)), plus WhereElementIsNotElementType() for placed elements. Avoid asking for every element in the model; it is the slowest query there is.
+- **Card:** references/speed.md (card 10)
+- **Check in Revit:** Run the tool: no exception, and the count it reports matches a schedule of the same category.
+- **Source:** https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/732b4a0d-62d8-b86d-120b-8ea3d9713b34.htm (From docs)
+
+## Text with accents or non-Latin letters written to a file opened the Python 2 way (`csv-ascii-encode`)
+
+- **Where:** pyRevit with the default IronPython 2.7 engine, writing a CSV or text file
+- **Cause:** The file was opened with plain open(path, 'w') or 'wb'. That file accepts only ASCII, so the first element name, Mark or Comment with an accent, a degree sign or non-Latin text stops the export part way through.
+- **Fix:** Open the file with an encoding: codecs.open(path, 'w', encoding='utf-8-sig'), which Excel also reads correctly, or use the starter's lib/dbcsv.py (write_csv, read_csv).
+- **Card:** references/data-exchange.md
+- **Check in Revit:** Put an accented letter in one element's Comments, export, and open the file in Excel: the letter shows correctly and every row is there.
+- **Source:** https://docs.python.org/2.7/library/codecs.html#codecs.open (Ran in IronPython 2.7.12)
 
 Not listed? Ask for the full error text, Revit year and build, pyRevit version and engine, and what was selected; then match the symptom to a card.

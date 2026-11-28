@@ -1,20 +1,22 @@
 # Evidence log
 
-The skill targets Revit 2021 to 2027. Each card earns evidence per year at three levels. Never round a level up.
+The skill targets Revit 2021 to 2027. Each card earns evidence per year at three levels, and helpers with no Revit in them have a fourth. Never round a level up.
 
 | Level | How it is earned | Who |
 |---|---|---|
 | From docs | Written from Autodesk / pyRevit documentation | Starting point for every cell |
 | Compiles | The GitHub "compile" check is green for that year (C# only) | Automatic, on every push |
 | Ran in Revit | The card's Verify step was run in that year on a disposable model | Author (2024) and named contributors (other years) |
+| Ran outside Revit | A helper with no Revit in it (file handling, plain C#) was run in the stated engine or runtime. Says nothing about Revit | Author; GitHub for the C# helper |
 
 ## 1. Compiles (C#) - filled by CI
 
-Result of the GitHub run on 27 Nov 2026 (commit b113f83): every year built with 0 warnings and 0 errors. This covers the C# in `compile-check/Cards.cs` (cards 1 to 7). It does not cover the pyRevit or Dynamo code, or the project file template in the versions card.
+Result of the GitHub run on 28 Nov 2026 (pull request #7): every year built. This covers the C# in `compile-check/Cards.cs` (cards 1 to 7, 9 and 10, and the data exchange pattern) and the helper `assets/csharp/DbCsv.cs`. It does not cover the pyRevit or Dynamo code, or the project file template in the versions card. The earlier run on 27 Nov 2026 (commit b113f83) covered cards 1 to 7.
 
 | | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 | 2027 |
 |---|---|---|---|---|---|---|---|
 | compile-check/Cards.cs | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| assets/csharp/DbCsv.cs | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
 
 A red year is useful: it shows exactly which member is missing there. Fix the card, not the check.
 
@@ -38,6 +40,12 @@ Write PASS or FAIL with date, Revit build and who ran it. Blank means not run.
 | 6 Progress | pyRevit | | | | | | | |
 | 7 Versions: build and load | C# | | | | | | | |
 | 8 Engine and forms | pyRevit | | | | PASS 28 Nov 2026, 2024.3, Ajay (partial, see log) | | | |
+| 9 Picking | C# | | | | | | | |
+| 9 Picking | pyRevit | | | | | | | |
+| 10 Speed | C# | | | | | | | |
+| 10 Speed | pyRevit | | | | | | | |
+| Data exchange (CSV round trip) | C# | | | | | | | |
+| Data exchange (CSV round trip) | pyRevit | | | | | | | |
 | UX: dark-theme icon | C# | n/a | n/a | n/a | | | | |
 | UX: dark-theme icon | pyRevit | n/a | n/a | n/a | | | | |
 
@@ -93,9 +101,60 @@ Each entry: date, who, Revit build, pyRevit version and engine, button and the c
 
 After the runs above, `read_script.py` and `write_script.py` were changed to find Mark and Comments by `BuiltInParameter` through `dbcompat.find_param` (Revit translates built-in parameter names, so name lookup fails in other languages). The logic tested above is otherwise unchanged, but the changed files have not run in Revit. Re-run Doors Without Mark and Set Comments before relying on the PASS entries for the current starters.
 
+## 4. Ran outside Revit
+
+Some parts of the skill are plain file handling or plain C#, with no Revit in them. Those can be run for real without Revit. This is its own evidence level: it proves the helper, never the Revit behavior around it.
+
+### 28 Nov 2026 - CSV helper for pyRevit, `assets/pyrevit/dbcsv.py`
+
+- Engine: IronPython 2.7.12, the engine pyRevit 6.5.4 uses, from the official IronPython release, run on Mono 6.8 (Linux), outside Revit and outside pyRevit. Also CPython 3.13.
+- Round trip of text with accents, Japanese, commas, quotes, a semicolon, a tab, line breaks and a blank line inside a cell, leading and trailing spaces, `001`, an empty cell and a full-precision decimal: identical after write and read. PASS in both engines.
+- The UTF-8 mark is written once, at the start of the file. PASS.
+- A file as Excel saves it where the decimal sign is a comma (semicolons, no mark, an empty last row): read correctly. PASS.
+- A file in Windows-1252 (Excel's plain "CSV"): refused with the "save as CSV UTF-8" message. PASS.
+- A header with separators inside quotes, old Mac line ends, Excel's `sep=;` first line, an empty file: read correctly. PASS.
+- Not covered: Windows itself, .NET Framework (Mono stands in for it), a real file saved by Excel, a file locked by Excel, pyRevit's CPython engine. The Revit buttons in `revit-tests/csv_exchange/` cover the first four when Ajay runs them.
+
+Found while testing, same engine. Each is why `dbcsv.py` is written the way it is:
+
+- `io.open(path, "w", encoding="utf-8-sig", newline="")` with `csv.writer` wrote the UTF-8 mark at the start of every row. Read back, the first cell of each data row began with a stray character.
+- Reading a Windows-1252 file with `codecs.open(path, "r", encoding="utf-8-sig")` raised no error. `Tür` came back as `Tr`.
+- `open(path, "wb")` with `csv.writer` raised `UnicodeEncodeError: 'ascii' codec can't encode character` on the first non-ASCII cell.
+- `open(path, "w", newline="", encoding="utf-8")` raised `TypeError: open() takes at most 3 arguments (4 given)`.
+- A file written with `open(path, "wb").write(...)` and no `with` was empty when read straight back.
+
+### 28 Nov 2026 - CSV helper for C#, `assets/csharp/DbCsv.cs`
+
+- Compiled as C# 7.3 with the .NET 8 SDK's compiler and run on .NET 8.0 (Linux); also compiled and run on Mono 6.8. `tests/csharp/CsvTest.cs`: 10 checks, all PASS on both.
+- Both directions between the two helpers: `DbCsv.Read` read a file written by `dbcsv.py` under IronPython 2.7.12, and `dbcsv.read_csv` (IronPython and CPython) read a file written by `DbCsv.Write`, cell for cell. PASS.
+- Found while testing, .NET 8: `Microsoft.VisualBasic.FileIO.TextFieldParser` dropped a blank line inside a quoted cell (`line2`, blank, `line4` came back as two lines). `DbCsv` therefore has its own small reader.
+- GitHub runs `CsvTest` on Windows for .NET Framework 4.8 and .NET 8 on every push (the `csv` job). On pull request #7, 28 Nov 2026: all checks PASS on each (the last one, reading a file from `dbcsv.py`, is run by hand).
+
+### 28 Nov 2026 - the two OperationCanceledException types (card 9)
+
+Checked with the C# compiler and stand-in classes shaped like the documented Revit ones (`Autodesk.Revit.Exceptions.OperationCanceledException : ApplicationException : System.Exception`), no Revit involved:
+
+- A file with both `using System;` and `using Autodesk.Revit.Exceptions;` and `catch (OperationCanceledException)` does not compile: error CS0104, ambiguous reference.
+- A file with only `using System;` compiles, and its `catch (OperationCanceledException)` does not catch the Revit type.
+- Not covered: that Revit throws that type on Esc (From docs) and the text of its message. `revit-tests/pick_esc_script.py` test A prints both.
+
+### 28 Nov 2026 - Dynamo graph inventory, `scripts/db_dyn.py`
+
+- Run on two graphs from the Dynamo repository, saved by Dynamo 2.7 (IronPython2 node) and Dynamo 4.1 (PythonNet3 nodes): version, run mode, engines, node names and counts read correctly.
+- A fresh reviewer with no context read the whole of Phase 2 on 28 Nov 2026 and broke the first version of the new safety check rules and both CSV helpers in several ways; each case is now a test (`ReviewFindings` in `tests/test_tools.py`).
+- Not covered: a graph with Revit nodes, package nodes or Dynamo Player inputs saved by a real Dynamo for Revit. The tests use a hand-written graph in the same format for those. Run it on one of Ajay's own graphs before relying on those parts.
+
+## Revit tests waiting for a session (Phase 2)
+
+| Test | Files | What it settles |
+|---|---|---|
+| Card 9, Esc during a pick | `revit-tests/pick_esc_script.py` (tests A, B, C) | The exception type and message text Revit gives on Esc; that the handled pattern and `revit.pick_element` end quietly |
+| Data exchange | `revit-tests/csv_exchange/export_script.py`, `import_script.py` | The whole round trip through a real Excel: accents, `001`, sorted rows, the preview, only changed cells written, one Undo entry, a file open in Excel |
+| Card 10, speed | none yet | Needs a large model and timings before and after |
+
 ## Author's plan with Revit 2024 only
 
-1. Fill the whole 2024 column. Suggested order: cards 2, 3, 8, 1, 4, 6, 7, then 5 (needs two sessions on a workshared model).
+1. Fill the whole 2024 column. Suggested order: cards 2, 3, 8, 1, 9, data exchange, 4, 6, 7, 10, then 5 (needs two sessions on a workshared model).
 2. Push to GitHub and read the compile results for all seven years.
 3. Ask for the other columns from people who have those years: see [CONTRIBUTING.md](CONTRIBUTING.md).
 

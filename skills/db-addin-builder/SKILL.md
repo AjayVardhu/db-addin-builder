@@ -1,6 +1,6 @@
 ---
 name: db-addin-builder
-description: Write, fix or debug Autodesk Revit add-in code in C# or pyRevit so it is safe inside Revit - no crashes from modeless windows, one undo step, project units, handled warnings, worksharing skips reported, progress with cancel, and correct builds per Revit version. Use whenever generating or editing Revit API code, a pyRevit script or bundle, a WPF or pyRevit form for Revit, a .csproj or .addin manifest for a Revit add-in, when structuring or reviewing how an add-in is put together, when a Revit tool crashes, freezes or misbehaves, when someone pastes an error message from Revit, pyRevit, Dynamo, Visual Studio or a build, when asked to review a Revit tool, script or pull request, when someone shares a screenshot or the code of a Revit dialog, window or ribbon button to judge or improve it, when deciding whether and how to build a Revit tool or checking a plan for one, and when someone who is not a programmer (an architect or BIM coordinator) wants to build a Revit tool with AI.
+description: Write, fix or debug Autodesk Revit add-in code in C# or pyRevit so it is safe inside Revit - no crashes from modeless windows, one undo step, project units, handled warnings, worksharing skips, progress with cancel, correct builds per Revit version. Use whenever generating or editing Revit API code, a pyRevit script or bundle, a WPF or pyRevit form for Revit, a .csproj or .addin manifest, when structuring or reviewing an add-in, when a Revit tool crashes, freezes, is slow or misbehaves, when an error is pasted from Revit, pyRevit, Dynamo, Visual Studio or a build, when asked to review a Revit tool, script or pull request, when someone shares a screenshot or code of a Revit dialog, window or ribbon button to judge or improve, when a tool reads or writes Excel or CSV, when moving a Dynamo graph or an old script to pyRevit or a newer Revit year, when deciding whether and how to build a Revit tool or checking a plan, and when a non-programmer (architect or BIM coordinator) wants to build a Revit tool with AI.
 ---
 
 # db.Addin Builder
@@ -19,6 +19,7 @@ People arrive at any stage, with anything from a rough idea to a failing tool. D
 | Code that fails, or an error message | A fix | Get the full error text, Revit year, engine or runtime, and what was selected. Decode the message first: run `python scripts/db_decode.py -` and paste it, or look it up in references/errors.md. Then find the first point where behavior leaves the intent, match it to a card and change only what the fix needs. |
 | Working code | A review | Follow references/review.md: run the safety check on the folder, walk one real job, rank findings by harm to the user and the model, and report in its format with a verdict. Edit the code only if asked. |
 | A screenshot or the code of a dialog, window, message or ribbon button | To know if it is good, or to improve it | Follow references/ux-review.md: score its 20 checks, then give exact before and after changes and the improved dialog. |
+| A tool that works: a Dynamo graph, an old script or add-in | To move it to pyRevit or C#, or to a newer Revit year | Follow references/upgrade.md: record what it does now, take an inventory (`python scripts/db_dyn.py graph.dyn` for a Dynamo graph), move it, then compare the result with the record. |
 | A finished tool | To share or release it | references/versions.md for builds and install, references/architecture.md A5 to A9. State which Revit years have real evidence. |
 
 Rules for every stage:
@@ -50,6 +51,10 @@ If a fact stays unknown, state the assumption in one line and continue.
 | Batch writes that can raise Revit warnings | references/failures.md |
 | Models that may be workshared | references/worksharing.md |
 | More than about 200 elements, or any run over 2 seconds | references/progress-cancel.md |
+| The user picks or clicks elements, points or faces in Revit while the tool waits | references/picking.md |
+| A tool that is slow, a model with many elements, any `FilteredElementCollector`, or `Regenerate` | references/speed.md |
+| Reading or writing Excel or CSV, or exporting a list and importing it back | references/data-exchange.md |
+| Moving a Dynamo graph to pyRevit or C#, or an existing tool to a newer Revit year | references/upgrade.md |
 | More than one Revit year, "any version", or a member that may not exist in the target year | references/version-matrix.md |
 | A .csproj, .addin manifest, build per Revit year, ElementId numbers | references/versions.md |
 | Any pyRevit script, bundle or form | references/pyrevit.md |
@@ -76,6 +81,7 @@ If a fact stays unknown, state the assumption in one line and continue.
 9. Write code that works in every supported Revit year. Where years differ (element id numbers, theme, data types), put the difference in one compatibility helper and call that everywhere.
 10. Do not invent API members. If unsure a member exists in the target Revit or pyRevit version, say so and give the user a one-line check.
 11. Revit translates the names of its own parameters. Get them by `BuiltInParameter` (C# `get_Parameter(BuiltInParameter.ALL_MODEL_MARK)`, pyRevit `dbcompat.find_param(el, DB.BuiltInParameter.ALL_MODEL_MARK)`), shared parameters by GUID, and use a name only for project parameters. The same applies to categories: `BuiltInCategory`, never a category name.
+12. When the tool asks the user to pick in Revit, Esc is a normal answer. Catch `Autodesk.Revit.Exceptions.OperationCanceledException` (not the `System` one) and stop quietly, and do every pick before the transaction starts.
 
 ## 4. Check the code before handing it over
 
@@ -94,7 +100,7 @@ Do not write a new pyRevit button from scratch. When you can run code:
 
 `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind read|write`
 
-It creates the full extension folder, a script that already follows the cards (selection scope, one undo step, worksharing skips, result report), `bundle.yaml`, light and dark icons and `lib/dbcompat.py`. Then edit the generated `script.py` for the user's job. Use `--kind read` for a first tool. When you cannot run code, copy the matching file from `assets/pyrevit/` instead.
+It creates the full extension folder, a script that already follows the cards (selection scope, one undo step, worksharing skips, result report), `bundle.yaml`, light and dark icons, and `lib/dbcompat.py` (year differences, units, parameters) and `lib/dbcsv.py` (CSV files Excel can read). Then edit the generated `script.py` for the user's job. Use `--kind read` for a first tool. When you cannot run code, copy the matching file from `assets/pyrevit/` instead.
 
 ## 6. Finish honestly
 
