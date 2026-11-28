@@ -642,8 +642,35 @@ class CSharpStarter(unittest.TestCase):
         self.assertEqual(db_new_csharp.identifier("3D helper"), "Addin3DHelper")
         self.assertEqual(db_new_csharp.identifier("class"), "ClassAddin")
         self.assertEqual(db_new_csharp.identifier("tools"), "ToolsAddin")
-        with self.assertRaises(SystemExit):
-            db_new_csharp.identifier("!!!")
+        for bad in ("!!!", "x", "\u95e8 \u5de5\u5177"):
+            with self.assertRaises(SystemExit):
+                db_new_csharp.identifier(bad)
+        # A namespace named like a class the starter uses would hide that class and break the build.
+        for name, expected in (("Element", "ElementAddin"), ("Text Box", "TextBoxAddin"), ("Window", "WindowAddin"),
+                               ("Task Dialog", "TaskDialogAddin"), ("con", "ConAddin"),
+                               ("T\u00fcr\u00f6ffner", "Turoffner")):
+            self.assertEqual(db_new_csharp.identifier(name), expected)
+
+    def test_installer_has_no_blocks_that_break_on_special_characters(self):
+        text = (SKILL / "assets" / "csharp" / "starter" / "Install.cmd").read_text(encoding="ascii")
+        self.assertNotRegex(text, r"(?m)^\s*if .*\($", "paths inside ( ) blocks break on a ) in a user name")
+        self.assertNotRegex(text, r"-Command \"[^\"]*'%", "paths must reach PowerShell as $env: variables")
+
+    def test_revit_only_leaves_other_code_alone(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "plain.py").write_text('import dataclasses\nx = f"{1}"\n', encoding="utf-8")
+            (Path(tmp) / "console.cs").write_text("class P { void M() { Task.Run(() => 1); } }\n", encoding="utf-8")
+            (Path(tmp) / "tool.py").write_text('from pyrevit import revit\nx = f"{1}"\n', encoding="utf-8")
+            self.assertEqual(db_check.main([tmp]), 1)
+            out = io.StringIO()
+            old, sys.stdout = sys.stdout, out
+            try:
+                code = db_check.main([tmp, "--revit-only", "--json"])
+            finally:
+                sys.stdout = old
+            files = [entry["file"] for entry in json.loads(out.getvalue())["files"]]
+            self.assertEqual(code, 1)
+            self.assertEqual([Path(f).name for f in files], ["tool.py"])
 
     def test_starter_sources_follow_the_cards(self):
         starter = SKILL / "assets" / "csharp" / "starter"

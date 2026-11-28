@@ -4,7 +4,7 @@
     One project, one build per Revit year. From db.Addin Builder.
 
       dotnet build -c R24                      build for Revit 2024 (needs Revit 2024 installed)
-      dotnet build -c R24 -p:DeployToRevit=true    build, then install for the current user
+      dotnet build -c R24 -p:DeployToRevit=true    build, then install for the current user (close Revit first)
       dotnet build -c R27 -p:RevitApiFromNuGet=true    build for a year that is not installed
 
     In Visual Studio: pick R24 (or another year) in the configuration box, press F5.
@@ -27,6 +27,8 @@
     <Optimize>false</Optimize>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <!-- Libraries added later from NuGet are copied next to the add-in in every year, not only up to 2024. -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
 
   <!-- Revit year and runtime for each configuration. This is the only place years are listed. -->
@@ -79,13 +81,20 @@
     %AppData%\Autodesk\Revit\Addins\<year>\DbStarter\ and the manifest next to that folder,
     with the full path of the DLL written into it. Close Revit first: Revit locks a loaded DLL.
   -->
-  <Target Name="DeployToRevitAddins" AfterTargets="Build" Condition="'$(DeployToRevit)'=='true'">
+  <Target Name="CheckRevitApi" BeforeTargets="ResolveAssemblyReferences" Condition="'$(RevitApiFromNuGet)'!='true' And !Exists('$(ProgramW6432)\Autodesk\Revit $(RevitVersion)\RevitAPI.dll')">
+    <Error Text="Revit $(RevitVersion) is not installed on this computer, so its API files are missing. Choose a year that is installed, or build with -p:RevitApiFromNuGet=true to take the API from a NuGet package." />
+  </Target>
+
+  <Target Name="DeployToRevitAddins" AfterTargets="Build" Condition="'$(DeployToRevit)'=='true' And '$(AppData)'!=''">
     <ItemGroup>
       <BuiltFiles Include="$(OutDir)**\*" />
     </ItemGroup>
     <PropertyGroup>
       <InstalledDll>$(RevitAddinsFolder)\$(AssemblyName)\$(AssemblyName).dll</InstalledDll>
-      <ManifestText>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\DbStarter.addin').Replace('ASSEMBLY_PATH', '$(InstalledDll)'))</ManifestText>
+      <!-- The path goes into an XML file, so the characters XML reserves are written as entities. -->
+      <InstalledDllXml>$(InstalledDll.Replace('&amp;', '&amp;amp;').Replace('&lt;', '&amp;lt;').Replace('&gt;', '&amp;gt;'))</InstalledDllXml>
+      <ManifestTemplate>$(MSBuildProjectDirectory)\DbStarter.addin</ManifestTemplate>
+      <ManifestText>$([System.IO.File]::ReadAllText($(ManifestTemplate)).Replace('ASSEMBLY_PATH', $(InstalledDllXml)))</ManifestText>
     </PropertyGroup>
     <Copy SourceFiles="@(BuiltFiles)" DestinationFolder="$(RevitAddinsFolder)\$(AssemblyName)\%(RecursiveDir)" />
     <WriteLinesToFile File="$(RevitAddinsFolder)\$(AssemblyName).addin" Lines="$([MSBuild]::Escape($(ManifestText)))" Overwrite="true" Encoding="UTF-8" />
@@ -93,10 +102,10 @@
   </Target>
 
   <!--
-    A folder to hand to someone else:  dotnet build -c R24 -t:Build;Package
+    A folder to hand to someone else:  dotnet build -c R24 "-t:Package"   (keep the quotes)
     Makes dist\Revit 2024\ with the add-in folder, the manifest and Install.cmd. Zip that folder and send it.
   -->
-  <Target Name="Package">
+  <Target Name="Package" DependsOnTargets="Build">
     <ItemGroup>
       <PackageFiles Include="$(OutDir)**\*" />
     </ItemGroup>

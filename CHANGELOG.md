@@ -5,10 +5,11 @@ All notable changes to db.Addin Builder. Dates are when the change reached `main
 ## Unreleased (towards 1.0)
 
 ### Added
-- C# starter: `scripts/db_new_csharp.py` and `assets/csharp/starter/`. One project for Revit 2021 to 2027 (.NET Framework 4.8, .NET 8, .NET 10), a new AddInId per add-in, ribbon with light and dark icons that follow Revit's theme, four commands (read only, write, pick, a window that stays open with an external event), `Install.cmd` for handing a build to someone else, and Visual Studio launch profiles per Revit year.
+- C# starter: `scripts/db_new_csharp.py` and `assets/csharp/starter/`. One project for Revit 2021 to 2027 (.NET Framework 4.8, .NET 8, .NET 10), a new AddInId per add-in, ribbon with light and dark icons chosen from Revit's theme (compiles; not seen in Revit yet), four commands (read only, write, pick, a window that stays open with an external event), `Install.cmd` for handing a build to someone else, and Visual Studio launch profiles per Revit year.
 - `references/debugging.md`: build, install and debug a C# add-in; what to check when the button does not appear.
 - Reusable workflow `.github/workflows/revit-build.yml`: builds an add-in for every Revit year without Revit installed.
 - The safety check as a GitHub Action (`action.yml`) and as a pre-commit hook (`.pre-commit-hooks.yaml`); `pyproject.toml` so `db-check`, `db-decode` and `db-dyn` can be installed with pip.
+- Safety check: `--revit-only` leaves out files that do not mention Revit, for repositories that also hold other code. The Action and the hook use it.
 - Error decoder: a WPF class and a Revit class with the same name (CS0104), from this project's own build. 27 entries. New evidence level `Reproduced in a build`.
 - CI: the starter is generated, built for seven years with warnings as errors, packaged and installed by its own installer; the Revit 2024 package is kept as a download for testing.
 - Card 9, picking: Esc during `PickObject` and the other pick methods is an answer, not an error. Covers the two unrelated `OperationCanceledException` types in C#, pyRevit's pick helpers that return `None`, and picking before the transaction. Always-on rule 12.

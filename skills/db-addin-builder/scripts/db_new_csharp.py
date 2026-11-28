@@ -23,6 +23,7 @@ An existing folder is never overwritten.
 import argparse
 import re
 import sys
+import unicodedata
 import uuid
 from pathlib import Path
 
@@ -37,15 +38,31 @@ readonly ref return sbyte sealed short sizeof stackalloc static string struct sw
 uint ulong unchecked unsafe ushort using virtual void volatile while""".split())
 
 
+WINDOWS_RESERVED = set("con prn aux nul".split()) | {"com%d" % n for n in range(1, 10)} | {"lpt%d" % n for n in range(1, 10)}
+
+
+def starter_words():
+    """Every word used in the starter's C# files. A namespace with one of these names would hide
+    that class (a namespace called Element hides Revit's Element), and the project would not build."""
+    words = set()
+    for source in STARTER.glob("*.cs"):
+        words.update(re.findall(r"[A-Za-z_]\w*", source.read_text(encoding="utf-8")))
+    words.discard("DbStarter")
+    return words
+
+
 def identifier(name):
-    """'Door Tools' -> 'DoorTools': a name usable for the namespace, the DLL and the files."""
-    words = re.findall(r"[A-Za-z0-9]+", name)
+    """'Door Tools' -> 'DoorTools': a name usable for the namespace, the DLL and the files.
+    Accents are removed (Türöffner -> Turoffner). Names that would clash with C#, Windows or a class
+    the starter uses get 'Addin' added."""
+    plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode("ascii")
+    words = re.findall(r"[A-Za-z0-9]+", plain)
     joined = "".join(word[:1].upper() + word[1:] for word in words)
-    if not joined:
-        raise SystemExit("The name needs at least one letter or digit: %r" % name)
+    if len(re.findall(r"[A-Za-z]", joined)) < 2:
+        raise SystemExit("The name needs at least two plain letters (A-Z) to make a project name from: %r" % name)
     if joined[0].isdigit():
         joined = "Addin" + joined
-    if joined.lower() in KEYWORDS or joined in ("Autodesk", "System", "App", "Compat", "Tools"):
+    if joined.lower() in KEYWORDS or joined.lower() in WINDOWS_RESERVED or joined in starter_words():
         joined += "Addin"
     return joined
 

@@ -484,7 +484,7 @@ Evidence: `From docs` = in Autodesk or pyRevit documentation or source. `From fo
 ## A WPF class and a Revit class have the same name (C# build error) (`ambiguous-wpf-revit`)
 
 - **Where:** C# build, in a file that uses both WPF (a window) and the Revit API
-- **Cause:** Both libraries have classes called TextBox, ComboBox, Line, Grid, Point and others. With both namespaces imported the short name could mean either, and the compiler refuses to guess.
+- **Cause:** Both libraries have a class called TextBox (seen in this project's build), and the same happens with other shared names such as Line, Grid or Point. With both namespaces imported the short name could mean either, and the compiler refuses to guess.
 - **Fix:** At the top of that file say which one you mean, for example using TextBox = System.Windows.Controls.TextBox; or write the full name where it is used. Do not remove a using to make the error go away; other lines need it.
 - **Card:** references/debugging.md
 - **Check in Revit:** The build succeeds, and the window still shows the control.
@@ -2333,7 +2333,7 @@ Do not turn "compiles for 2027" into "works in 2027". When recommending code for
 
 # references/debugging.md - Build, install and debug a C# add-in
 
-**Status:** The starter project is generated, built for Revit 2021 to 2027, packaged and installed by its own installer on GitHub's build machines on every push (see TESTING.md). Pressing F5 in Visual Studio and loading the add-in in Revit have not been run by this project yet. Other facts: From docs (Autodesk add-in registration guide, Microsoft launch profile documentation).
+**Status:** The starter project is generated, built for Revit 2021 to 2027, packaged and installed by its own installer on GitHub's build machines on every push. The default build (API files from an installed Revit) is built there for 2024 and 2025 against a stand-in folder with the same layout (see TESTING.md). Pressing F5 in Visual Studio and loading the add-in in Revit have not been run by this project yet. Other facts: From docs (Autodesk add-in registration guide, Microsoft launch profile documentation).
 
 Use this when someone starts a C# add-in, cannot get it to appear in Revit, or wants to stop at a line and look at values.
 
@@ -2363,18 +2363,18 @@ It creates one project that builds for every Revit year from 2021 to 2027, with 
 
 `R21` to `R27` are the Revit years. The project picks the runtime: .NET Framework 4.8 up to 2024, .NET 8 for 2025 and 2026, .NET 10 for 2027 (references/versions.md). One build never serves two years.
 
-To hand the add-in to someone else: `dotnet build -c R24 "-t:Build;Package"` makes `dist\Revit 2024\` with the add-in folder, the manifest and `Install.cmd`. Zip that folder. The other person unzips it and double-clicks `Install.cmd`, which copies the files to their per-user add-ins folder, clears the "downloaded from the internet" mark Windows puts on them, and writes the manifest with the full path of the DLL (Autodesk's guide asks for the full path).
+To hand the add-in to someone else: `dotnet build -c R24 "-t:Package"` makes `dist\Revit 2024\` with the add-in folder, the manifest and `Install.cmd`. Zip that folder. The other person unzips it and double-clicks `Install.cmd`, which copies the files to their per-user add-ins folder, clears the "downloaded from the internet" mark Windows puts on them, and writes the manifest with the full path of the DLL (Autodesk's guide asks for the full path). Windows may ask whether to run a downloaded `.cmd` file. On an office computer where IT restricts PowerShell the manifest step can fail; the script says so, and the manifest can then be written by hand from the table further down. The package holds a debug build and its `.pdb` file, which contains folder names from the computer that built it; for a public release build on GitHub or a clean machine.
 
 ## Debug with Visual Studio
 
 1. Open the `.csproj` in Visual Studio.
 2. In the configuration box on the toolbar choose the Revit year, for example `R24`.
-3. In the box beside the green arrow choose the matching profile, "Revit 2024". The profiles are in `Properties\launchSettings.json`; each one starts that year's `Revit.exe`. Edit the path there if Revit is installed somewhere else.
+3. In the box beside the green arrow choose the matching profile, "Revit 2024". The profiles are in `Properties\launchSettings.json`; each one starts that year's `Revit.exe`. Edit the path there if Revit is installed somewhere else. The year in step 2 and the profile must match: otherwise one year's Revit starts and the add-in was built and installed for another.
 4. Click in the grey margin beside a line in a command to set a breakpoint.
 5. Press F5. The project builds, installs itself for the current user, and Revit starts with the debugger attached. The first time, Revit asks whether to load the unsigned add-in: choose Always Load.
 6. Open a copy of a model and click the button. Visual Studio stops at the breakpoint; hover over a variable to see its value. F10 runs one line, F5 continues.
 
-The same steps work for the .NET Framework years and the .NET 8 and 10 years. Visual Studio Code with the C# Dev Kit reads the same launch profiles.
+The steps are the same for the .NET Framework years and the .NET 8 and 10 years; switching between the two groups changes the runtime the project targets, and Visual Studio may need the project reloaded or rebuilt once. Microsoft documents that Visual Studio Code with the C# Dev Kit can use `launchSettings.json` too. None of this section has been run by this project yet.
 
 After changing code, close Revit before building again. Revit keeps a loaded DLL locked, so the build cannot replace it and stops with a copy error that names the DLL.
 
@@ -2387,11 +2387,12 @@ Work down this list. Each line is a separate cause.
 | The manifest is in the folder for that Revit year | `%AppData%\Autodesk\Revit\Addins\<year>\<Name>.addin` for one user. All-users folders differ by year: references/versions.md |
 | The path in `<Assembly>` is a full path and the DLL is there | Open the `.addin` file in Notepad. A wrong path gives the decoder's `addin-not-found` message |
 | `<FullClassName>` is the namespace plus the class | `DoorTools.App`, exactly as in `App.cs`. Otherwise: `wrong-class-name` |
-| The build is for this Revit year | An `R24` build does not load in Revit 2025 and the reverse: `could-not-load-assembly` |
+| The build is for this Revit year | An `R24` build is not for Revit 2025 and the reverse. It may fail at load or later, when a command runs: `could-not-load-assembly` |
 | Windows has not blocked the DLL | Files from a downloaded zip can be blocked. Right-click the zip, Properties, Unblock, before unzipping; or use `Install.cmd` |
 | Revit was restarted after the build | Revit loads the DLL once, at start |
 | Revit is running the DLL you just built | A breakpoint shown hollow with a warning sign means Visual Studio has no matching build loaded. Compare the path in the `.addin` file with the build's output folder |
-| The build stopped with CS0104 | A WPF class and a Revit class share a name (`TextBox`, `Line`, `Grid`...). Add `using TextBox = System.Windows.Controls.TextBox;` at the top of that file. Seen in this project's own build |
+| The build stopped with "Revit <year> is not installed on this computer" | The project looks for that year's API files in `C:\Program Files\Autodesk\Revit <year>`. Choose an installed year or add `-p:RevitApiFromNuGet=true` |
+| The build stopped with CS0104 | A WPF class and a Revit class share a name (`TextBox` here; other shared names behave the same). Add `using TextBox = System.Windows.Controls.TextBox;` at the top of that file. Seen in this project's own build |
 
 For any error text, decode it first: `python scripts/db_decode.py -`.
 

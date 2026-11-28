@@ -50,8 +50,11 @@ namespace DbStarter
             return null;
         }
 
-        /// <summary>The result every command ends with: a headline, then the skipped elements and why.</summary>
-        public static void Report(string title, string headline, IList<KeyValuePair<ElementId, string>> skipped)
+        /// <summary>
+        /// The result every command ends with: a headline, then the skipped elements and why.
+        /// Returns true when the user asks to have the skipped elements selected.
+        /// </summary>
+        public static bool Report(string title, string headline, IList<KeyValuePair<ElementId, string>> skipped)
         {
             var dialog = new TaskDialog(title);
             dialog.MainInstruction = headline;
@@ -65,11 +68,12 @@ namespace DbStarter
                     text.AppendLine("Id " + item.Key.IdValue() + ": " + item.Value);
                 }
                 if (skipped.Count > 20) text.AppendLine("... and " + (skipped.Count - 20) + " more");
-                dialog.MainContent = "Skipped: " + skipped.Count;
+                dialog.MainContent = "Skipped: " + skipped.Count + ". Show details lists the reasons.";
                 dialog.ExpandedContent = text.ToString();
+                dialog.AddCommandLink(TaskDialogCommandLinkId.CommandLink1, "Select the skipped elements");
             }
             dialog.CommonButtons = TaskDialogCommonButtons.Close;
-            dialog.Show();
+            return dialog.Show() == TaskDialogResult.CommandLink1;
         }
     }
 }

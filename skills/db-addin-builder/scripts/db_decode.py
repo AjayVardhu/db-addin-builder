@@ -434,11 +434,11 @@ ERRORS = [
     {
         "id": "ambiguous-wpf-revit",
         "title": "A WPF class and a Revit class have the same name (C# build error)",
-        "patterns": [r"CS0104[\s\S]{0,200}(System\.Windows|Autodesk\.Revit)",
-                     r"ambiguous reference between '(?:System\.Windows|Autodesk\.Revit\.(?:UI|DB))[\w.]*' and "
+        "patterns": [r"ambiguous reference between '(?:System\.Windows|Autodesk\.Revit\.(?:UI|DB))[\w.]*' and "
                      r"'(?:System\.Windows|Autodesk\.Revit\.(?:UI|DB))"],
         "where": "C# build, in a file that uses both WPF (a window) and the Revit API",
-        "cause": "Both libraries have classes called TextBox, ComboBox, Line, Grid, Point and others. With both "
+        "cause": "Both libraries have a class called TextBox (seen in this project's build), and the same happens "
+                 "with other shared names such as Line, Grid or Point. With both "
                  "namespaces imported the short name could mean either, and the compiler refuses to guess.",
         "fix": "At the top of that file say which one you mean, for example "
                "using TextBox = System.Windows.Controls.TextBox; or write the full name where it is used. Do not "

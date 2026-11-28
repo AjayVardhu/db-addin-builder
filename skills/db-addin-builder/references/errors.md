@@ -257,7 +257,7 @@ Evidence: `From docs` = in Autodesk or pyRevit documentation or source. `From fo
 ## A WPF class and a Revit class have the same name (C# build error) (`ambiguous-wpf-revit`)
 
 - **Where:** C# build, in a file that uses both WPF (a window) and the Revit API
-- **Cause:** Both libraries have classes called TextBox, ComboBox, Line, Grid, Point and others. With both namespaces imported the short name could mean either, and the compiler refuses to guess.
+- **Cause:** Both libraries have a class called TextBox (seen in this project's build), and the same happens with other shared names such as Line, Grid or Point. With both namespaces imported the short name could mean either, and the compiler refuses to guess.
 - **Fix:** At the top of that file say which one you mean, for example using TextBox = System.Windows.Controls.TextBox; or write the full name where it is used. Do not remove a using to make the error go away; other lines need it.
 - **Card:** references/debugging.md
 - **Check in Revit:** The build succeeds, and the window still shows the control.

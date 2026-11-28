@@ -45,6 +45,7 @@ namespace DbStarter
         {
             if (_open != null)                  // one window: bring it forward instead of opening another
             {
+                if (_open.WindowState == WindowState.Minimized) _open.WindowState = WindowState.Normal;
                 _open.Activate();
                 return Result.Succeeded;
             }
@@ -69,6 +70,8 @@ namespace DbStarter
         private readonly Button _apply = new Button { Content = "Apply", Width = 80, IsDefault = true };
         private readonly TextBlock _status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
 
+        private bool _closed;
+
         public EditorWindow(ExternalEvent exEvent, ApplyHandler handler)
         {
             _exEvent = exEvent;
@@ -83,6 +86,8 @@ namespace DbStarter
             var close = new Button { Content = "Close", Width = 80, IsCancel = true, Margin = new Thickness(8, 0, 0, 0) };
             close.Click += delegate { Close(); };       // Esc closes and changes nothing
             _apply.Click += ApplyClick;
+            Loaded += delegate { _text.Focus(); };
+            Closed += delegate { _closed = true; };
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
             buttons.Children.Add(_apply);
@@ -104,11 +109,17 @@ namespace DbStarter
 
             _handler.Done = result =>
             {
+                if (_closed) return;                // the window was closed while Revit was busy
                 _status.Text = result;              // Revit runs the handler on the window's own thread
                 _apply.IsEnabled = true;
             };
             _handler.Work = app => SetComments(app, value);
-            _exEvent.Raise();
+            if (_exEvent.Raise() != ExternalEventRequest.Accepted)
+            {
+                _handler.Work = null;
+                _status.Text = "Revit is busy. Finish what is open in Revit, then click Apply again.";
+                _apply.IsEnabled = true;
+            }
         }
 
         /// <summary>Runs inside Revit's turn. Takes the document fresh each time: the user may have switched.</summary>
@@ -135,7 +146,8 @@ namespace DbStarter
                 if (t.Commit() != TransactionStatus.Committed)
                     return "Nothing was changed. Revit did not keep the change.";
             }
-            return "Changed: " + changed + "   Skipped: " + skipped + "   in " + doc.Title;
+            return "Changed: " + changed + "   Skipped: " + skipped +
+                   (skipped > 0 ? " (no Comments, read-only, or owned by someone else)" : "") + "   in " + doc.Title;
         }
     }
 }

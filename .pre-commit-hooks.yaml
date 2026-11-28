@@ -7,10 +7,11 @@
 #       hooks:
 #         - id: db-check
 #
-# The commit is stopped when the check finds an ERROR. Add  args: [--strict]  to stop on warnings too.
+# Only files that mention Revit, pyRevit or Dynamo's Revit services are checked, so other Python and C#
+# code in the same repository is left alone. The commit is stopped when the check finds an ERROR.
 - id: db-check
   name: db.Addin Builder safety check (Revit code)
   description: Finds Revit API faults that compile fine and fail inside Revit.
-  entry: db-check
+  entry: db-check --revit-only
   language: python
   files: \.(py|cs|csproj|dyn)$
