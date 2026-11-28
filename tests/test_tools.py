@@ -222,3 +222,41 @@ class BenchmarkChecker(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ErrorDecoder(unittest.TestCase):
+    def setUp(self):
+        sys.path.insert(0, str(SKILL / "scripts"))
+        import db_decode
+        self.d = db_decode
+
+    def test_every_entry_is_complete(self):
+        ids = set()
+        for e in self.d.ERRORS:
+            for key in self.d.REQUIRED:
+                self.assertTrue(e.get(key), "{} missing {}".format(e.get("id"), key))
+            self.assertIn(e["evidence"], ("From docs", "From forum"), e["id"])
+            self.assertTrue(e["source"].startswith("https://"), e["id"])
+            for path in re.findall(r"(?:references|assets|scripts)/[\w./-]+\.(?:md|py)", e["card"]):
+                self.assertTrue((SKILL / path).exists(), "{}: {}".format(e["id"], path))
+            self.assertNotIn(e["id"], ids)
+            ids.add(e["id"])
+
+    def test_each_sample_decodes_to_its_own_entry_first(self):
+        for e in self.d.ERRORS:
+            hits = self.d.decode(e["sample"])
+            self.assertTrue(hits, e["id"])
+            self.assertEqual(hits[0][1]["id"], e["id"], "{} decoded as {}".format(e["id"], hits[0][1]["id"]))
+
+    def test_unrelated_text_matches_nothing(self):
+        self.assertEqual(self.d.decode("The wall is 200 mm thick and the door is blue."), [])
+
+    def test_full_traceback_finds_the_cause(self):
+        trace = ("Traceback (most recent call last):\n  File \"script.py\", line 40, in apply_click\n"
+                 "Exception: Autodesk.Revit.Exceptions.InvalidOperationException: Starting a transaction from an "
+                 "external application running outside of API context is not allowed.")
+        self.assertEqual(self.d.decode(trace)[0][1]["id"], "outside-api-context")
+
+    def test_markdown_is_current(self):
+        current = (SKILL / "references" / "errors.md").read_text(encoding="utf-8")
+        self.assertEqual(current, self.d.errors_markdown(), "run: python scripts/db_decode.py --md > references/errors.md")
