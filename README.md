@@ -2,7 +2,7 @@
 
 An AI skill for people who build tools for Autodesk® Revit®.
 
-**db.Addin Builder makes any AI assistant write Revit add-ins that don't crash, undo in one step, speak the project's units and tell the user exactly what changed - in C#, pyRevit or Dynamo.**
+**db.Addin Builder is built to make any AI assistant write Revit add-ins that don't crash, undo in one step, speak the project's units and tell the user exactly what changed - in C#, pyRevit or Dynamo.** What has been proven in Revit so far is listed under [Honest status](#honest-status).
 
 By Ajay Vardhu. Version 0.6 (preview).
 
@@ -42,7 +42,7 @@ Rules alone depend on the assistant remembering them. These scripts do not.
 | Tool | What it does |
 |---|---|
 | `scripts/db_check.py` | Scans `.py`, `.cs`, `.csproj` and Dynamo `.dyn` files, or pasted code, for the rule-card faults: transactions in loops, hard-coded units, work on another thread, invented `pyrevit.forms` functions, Python 3 syntax in IronPython scripts, static documents and more. The assistant runs it on its own code before you see it. |
-| `scripts/db_new_pyrevit.py` | Creates a complete pyRevit button from tested starter files: selection scope, one undo step, worksharing skips, result report, light and dark icons. |
+| `scripts/db_new_pyrevit.py` | Creates a complete pyRevit button from starter files (both starters have run in Revit 2024; see [TESTING.md](TESTING.md)): selection scope, one undo step, worksharing skips, result report, light and dark icons. |
 
 Both use only Python's standard library and are covered by the tests in `tests/`. You can also run the check yourself on any existing tool:
 
@@ -58,7 +58,17 @@ They need an assistant that can run code. In a plain chat the assistant applies 
 
 ## Honest status
 
-Every card carries evidence per Revit year: `From docs`, `Compiles` (C# built against that year's API in CI), or `Ran in Revit`. The C# patterns compile against the API of every year from 2021 to 2027. No card has been run inside Revit yet; see [TESTING.md](TESTING.md) for the log. Treat the patterns as drafts until that table fills in.
+Every card carries evidence per Revit year: `From docs`, `Compiles` (C# built against that year's API in CI), or `Ran in Revit`. A level is never rounded up.
+
+Ran in Revit so far (Revit 2024.3, pyRevit 6.5.4, IronPython 2.7.12, 28 Nov 2026):
+
+| What | Result |
+|---|---|
+| Read starter (lists doors with no Mark, changes nothing) | Passed |
+| Card 2, pyRevit: 13 doors changed as one named Undo entry, one Ctrl+Z reverts all | Passed |
+| Card 3, pyRevit: typed lengths read by Revit in metric and imperial projects (`1000`, `1.5m`, `3' 0"`, `900mm`), bad input rejected | Passed |
+
+Everything else, including all C# and Dynamo code and every other Revit year, is not yet run in Revit. The C# patterns of cards 1 to 7 compile against the API of every year from 2021 to 2027. The full log is in [TESTING.md](TESTING.md). Treat the rest as drafts until that table fills in.
 
 ## Revit versions
 
@@ -90,11 +100,15 @@ Then just ask for a Revit tool as usual. The skill loads when the request matche
 
 ## Benchmark
 
-[benchmark/tasks.md](benchmark/tasks.md) lists ten tasks chosen because assistants commonly get them wrong. `benchmark/check_static.py` does a first automatic pass on the generated code; the Revit run decides. No results are published yet.
+[benchmark/tasks.md](benchmark/tasks.md) lists ten tasks chosen because assistants commonly get them wrong. `benchmark/check_static.py` does a first automatic pass on the generated code; the Revit run decides. A first static run on one assistant is in `benchmark/results/`. It is an observation from one run per task, not proof; no benchmark answer has been run in Revit yet.
 
 ## Roadmap
 
-One skill covers every stage. Next, in order: run the cards in Revit 2024, publish compile results for 2021 to 2027, add an error decoder (paste an error, get the cause and fix), add tested starter templates.
+One skill covers every stage. Next, in order: finish running the cards in Revit 2024 (cards 1, 4, 6, 7 and 5 remain), run the benchmark answers in Revit, then add an error decoder (paste an error, get the cause and fix) and a C# starter.
+
+## License
+
+[MIT](LICENSE). Use, change and share it, including commercially, keeping the copyright notice.
 
 ## Scope
 
