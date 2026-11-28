@@ -18,9 +18,9 @@ Use this when someone asks to review, audit or check an existing tool, add-in, s
 
 | Severity | Means | Examples |
 |---|---|---|
-| **Critical** | Can damage the model, change the wrong elements or project, crash Revit, or tell the user something changed when it did not. | API call from a modeless button handler (card 1); a cached `Document` used after the user switched projects (A3); a result report counted before `Commit` returned `Committed` (card 2); a pyRevit `with revit.Transaction(...)` followed by a success message. |
+| **Critical** | Can damage the model, change the wrong elements or project, crash Revit, or tell the user something changed when it did not. | API call from a modeless button handler (card 1); a cached `Document` used after the user switched projects (A3); a result report counted before `Commit` returned `Committed` (card 2); a pyRevit `with revit.Transaction(...)` followed by a success message; a spreadsheet import that matches rows to elements by their position in the file (references/data-exchange.md). |
 | **High** | The user cannot trust or reverse the result, or it breaks in a Revit year it claims to support. | Several Undo entries for one click (card 2); internal feet shown or typed (card 3); one owned element rolls back the whole change in a workshared model (card 5); `IntegerValue` in a tool that claims 2026 (card 7). |
-| **Medium** | Slow, confusing or silent, but the model is safe. | No progress or Cancel on a long run (card 6); warnings left for Revit to show 400 times (card 4); vague errors; no count before a large write. |
+| **Medium** | Slow, confusing or silent, but the model is safe. | No progress or Cancel on a long run (card 6); warnings left for Revit to show 400 times (card 4); Esc during a pick ends in an error (card 9); every element in the model collected, or a search or `Regenerate` inside a loop (card 10); vague errors; no count before a large write. |
 | **Low** | Maintainability and polish. | Naming, duplication, missing tooltip, logic not separated from the API in a small script. |
 
 Rank by severity, then by how many users hit it. A finding the safety check reports as ERROR is at least High.

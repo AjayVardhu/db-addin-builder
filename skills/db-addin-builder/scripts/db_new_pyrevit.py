@@ -12,7 +12,8 @@ Copies tested starter files instead of writing them from scratch. Standard libra
 --kind write  a tool that changes a parameter: one undo step, skip report, confirmation
 
 Creates <out>/<Extension>.extension/<Tab>.tab/<Panel>.panel/<Button>.pushbutton/
-with script.py, bundle.yaml, icon.png, icon.dark.png, and lib/dbcompat.py at the extension root.
+with script.py, bundle.yaml, icon.png, icon.dark.png, and lib/dbcompat.py and lib/dbcsv.py at the
+extension root.
 An existing button folder is never overwritten.
 """
 import argparse
@@ -94,8 +95,9 @@ def main(argv=None):
 
     lib = ext_dir / "lib"
     lib.mkdir(exist_ok=True)
-    if not (lib / "dbcompat.py").exists():
-        (lib / "dbcompat.py").write_text((ASSETS / "dbcompat.py").read_text(encoding="utf-8"), encoding="utf-8")
+    for helper in ("dbcompat.py", "dbcsv.py"):          # shared helpers; an existing copy is kept
+        if not (lib / helper).exists():
+            (lib / helper).write_text((ASSETS / helper).read_text(encoding="utf-8"), encoding="utf-8")
 
     print("Created %s" % button_dir)
     print("")

@@ -18,6 +18,7 @@ People arrive at any stage, with anything from a rough idea to a failing tool. D
 | Code that fails, or an error message | A fix | Get the full error text, Revit year, engine or runtime, and what was selected. Decode the message first: run `python scripts/db_decode.py -` and paste it, or look it up in references/errors.md. Then find the first point where behavior leaves the intent, match it to a card and change only what the fix needs. |
 | Working code | A review | Follow references/review.md: run the safety check on the folder, walk one real job, rank findings by harm to the user and the model, and report in its format with a verdict. Edit the code only if asked. |
 | A screenshot or the code of a dialog, window, message or ribbon button | To know if it is good, or to improve it | Follow references/ux-review.md: score its 20 checks, then give exact before and after changes and the improved dialog. |
+| A tool that works: a Dynamo graph, an old script or add-in | To move it to pyRevit or C#, or to a newer Revit year | Follow references/upgrade.md: record what it does now, take an inventory (`python scripts/db_dyn.py graph.dyn` for a Dynamo graph), move it, then compare the result with the record. |
 | A finished tool | To share or release it | references/versions.md for builds and install, references/architecture.md A5 to A9. State which Revit years have real evidence. |
 
 Rules for every stage:
@@ -49,6 +50,10 @@ If a fact stays unknown, state the assumption in one line and continue.
 | Batch writes that can raise Revit warnings | references/failures.md |
 | Models that may be workshared | references/worksharing.md |
 | More than about 200 elements, or any run over 2 seconds | references/progress-cancel.md |
+| The user picks or clicks elements, points or faces in Revit while the tool waits | references/picking.md |
+| A tool that is slow, a model with many elements, any `FilteredElementCollector`, or `Regenerate` | references/speed.md |
+| Reading or writing Excel or CSV, or exporting a list and importing it back | references/data-exchange.md |
+| Moving a Dynamo graph to pyRevit or C#, or an existing tool to a newer Revit year | references/upgrade.md |
 | More than one Revit year, "any version", or a member that may not exist in the target year | references/version-matrix.md |
 | A .csproj, .addin manifest, build per Revit year, ElementId numbers | references/versions.md |
 | Any pyRevit script, bundle or form | references/pyrevit.md |
@@ -75,6 +80,7 @@ If a fact stays unknown, state the assumption in one line and continue.
 9. Write code that works in every supported Revit year. Where years differ (element id numbers, theme, data types), put the difference in one compatibility helper and call that everywhere.
 10. Do not invent API members. If unsure a member exists in the target Revit or pyRevit version, say so and give the user a one-line check.
 11. Revit translates the names of its own parameters. Get them by `BuiltInParameter` (C# `get_Parameter(BuiltInParameter.ALL_MODEL_MARK)`, pyRevit `dbcompat.find_param(el, DB.BuiltInParameter.ALL_MODEL_MARK)`), shared parameters by GUID, and use a name only for project parameters. The same applies to categories: `BuiltInCategory`, never a category name.
+12. When the tool asks the user to pick in Revit, Esc is a normal answer. Catch `Autodesk.Revit.Exceptions.OperationCanceledException` (not the `System` one) and stop quietly, and do every pick before the transaction starts.
 
 ## 4. Check the code before handing it over
 
@@ -93,7 +99,7 @@ Do not write a new pyRevit button from scratch. When you can run code:
 
 `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind read|write`
 
-It creates the full extension folder, a script that already follows the cards (selection scope, one undo step, worksharing skips, result report), `bundle.yaml`, light and dark icons and `lib/dbcompat.py`. Then edit the generated `script.py` for the user's job. Use `--kind read` for a first tool. When you cannot run code, copy the matching file from `assets/pyrevit/` instead.
+It creates the full extension folder, a script that already follows the cards (selection scope, one undo step, worksharing skips, result report), `bundle.yaml`, light and dark icons, and `lib/dbcompat.py` (year differences, units, parameters) and `lib/dbcsv.py` (CSV files Excel can read). Then edit the generated `script.py` for the user's job. Use `--kind read` for a first tool. When you cannot run code, copy the matching file from `assets/pyrevit/` instead.
 
 ## 6. Finish honestly
 
@@ -214,13 +220,13 @@ Every writing command ends with the same shape: changed N, skipped N (with reaso
 
 # references/errors.md - Error decoder
 
-**Status:** Each entry is From docs or From forum, as marked. No entry has been reproduced in Revit by this project yet.
+**Status:** Each entry carries its own evidence level, as marked. No entry has been reproduced in Revit by this project yet.
 
 Generated from `scripts/db_decode.py`. Do not edit by hand; run `python scripts/db_decode.py --md > references/errors.md`.
 
 Use when someone pastes an error from Revit, pyRevit, Visual Studio or a build log. Match the exact text, then give the cause, the fix, the card and the check. If you can run code, run `python scripts/db_decode.py -` and paste the error instead of reading this file.
 
-Evidence: `From docs` = in Autodesk or pyRevit documentation or source. `From forum` = seen in the Revit API forum or similar with an accepted answer. `Ran in Revit <year>` = reproduced by this project (TESTING.md).
+Evidence: `From docs` = in Autodesk or pyRevit documentation or source. `From forum` = seen in the Revit API forum or similar with an accepted answer. `Ran in Revit <year>` = reproduced by this project (TESTING.md). `Ran in IronPython 2.7.12` = reproduced by this project in pyRevit's default engine, outside Revit.
 
 | Message contains | What it means | Card | Evidence |
 |---|---|---|---|
@@ -246,6 +252,10 @@ Evidence: `From docs` = in Autodesk or pyRevit documentation or source. `From fo
 | unexpected token 'f"Changed {count} doors"' | Python 3 syntax in an IronPython 2.7 script | references/pyrevit.md (card 8) | From forum |
 | Cannot import name RoomFilter | A Revit class imported from the wrong namespace | references/pyrevit.md (card 8) | From forum |
 | 'NoneType' object has no attribute 'Set' | A parameter was not found (LookupParameter returned nothing) | references/transactions.md (card 2, result report) | From docs |
+| Autodesk.Revit.Exceptions.OperationCanceledException | The user pressed Esc while the tool was waiting for a pick | references/picking.md (card 9) | From docs |
+| 'OperationCanceledException' is an ambiguous reference between 'Autodesk.Revit.Exceptio... | Two different OperationCanceledException types are in scope (C# build error) | references/picking.md (card 9) | From docs |
+| The collector does not have a filter applied. Extraction or iteration of elements is no... | A FilteredElementCollector was read before any filter was applied | references/speed.md (card 10) | From docs |
+| ordinal not in range(128) | Text with accents or non-Latin letters written to a file opened the Python 2 way | references/data-exchange.md | Ran in IronPython 2.7.12 |
 
 ## Transaction started outside the Revit API context (`outside-api-context`)
 
@@ -445,6 +455,42 @@ Evidence: `From docs` = in Autodesk or pyRevit documentation or source. `From fo
 - **Check in Revit:** Run on a selection that includes one element without the parameter; it is listed as skipped.
 - **Source:** https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/4400b9f8-3787-0947-5113-2522ff5e5de2.htm (From docs)
 
+## The user pressed Esc while the tool was waiting for a pick (`pick-cancelled`)
+
+- **Where:** C#, pyRevit or Dynamo, at PickObject, PickObjects, PickPoint, PickBox or PickElementsByRectangle
+- **Cause:** Not a fault in Revit. Every pick method throws this exception when the user presses Esc or right-clicks Cancel, which is the normal way to back out. The tool did not catch it, so the user sees an error for doing nothing wrong.
+- **Fix:** Catch Autodesk.Revit.Exceptions.OperationCanceledException around the pick and stop quietly: return Result.Cancelled in C#, script.exit() in pyRevit. Or use pyRevit's revit.pick_element(), which returns None on Esc. Pick before the transaction starts.
+- **Card:** references/picking.md (card 9)
+- **Check in Revit:** Run the tool and press Esc at the pick prompt: no error window, nothing in the Undo list, nothing changed.
+- **Source:** https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/0315fd62-b533-1817-2f2d-d9ebd4bc8e33.htm (From docs)
+
+## Two different OperationCanceledException types are in scope (C# build error) (`cancel-type-ambiguous`)
+
+- **Where:** C# build, in a file with both using System; and using Autodesk.Revit.Exceptions;
+- **Cause:** .NET has System.OperationCanceledException and Revit has its own Autodesk.Revit.Exceptions.OperationCanceledException. They are unrelated classes; a cancelled pick throws Revit's. With both namespaces imported the short name is ambiguous. With only using System; the code compiles but catches the wrong one and Esc still ends in an error.
+- **Fix:** Write the Revit type in full: catch (Autodesk.Revit.Exceptions.OperationCanceledException). Do not fix the build error by deleting the Revit using and keeping the short name.
+- **Card:** references/picking.md (card 9)
+- **Check in Revit:** Build succeeds. In Revit, press Esc at the pick prompt: the command ends with no error dialog.
+- **Source:** https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/aea34480-ceb5-b49f-129d-0799e7bb1c21.htm (From docs)
+
+## A FilteredElementCollector was read before any filter was applied (`collector-no-filter`)
+
+- **Where:** C#, pyRevit or Dynamo, at ToElements, ToElementIds, FirstElement or a loop over the collector
+- **Cause:** FilteredElementCollector(doc) alone is not allowed to return anything. Revit requires at least one filter before elements are read.
+- **Fix:** Say what you want: OfCategory(BuiltInCategory.OST_Doors) or OfClass(typeof(Wall)), plus WhereElementIsNotElementType() for placed elements. Avoid asking for every element in the model; it is the slowest query there is.
+- **Card:** references/speed.md (card 10)
+- **Check in Revit:** Run the tool: no exception, and the count it reports matches a schedule of the same category.
+- **Source:** https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/732b4a0d-62d8-b86d-120b-8ea3d9713b34.htm (From docs)
+
+## Text with accents or non-Latin letters written to a file opened the Python 2 way (`csv-ascii-encode`)
+
+- **Where:** pyRevit with the default IronPython 2.7 engine, writing a CSV or text file
+- **Cause:** The file was opened with plain open(path, 'w') or 'wb'. That file accepts only ASCII, so the first element name, Mark or Comment with an accent, a degree sign or non-Latin text stops the export part way through.
+- **Fix:** Open the file with an encoding: codecs.open(path, 'w', encoding='utf-8-sig'), which Excel also reads correctly, or use the starter's lib/dbcsv.py (write_csv, read_csv).
+- **Card:** references/data-exchange.md
+- **Check in Revit:** Put an accented letter in one element's Comments, export, and open the file in Excel: the letter shows correctly and every row is there.
+- **Source:** https://docs.python.org/2.7/library/codecs.html#codecs.open (Ran in IronPython 2.7.12)
+
 Not listed? Ask for the full error text, Revit year and build, pyRevit version and engine, and what was selected; then match the symptom to a card.
 
 
@@ -470,9 +516,9 @@ Use this when someone asks to review, audit or check an existing tool, add-in, s
 
 | Severity | Means | Examples |
 |---|---|---|
-| **Critical** | Can damage the model, change the wrong elements or project, crash Revit, or tell the user something changed when it did not. | API call from a modeless button handler (card 1); a cached `Document` used after the user switched projects (A3); a result report counted before `Commit` returned `Committed` (card 2); a pyRevit `with revit.Transaction(...)` followed by a success message. |
+| **Critical** | Can damage the model, change the wrong elements or project, crash Revit, or tell the user something changed when it did not. | API call from a modeless button handler (card 1); a cached `Document` used after the user switched projects (A3); a result report counted before `Commit` returned `Committed` (card 2); a pyRevit `with revit.Transaction(...)` followed by a success message; a spreadsheet import that matches rows to elements by their position in the file (references/data-exchange.md). |
 | **High** | The user cannot trust or reverse the result, or it breaks in a Revit year it claims to support. | Several Undo entries for one click (card 2); internal feet shown or typed (card 3); one owned element rolls back the whole change in a workshared model (card 5); `IntegerValue` in a tool that claims 2026 (card 7). |
-| **Medium** | Slow, confusing or silent, but the model is safe. | No progress or Cancel on a long run (card 6); warnings left for Revit to show 400 times (card 4); vague errors; no count before a large write. |
+| **Medium** | Slow, confusing or silent, but the model is safe. | No progress or Cancel on a long run (card 6); warnings left for Revit to show 400 times (card 4); Esc during a pick ends in an error (card 9); every element in the model collected, or a search or `Regenerate` inside a loop (card 10); vague errors; no count before a large write. |
 | **Low** | Maintainability and polish. | Naming, duplication, missing tooltip, logic not separated from the API in a small script. |
 
 Rank by severity, then by how many users hit it. A finding the safety check reports as ERROR is at least High.
@@ -599,6 +645,111 @@ Judged from: <screenshot | code | both>
 ```
 
 Keep the author's layout and wording where it already passes. Change what fails, not everything.
+
+
+---
+
+# references/upgrade.md - Upgrade an existing tool
+
+**Status:** The process is the author's design. Dynamo facts: From docs (Dynamo blog, Dynamo Primer host map, Revit 2027 What's New) and the Dynamo for Revit source. `scripts/db_dyn.py` was checked against graphs saved by Dynamo 2.7 and 4.1 from the Dynamo repository. No upgrade has been run in Revit by this project yet.
+
+Use this when someone has a tool that works and wants it somewhere else:
+
+- a Dynamo graph that should become a pyRevit button or a C# command
+- a script or add-in that must run in a newer Revit year
+- a tool written earlier, by a person or an AI, that should be brought up to the rule cards
+
+## Rule zero - same behavior first
+
+An upgrade changes where the tool runs, not what it does. So:
+
+1. **Before touching anything, record what the tool does now.** On a copy of a real model: what was selected or typed, how many elements changed, three or four values before and after, what it reported. Save this as the "before" result.
+2. Move the tool.
+3. Run the new version on the same copy with the same input. The result must match the "before" result.
+
+Improvements are a separate list the user agrees to. Two exceptions are made without asking, and said in one line each: a fault that review.md ranks Critical is fixed, and the result report (always-on rule 6) is added if missing.
+
+## Step 1 - take an inventory, do not read and guess
+
+| The tool is | Run | Without code execution |
+|---|---|---|
+| A Dynamo graph (`.dyn`) | `python scripts/db_dyn.py graph.dyn` | Ask the user to open the `.dyn` in Notepad and paste it (it is text), or to paste each Python node's code and list the other nodes. |
+| A pyRevit script or extension, C# project, macro | `python scripts/db_check.py <folder>` | Read the code against references/safety-check.md. |
+
+`db_dyn.py` lists the Dynamo version that saved the graph, the run mode, what the user fills in, every Python node with its engine and safety check result, the Revit nodes, and the packages the graph cannot run without. Read every Python node in full before writing anything: `--code` prints them.
+
+Then ask only what the inventory cannot show: which Revit years it must run in, who runs it, and what result they expect.
+
+## Step 2 - choose where it goes
+
+| Situation | Target |
+|---|---|
+| The user cannot install software | Stay in Dynamo. Update the Python engine and the cards only: references/no-install.md. |
+| An architect or coordinator, a team that has pyRevit | A pyRevit button. Start from `scripts/db_new_pyrevit.py`, then move the logic in. |
+| A product, many machines, or a need pyRevit cannot meet | A C# add-in: references/versions.md, references/architecture.md. |
+| A newer Revit year only | Same kind of tool. Go to "Old tool, newer Revit year" below. |
+
+Do not edit a copy of the graph's Python into shape. Start from the starter, which already follows the cards, and bring the logic across one step at a time.
+
+## Dynamo graph to pyRevit - what each part becomes
+
+| In the graph | In a pyRevit button |
+|---|---|
+| `DocumentManager.Instance.CurrentDBDocument` | `revit.doc` (`from pyrevit import revit, DB`) |
+| `IN[0]`, input nodes, Dynamo Player fields | The current selection first; then `pyrevit.forms` pick lists for categories, levels, parameters; fixed settings as named values at the top of the script |
+| Select Model Element(s) nodes | `revit.get_selection()`, or a pick with Esc handled (references/picking.md) |
+| Categories + All Elements of Category | A `FilteredElementCollector` with `OfCategory` (references/speed.md) |
+| `UnwrapElement(x)` | Nothing. pyRevit already hands over Revit API elements. |
+| Dynamo element members: `.GetParameterValueByName`, `.SetParameterByName`, `.Name` on a wrapped element | Revit API parameters: `get_Parameter(BuiltInParameter...)`, `.AsString()`, `.Set(...)` (always-on rule 11) |
+| `TransactionManager.Instance.EnsureInTransaction(doc)` ... `TransactionTaskDone()` | One `DB.Transaction` you open and commit yourself, with the commit result checked (references/transactions.md) |
+| **Numbers from Dynamo nodes and Dynamo geometry** | **Convert.** See the next section. |
+| `.ToXyz()`, `.ToPoint()`, `.ToDSType()`, `.ToRevitType()`, `Point.ByCoordinates`, other Dynamo geometry | Do not exist outside Dynamo. Use Revit API geometry: `DB.XYZ`, `DB.Line.CreateBound`, in internal feet. |
+| A node that runs once per list item by itself (lacing, replication) | An explicit `for` loop |
+| Custom nodes and package nodes (Clockwork, Rhythm, archi-lab and others) | Do not exist outside Dynamo. Each is rewritten with Revit API calls or dropped. List them for the user and ask what each does if unclear. |
+| Excel nodes | references/data-exchange.md |
+| `OUT` and Watch nodes | The result report in the output window: counts, then the skipped list with reasons (references/pyrevit.md) |
+| Python 3 code in a CPython3 or PythonNet3 node | IronPython 2.7 by default: no f-strings, type hints or `pathlib` (references/pyrevit.md). The safety check finds them. |
+| Run mode Automatic | Nothing. A button runs once per click. |
+
+## The unit trap in every port
+
+Dynamo's Revit nodes and geometry work in the **project's display units**. The Dynamo for Revit source shows it: its parameter nodes convert values to display units on the way out and back on the way in, and `Point.ToXyz()` converts to feet unless told not to. The Revit API always works in **internal feet**.
+
+So a graph that read a wall height as `3000` from a parameter node gets `9.84` from `param.AsDouble()` in the port. A number the user typed into a Dynamo slider as millimetres must be converted before it reaches an API call. Raw API calls inside the graph's own Python nodes were already in feet and stay as they are.
+
+For every number in the graph, write down which side it came from, then convert at the point of input and output with the document's own units (references/units.md). This is the first thing to compare in the "before" and "after" results.
+
+## Old tool, newer Revit year
+
+1. Name the two years: the newest one it works in, and the one it must reach.
+2. Read the rows between them in references/version-matrix.md. Each row is a possible break.
+3. Run the safety check. `removed-units-api` and `element-id-int` are the two it finds most often in old tools.
+4. By kind of tool:
+
+| Tool | What changes between years |
+|---|---|
+| pyRevit script | Update pyRevit itself first; an old pyRevit may not load in the new Revit. The script stays one file for all years: put year differences in `lib/dbcompat.py`, never in the buttons (references/version-matrix.md). |
+| C# add-in | Crossing 2024 to 2025 changes the runtime from .NET Framework 4.8 to .NET 8, and 2027 needs .NET 10: a new project style, one build per year, and every library must exist for the new runtime (references/versions.md, references/architecture.md A7). Build with warnings shown: each "obsolete" warning is next year's break. |
+| Dynamo graph | The Python engine. From Dynamo 2.13 (Revit 2023) the IronPython2 engine is no longer built in; it is a separate package. Dynamo 4 (Revit 2027) makes PythonNet3 the default and converts CPython3 nodes when the graph is opened, keeping a backup. Packages must also exist for the new Dynamo. Always open a copy of the graph in the new year. |
+| Revit macro | From Revit 2025 the macro editor needs extra software installed, and document-level macros are gone (references/no-install.md). Move it to pyRevit, Dynamo or an add-in. |
+
+5. Errors on the first run in the new year: decode them (`scripts/db_decode.py`, references/errors.md) before changing code.
+6. Keep one codebase. A fix for the new year goes into the compatibility helper so the old years keep working; do not fork the tool per year.
+
+## Bringing an old tool up to the cards
+
+Review it first (references/review.md) and show the findings. Fix Critical and High findings; list the rest and let the user choose. Keep the author's names and structure. A working Script-tier tool is not restructured.
+
+## Finish honestly
+
+Say what was compared: the "before" and "after" runs, on which model and Revit year. A port that was only read or only compiled is a draft. State which Revit years the new tool has run in, and give the user the comparison steps for the years it has not.
+
+## Verify (10 minutes)
+
+1. Open the copy of the model used for the "before" result. Run the new tool with the same selection and input.
+2. Counts match. The three or four recorded values match, to the last digit shown in Properties.
+3. One Ctrl+Z undoes the run. The old tool and the new tool report the same skipped elements.
+4. In the newer Revit year: the tool loads with no error on Revit start, and steps 1 to 3 pass there too.
 
 
 ---
@@ -885,6 +1036,8 @@ OUT = ["Changed: {}".format(len(changed)),
 | 6 Progress | No progress bar or Cancel is available. Tell the user Revit will look frozen during a long run. Run on a small selection first, then the full set. |
 | 7 Versions | One script for all years. Read an id number with `el.Id.Value if hasattr(el.Id, "Value") else el.Id.IntegerValue`. |
 | 8 Engine | Open the Python node editor and read the engine name shown there. Recent Revit years default to a CPython 3 engine; older graphs may use IronPython 2. Write for the engine shown and say which one you assumed. |
+| 9 Picking | Prefer Dynamo's Select Model Element nodes for input. A pick called inside the Python node needs the same Esc handling as anywhere else: references/picking.md. |
+| 10 Speed | Unchanged. Filter collectors by category or class; no search or `Regenerate` inside a loop. |
 
 More Dynamo specifics:
 
@@ -1640,7 +1793,7 @@ static void Pump()
 Rules that go with it:
 
 - Show progress for anything over about 2 seconds. Show a count ("412 of 5,000"), not only a bar.
-- Do the slow part smartly first: collect with filters (`FilteredElementCollector` with class, category and view filters) rather than looping over everything and testing in code. Often the best progress bar is a faster query.
+- Do the slow part smartly first: collect with filters (`FilteredElementCollector` with class, category and view filters) rather than looping over everything and testing in code: references/speed.md. Often the best progress bar is a faster query.
 - While the progress window is up, the user must not start another command. Keep it owned by Revit's main window and block re-entry.
 - After Cancel, say exactly what state the model is in: "Cancelled. No doors were changed."
 
@@ -1649,6 +1802,427 @@ Rules that go with it:
 1. Run on at least 2,000 elements. The count advances and Revit does not show "Not Responding".
 2. Click Cancel mid-run. The tool stops within a second or two.
 3. Check the model: either nothing changed (roll back) or the result states how many were changed. Ctrl+Z behaves as card 2 requires.
+
+
+---
+
+# references/picking.md - Card 9 - Picking in Revit: Esc is an answer, not an error
+
+**Status:** From docs (Revit 2026 API reference; pyRevit 6.5.4 source). Not run in Revit yet. C#: see TESTING.md for the compile result per year. The two C# type facts were checked with the C# compiler outside Revit.
+
+## Symptom
+
+The tool says "Pick a wall". The user changes their mind and presses Esc. An error window appears with `OperationCanceledException` and a stack trace, as if something broke. In C#, Revit shows its own error dialog for the command.
+
+## Why
+
+Every pick method tells the tool about Esc by throwing an exception. Autodesk's API reference says so on `PickObject`, `PickObjects`, `PickPoint` and `PickElementsByRectangle`: cancelling, for example with Esc, throws an `OperationCanceledException`. Treat every `Pick...` method the same way. Code that does not expect it turns the most ordinary action in Revit into a crash report.
+
+## Wrong code AI usually writes
+
+```csharp
+// 1. No handling at all: Esc ends in an error dialog.
+Reference picked = uidoc.Selection.PickObject(ObjectType.Element, "Pick a wall");
+
+// 2. Looks handled, is not. With only "using System;" this catches System.OperationCanceledException,
+//    an unrelated .NET class. Revit throws Autodesk.Revit.Exceptions.OperationCanceledException.
+try { picked = uidoc.Selection.PickObject(ObjectType.Element, "Pick a wall"); }
+catch (OperationCanceledException) { return Result.Cancelled; }
+
+// 3. Checking for null. The documentation sample does this, but Esc never returns null; it throws.
+if (picked == null) return Result.Cancelled;
+```
+
+With both `using System;` and `using Autodesk.Revit.Exceptions;` in the file, example 2 does not compile: error CS0104, ambiguous reference. Do not fix that by deleting the Revit `using`; that produces the silent version above.
+
+## Right pattern - C#
+
+```csharp
+Reference picked;
+try
+{
+    picked = uidoc.Selection.PickObject(
+        Autodesk.Revit.UI.Selection.ObjectType.Element,
+        new WallPickFilter(),                       // only walls highlight and can be clicked
+        "Pick a wall (Esc to cancel)");             // shown in Revit's status bar
+}
+catch (Autodesk.Revit.Exceptions.OperationCanceledException)
+{
+    return Result.Cancelled;                        // Esc: stop quietly, nothing to report
+}
+
+Element wall = doc.GetElement(picked);
+// ... now validate, then open the transaction ...
+```
+
+```csharp
+public class WallPickFilter : Autodesk.Revit.UI.Selection.ISelectionFilter
+{
+    public bool AllowElement(Element element) { return element is Wall; }
+    public bool AllowReference(Reference reference, XYZ position) { return false; }
+}
+```
+
+## Right pattern - pyRevit
+
+pyRevit's own pick helpers already catch the exception and return `None` on Esc (checked in the pyRevit 6.5.4 source, `pyrevit/revit/selection.py`). Use them first:
+
+```python
+from pyrevit import revit, script
+
+wall = revit.pick_element("Pick a wall (Esc to cancel)")
+if wall is None:            # Esc
+    script.exit()
+```
+
+`revit.pick_elements(...)` returns `None` both on Esc and when the user clicks Finish with nothing picked. `revit.pick_element_by_category(category, message)` limits what can be clicked.
+
+When calling the Revit API directly, catch Revit's exception by name:
+
+```python
+from pyrevit import revit, UI, script
+from Autodesk.Revit.Exceptions import OperationCanceledException
+
+uidoc = revit.uidoc
+try:
+    picked = uidoc.Selection.PickObject(UI.Selection.ObjectType.Element, "Pick a wall (Esc to cancel)")
+except OperationCanceledException:
+    script.exit()           # Esc: stop quietly
+wall = revit.doc.GetElement(picked)
+```
+
+Do not use a bare `except:` or `except Exception:` around a pick. It hides Esc and every real fault the same way.
+
+Rules that go with it:
+
+- **Pick first, write later.** Finish every pick before `Start()`. Then Esc needs no roll back, and nothing is left in the Undo list.
+- In C#, return `Result.Cancelled` only when nothing should be kept. Autodesk documents that when a command's result is not `Succeeded`, Revit undoes the changes the command made. A command that commits a change and then returns `Cancelled` loses that change.
+- Use the current selection when there is one (always-on rule 5). Ask for a pick only when nothing suitable is selected.
+- Always pass the status text, and say what to pick and how to leave: "Pick a wall (Esc to cancel)". For a pick-many loop: "Pick doors one by one (Esc to finish)". During a pick the user can zoom and pan but cannot use the rest of Revit, so the status bar is the only place for the instruction.
+- Limit what can be picked with an `ISelectionFilter` (or pyRevit's category helper) instead of checking afterwards and showing "that was not a wall".
+- `PickObjects` shows Finish and Cancel on Revit's options bar. Finish with nothing picked returns an empty list: treat it like Esc.
+- In a pick-until-Esc loop, Esc ends the loop and the tool then works with what was picked. Say how many were picked before writing.
+- A pick is a Revit API call. From a modeless window it must go through an external event, like any other: references/threading.md.
+- Other prompts that wait for the user in Revit can be cancelled the same way. Check the documentation of the method for `OperationCanceledException` before calling it.
+
+## Verify (2 minutes)
+
+1. Run the tool. At the pick prompt press Esc. No error window, no dialog, no new entry in the Undo list.
+2. Run it again and pick an element of the wrong category: it does not highlight and cannot be clicked.
+3. Run it again and pick a valid element: the tool continues, and the status bar showed the instruction while it waited.
+
+
+---
+
+# references/speed.md - Card 10 - Speed: ask Revit for less
+
+**Status:** From docs (Revit API Developer's Guide and API reference, Autodesk's The Building Coder blog where marked). Not measured in Revit by this project. C#: see TESTING.md for the compile result per year.
+
+## Symptom
+
+The tool is instant on the test model and takes minutes on the real one. Revit shows "Not Responding". Nothing is wrong with the logic; the code asks Revit for far more than it needs, or makes Revit update the whole model again and again.
+
+## Why
+
+Three habits cause most slow Revit tools:
+
+1. **Reading the whole model and testing in code.** Revit can reject most elements without loading them. Autodesk's guide: quick filters work on a small record of each element, and elements a quick filter rejects are never expanded in memory. A test written in Python or C# runs only after Revit has loaded the element and handed it across.
+2. **Searching the model inside a loop.** One search per element turns 5,000 doors into 5,000 searches.
+3. **Regenerating inside a loop.** `doc.Regenerate()` updates the whole model. Committing a transaction regenerates as well, which is one more reason a transaction per element (card 2) is slow.
+
+## Wrong code AI usually writes
+
+```python
+# 1. Every element in the model, then a test in Python
+for el in DB.FilteredElementCollector(doc).WhereElementIsNotElementType().ToElements():
+    if el.Category and el.Category.Name == "Doors":      # also breaks in another Revit language
+        doors.append(el)
+
+# 2. A model search for every door
+for door in doors:
+    levels = DB.FilteredElementCollector(doc).OfClass(DB.Level).ToElements()
+    level = [l for l in levels if l.Id == door.LevelId][0]
+
+# 3. Regenerate after every change
+for door in doors:
+    door.get_Parameter(DB.BuiltInParameter.INSTANCE_SILL_HEIGHT_PARAM).Set(0)
+    doc.Regenerate()
+
+# 4. No filter at all: Revit refuses with "The collector does not have a filter applied"
+everything = DB.FilteredElementCollector(doc).ToElements()
+```
+
+## Right pattern - pyRevit
+
+```python
+from pyrevit import revit, DB
+
+doc = revit.doc
+
+# Say what you want. Category and class filters are quick filters.
+doors = (DB.FilteredElementCollector(doc)
+         .OfCategory(DB.BuiltInCategory.OST_Doors)
+         .WhereElementIsNotElementType())
+
+# Search once, look up many times.
+levels = {}
+for level in DB.FilteredElementCollector(doc).OfClass(DB.Level):
+    levels[level.Id] = level
+
+rows = []
+for door in doors:                      # loop over the collector; no ToElements() needed to read
+    level = levels.get(door.LevelId)
+    rows.append((door.Id, level.Name if level else ""))
+```
+
+Only what the user can see: `DB.FilteredElementCollector(doc, doc.ActiveView.Id)` searches the elements visible in that view, which is usually what "the doors on this plan" means and is far smaller than the model.
+
+## Right pattern - C#
+
+```csharp
+// Say what you want. Category and class filters are quick filters.
+FilteredElementCollector doors = new FilteredElementCollector(doc)
+    .OfCategory(BuiltInCategory.OST_Doors)
+    .WhereElementIsNotElementType();
+
+// Search once, look up many times.
+var levels = new Dictionary<ElementId, Level>();
+foreach (Element e in new FilteredElementCollector(doc).OfClass(typeof(Level)))
+    levels[e.Id] = (Level)e;
+
+// When the loop writes or deletes, take the ids first and loop over those.
+ICollection<ElementId> doorIds = doors.ToElementIds();
+
+using (var t = new Transaction(doc, "Reset door sill heights"))
+{
+    t.Start();
+    foreach (ElementId id in doorIds)
+    {
+        Parameter sill = doc.GetElement(id).get_Parameter(BuiltInParameter.INSTANCE_SILL_HEIGHT_PARAM);
+        if (sill != null && !sill.IsReadOnly) sill.Set(0.0);
+    }
+    t.Commit();                          // regenerates once, here
+}
+```
+
+Rules that go with it:
+
+- **Filter in this order:** category or class first (`OfCategory`, `OfClass`, `WhereElementIsNotElementType`), then other Revit filters through `WherePasses`, and only then tests in your own code. The Building Coder (Autodesk) ranks them the same way: quick filters, slow filters, then .NET or Python post-processing as the slowest.
+- **Never collect every element in the model** unless the tool truly is about every element. If it is, say so to the user and show progress (references/progress-cancel.md).
+- **Do not create a collector inside a loop.** Collect once before the loop and build a dictionary keyed by `ElementId` (or by name, Mark, level).
+- **Loop over the collector directly when only reading.** `ToElements()` and `ToElementIds()` build a complete list first; Autodesk's API team notes this takes extra time compared with direct iteration. Use them when you need a list to keep, to count, or to pass on.
+- **When the loop changes or deletes elements, take `ToElementIds()` first** and loop over the ids. Changing the model while walking a live collector is not safe.
+- **Need one element or a count?** `FirstElement()` and `GetElementCount()` stop Revit building a list.
+- **Do not call `doc.Regenerate()` in a loop.** Make all the changes, then regenerate once, and only if the next lines read something the changes affect (the location or geometry of an element just created or moved). Committing the transaction regenerates by itself.
+- **One transaction for the whole run** (card 2). It is also the fast way.
+- **Measure before and after.** Time the run on the largest real model available and tell the user both numbers. Do not claim a speed-up that was not measured.
+- A faster query changes nothing about the result. The count before and after the change must match.
+
+The safety check reports these: `collector-no-filter`, `collector-whole-model`, `collector-in-loop`, `regenerate-in-loop`.
+
+## Verify (5 minutes)
+
+1. On the largest model available, note the time the tool takes and the count it reports.
+2. Apply the pattern. Run again on the same model and the same selection.
+3. The count is identical. The time is lower, and Revit does not show "Not Responding" (or the tool shows progress: card 6).
+4. One Ctrl+Z still undoes the whole run.
+
+
+---
+
+# references/data-exchange.md - Excel and CSV: data out of Revit and back in
+
+**Status:** Not run in Revit yet. The pyRevit file helper `assets/pyrevit/dbcsv.py` ran in IronPython 2.7.12 (pyRevit's default engine) and CPython 3 outside Revit; the C# helper `assets/csharp/DbCsv.cs` ran on .NET 8 outside Revit and each reads the other's files. Revit API facts: From docs. pyRevit facts: from the pyRevit 6.5.4 and 7.1.0 source. See TESTING.md.
+
+Use this when a tool exports a list to Excel, reads a spreadsheet to set parameters, or does both (export, edit in Excel, import).
+
+## Symptom
+
+- The export stops half way with `UnicodeEncodeError`, or opens in Excel with `TÃ¼r` instead of `Tür`.
+- After the import, every door's Mark `001` is `1`, lengths have moved by a fraction, or values landed on the wrong elements because someone sorted the sheet.
+- The tool works on the author's machine and fails on a colleague's, who has no Excel, another Excel language, or the file open.
+- The import reports "200 updated" when 3 cells were edited.
+
+## Decide the format first
+
+| Route | Use when | Watch out |
+|---|---|---|
+| CSV, with the helpers below | The default. Opens in Excel, needs nothing installed, same file for pyRevit and C#. | Excel changes what it thinks are numbers and dates when it opens a CSV (see rules). |
+| Excel workbook from pyRevit: `pyrevit.interop.xl` | Text such as `001` must survive Excel, or several sheets are needed. pyRevit ships the libraries; Excel itself is not needed. | Numbers come back as decimals (`354021.0`). From the pyRevit source; not run by this project. |
+| Excel workbook from C#: a library that reads the file format | A real .xlsx is required. | A NuGet package inside Revit can clash with other add-ins (references/architecture.md A7). Check its licence before shipping: EPPlus, for one, needs a paid licence for business use since version 5. It must have a build for every runtime you target. |
+| Excel automation (Office interop, COM) | Do not use. | Needs Excel installed on every machine, starts a hidden Excel that can stay running, and ties the tool to one Office setup. |
+
+## Wrong code AI usually writes
+
+```python
+# 1. Python 3 habits in IronPython 2.7
+import pandas                                         # not available in IronPython
+with open(path, "w", newline="", encoding="utf-8") as f:    # TypeError: this open() takes no such arguments
+    csv.writer(f).writerows(rows)
+
+# 2. The Python 2 recipe: stops at the first accented letter
+with open(path, "wb") as f:
+    csv.writer(f).writerows(rows)                     # UnicodeEncodeError on "Tür"
+
+# 3. Matching rows by position, writing every cell, raw feet
+for i, row in enumerate(rows[1:]):
+    doors[i].LookupParameter("Sill Height").Set(float(row[3]))
+```
+
+```csharp
+// 4. Office interop: needs Excel on the machine, leaves EXCEL.EXE running
+var excel = new Microsoft.Office.Interop.Excel.Application();
+
+// 5. Splitting lines on commas: breaks on the first comment that contains a comma or a line break
+foreach (string line in File.ReadAllLines(path)) { string[] cells = line.Split(','); }
+```
+
+Seen in IronPython 2.7.12 while testing this page, outside Revit:
+
+- `io.open(path, "w", encoding="utf-8-sig", newline="")` wrote the hidden UTF-8 mark at the start of **every row**, so the first column of each row was corrupted when read back.
+- Reading a file Excel saved as plain "CSV" (not UTF-8) with `codecs.open(..., encoding="utf-8")` raised no error and silently **dropped the accented letters**.
+- A file opened without `with` was still empty when read straight back. IronPython does not close a file when the variable goes away.
+
+Seen on .NET 8: `Microsoft.VisualBasic.FileIO.TextFieldParser` drops blank lines inside a quoted cell, so a multi-line comment comes back changed.
+
+## Right pattern - pyRevit
+
+`lib/dbcsv.py` is created with every starter extension (`scripts/db_new_pyrevit.py`), or copy it from `assets/pyrevit/dbcsv.py`.
+
+```python
+from pyrevit import revit, DB, forms, script
+import dbcompat
+import dbcsv
+
+doc = revit.doc
+
+# ---- Export: one row per element, the UniqueId first -------------------------
+doors = DB.FilteredElementCollector(doc).OfCategory(DB.BuiltInCategory.OST_Doors).WhereElementIsNotElementType()
+rows = [["UniqueId", "Mark", "Comments"]]
+for door in doors:
+    mark = dbcompat.find_param(door, DB.BuiltInParameter.ALL_MODEL_MARK)
+    comments = dbcompat.find_param(door, DB.BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS)
+    rows.append([door.UniqueId, mark.AsString() or "", comments.AsString() or ""])
+
+path = forms.save_file(file_ext="csv", default_name="Doors")
+if not path:
+    script.exit()                        # the user closed the dialog
+try:
+    dbcsv.write_csv(path, rows)
+except (IOError, OSError):
+    forms.alert("The file could not be written. If it is open in Excel, close it and run again.", exitscript=True)
+```
+
+```python
+# ---- Import: find each element by UniqueId, write only the cells that changed --
+path = forms.pick_file(file_ext="csv")
+if not path:
+    script.exit()
+try:
+    rows = dbcsv.read_csv(path)
+except ValueError as error:              # not UTF-8: the message tells the user how to save it
+    forms.alert(str(error), exitscript=True)
+
+columns, missing = dbcsv.column_map(rows[0], ["UniqueId", "Mark"])
+if missing:
+    forms.alert("The file has no '{}' column. Nothing was changed.".format(missing[0]), exitscript=True)
+
+planned, skipped = [], []
+for row in rows[1:]:
+    unique_id = (dbcsv.cell(row, columns["UniqueId"]) or "").strip()
+    element = doc.GetElement(unique_id) if unique_id else None     # None when it is not in this model
+    if element is None:
+        skipped.append((unique_id, "Not in this model"))
+        continue
+    param = dbcompat.find_param(element, DB.BuiltInParameter.ALL_MODEL_MARK)
+    new_text = dbcsv.cell(row, columns["Mark"])
+    if param is None or new_text is None or new_text == (param.AsString() or ""):
+        continue                                                   # unchanged, or no such cell: do not touch it
+    planned.append((element, param, new_text))
+
+# Then: show how many cells differ and the first few as  was -> now, ask, write in ONE transaction,
+# count only after Commit returned Committed, list the skipped rows. See references/transactions.md.
+```
+
+The two complete buttons, with units, worksharing skips and the report, are in `revit-tests/csv_exchange/`.
+
+A real workbook, from the pyRevit source: `from pyrevit.interop import xl`, then `xl.dump(path, {"Doors": rows})` writes one sheet per dictionary key and `xl.load(path)` returns `{sheet name: {"headers": [...], "rows": [[...], ...]}}`. Ask for the path with `forms.save_excel_file()` and `forms.pick_excel_file()`. Text cells come back as text and number cells as decimals, so turn an id column back with `int(value)`.
+
+## Right pattern - C#
+
+Copy `assets/csharp/DbCsv.cs` into the project. It needs no package and builds for .NET Framework 4.8 and .NET 8 / 10.
+
+```csharp
+// Export
+var rows = new List<IList<string>> { new[] { "UniqueId", "Mark", "Comments" } };
+foreach (Element door in new FilteredElementCollector(doc)
+             .OfCategory(BuiltInCategory.OST_Doors).WhereElementIsNotElementType())
+{
+    rows.Add(new[]
+    {
+        door.UniqueId,
+        door.get_Parameter(BuiltInParameter.ALL_MODEL_MARK)?.AsString() ?? "",
+        door.get_Parameter(BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS)?.AsString() ?? "",
+    });
+}
+try { Db.DbCsv.Write(path, rows); }
+catch (IOException) { /* show: "Close the file in Excel and run again." */ }
+
+// Import
+List<string[]> read = Db.DbCsv.Read(path);                 // InvalidDataException when not UTF-8
+Dictionary<string, int> columns = Db.DbCsv.ColumnMap(read[0]);
+if (!columns.ContainsKey("UniqueId") || !columns.ContainsKey("Mark")) { /* say which column is missing; stop */ }
+
+var planned = new List<KeyValuePair<Parameter, string>>();
+for (int i = 1; i < read.Count; i++)
+{
+    string uniqueId = (Db.DbCsv.Cell(read[i], columns["UniqueId"]) ?? "").Trim();
+    Element element = uniqueId.Length == 0 ? null : doc.GetElement(uniqueId);   // null when not in this model
+    Parameter mark = element?.get_Parameter(BuiltInParameter.ALL_MODEL_MARK);
+    string newText = Db.DbCsv.Cell(read[i], columns["Mark"]);
+    if (mark == null || mark.IsReadOnly || newText == null || newText == (mark.AsString() ?? "")) continue;
+    planned.Add(new KeyValuePair<Parameter, string>(mark, newText));
+}
+// Then: preview, confirm, one transaction, report. See references/transactions.md.
+```
+
+Ask for the file with `Microsoft.Win32.SaveFileDialog` / `OpenFileDialog` (WPF) and stop quietly when the user cancels.
+
+## Rules that go with it
+
+**Identity**
+
+- The first column is the element's `UniqueId`. Autodesk documents it as stable across upgrades and Save To Central, while the `ElementId` may change. Add the `ElementId` as a second, read-only column only for people who use Select by ID.
+- Match rows to elements by `UniqueId`, never by row order: people sort and filter in Excel. A row whose id is not in the model is skipped and reported, not guessed.
+- Find columns by header text, never by position. Ignore columns the tool does not know. Stop with a clear message when a needed column is missing.
+
+**Values**
+
+- **Write only cells that differ from the model.** Compare the cell with what the model shows now, and leave equal cells alone. Then "Changed: 3" means 3, Undo holds only real changes, and unchanged measured values never drift through rounding.
+- Text parameters: `AsString()` out, `Set(text)` in.
+- Measured values (lengths, areas, angles): export `AsValueString()`, which is the text Properties shows, and put the unit in the header (`Sill Height [Millimeters]`, from `LabelUtils.GetLabelForUnit(param.GetUnitTypeId())`; a few number parameters have no unit and throw `InvalidOperationException` there). On import, if the cell equals the current `AsValueString()`, skip it. If not, let Revit parse it: `UnitFormatUtils.TryParse(doc.GetUnits(), param.Definition.GetDataType(), text, ...)` (`dbcompat.parse_value`; Revit 2022 and later). Never `float(cell)`, never a typed-in factor (references/units.md).
+- Parameters that point to another element (a level, a type, a phase): export the name as a read-only column. Do not write them from text in a first version.
+- Skip and report: read-only parameters, missing parameters, elements owned by someone else (references/worksharing.md), values Revit refuses (`Set` returned false).
+- An empty cell clears the value. Say so in the preview: "4 cells are empty in the file and will be cleared". A row that ends before a column has no cell there, which is not the same as empty: leave that value alone (`dbcsv.cell` and `DbCsv.Cell` return nothing for it).
+
+**What Excel does to a CSV**
+
+- Excel turns `001` into `1`, `1-2` into a date and long numbers into `1.23E+15` when it opens a CSV, and saves them that way. The tool cannot see the difference from a real edit. So always **preview before writing**: the number of cells that differ and the first few as `was -> now`, then ask. When such text matters, use a workbook instead of CSV.
+- Tell the user to save as **CSV UTF-8 (Comma delimited)**. The helpers refuse a file in another encoding with that instruction, instead of misreading it.
+- Where the decimal sign is a comma, Excel separates columns with a semicolon. The helpers accept a comma, a semicolon or a tab.
+- A file open in Excel cannot be overwritten. Catch the error and say "close it in Excel and run again".
+- A cell that starts with `=`, `+`, `-` or `@` is run as a formula by Excel. For an export of text that leaves the team, OWASP advises putting a single quote in front of such cells; do it for text columns only (a negative number starts with `-`) and remove it again on import.
+
+**The rest of the cards still apply:** one transaction and a result counted after `Committed` (card 2), progress for long files (card 6), a result that lists what was skipped and why (always-on rule 6).
+
+## Verify (10 minutes)
+
+1. Give one element a Mark of `001` and a Comment with an accented letter and a comma. Export. Open in Excel: every row is there and the letter shows correctly.
+2. In Excel, sort the rows by another column, change two Comments, and save as CSV UTF-8. Import.
+3. The preview shows the cells that differ, including any that Excel changed by itself (the `001`). Confirm.
+4. The right two elements changed, although the rows were sorted. The report counts only cells that changed. One Ctrl+Z undoes all of it.
+5. Import the same file again: "No cell differs from the model", and no new entry in the Undo list.
+6. Leave the file open in Excel and export again: a plain message, no error window.
 
 
 ---
@@ -1781,7 +2355,8 @@ name = "Door {}".format(mark)
 | Pick from a list (single or multi) | `forms.SelectFromList.show(items, title=..., multiselect=True, name_attr="Name")` |
 | One text value | `forms.ask_for_string(default=..., prompt=..., title=...)` |
 | One of several commands | `forms.CommandSwitchWindow.show(options, message=...)` |
-| File open / save | `forms.pick_file(file_ext="xlsx")`, `forms.save_file(file_ext="csv")` |
+| File open / save | `forms.pick_file(file_ext="xlsx")`, `forms.save_file(file_ext="csv")`. Both return `None` when the user closes the dialog. For what goes in the file: references/data-exchange.md |
+| Pick in the model | `revit.pick_element(message)`, `revit.pick_elements(message)`. Both return `None` on Esc: references/picking.md |
 | Pick sheets / views | `forms.select_sheets()`, `forms.select_views()` |
 | Progress | `forms.ProgressBar(...)` - see references/progress-cancel.md |
 | Custom window from XAML | subclass `forms.WPFWindow` |
@@ -1853,8 +2428,10 @@ These are the faults the safety check script looks for. When you can run code, r
 | ERROR | py2-syntax | 8 pyRevit | Python 3 only syntax. The default pyRevit engine (IronPython 2.7) cannot run it. | Remove type hints, nonlocal and async, or switch the script to CPython with '#! python3'. |
 | ERROR | py2-modules | 8 pyRevit | This module is not available in the default pyRevit engine (IronPython 2.7). | Use os.path and the .NET libraries, or switch the script to CPython with '#! python3'. |
 | ERROR | host-version-compare | 8 pyRevit | HOST_APP.version is text and is compared with a number. In IronPython 2.7 the result is silently wrong. | Use HOST_APP.is_newer_than(2023) / is_older_than(2024), or int(HOST_APP.version). |
+| ERROR | pick-wrong-cancel-type | 9 Picking | This catches System.OperationCanceledException. A cancelled pick throws Autodesk.Revit.Exceptions.OperationCanceledException, a different type, so Esc still ends in an error. | Write catch (Autodesk.Revit.Exceptions.OperationCanceledException) in full. See references/picking.md. |
 | ERROR | dynamo-pyrevit | no-install | pyrevit is imported in a Dynamo script. It does not exist inside Dynamo. | Use RevitServices (DocumentManager, TransactionManager). See references/no-install.md. |
 | ERROR | transaction-in-loop | 2 Transactions | A transaction is opened inside a loop, so each element becomes its own Undo entry. | Open one transaction around the loop, or wrap the steps in a TransactionGroup and Assimilate. |
+| ERROR | collector-no-filter | 10 Speed | A FilteredElementCollector is read with no filter applied. Revit throws "The collector does not have a filter applied". | Add OfClass / OfCategory, or at least WhereElementIsNotElementType(). See references/speed.md. |
 | WARN | element-id-int | 7 Versions | ElementId.IntegerValue is deprecated since Revit 2024, removed in Revit 2026, and fails on large ids. | Use .Value, or one compatibility helper if 2023 or older is supported. See references/version-matrix.md. |
 | WARN | unnamed-transaction | 2 Transactions | Transaction has no meaningful name. The name is what the user sees in the Undo list. | Name it for what the user did, in Revit terms, for example "Renumber doors". |
 | WARN | raw-exception | UX | A raw exception or stack trace is shown to the user. | Show a short message naming the elements and the next action; write details to a log. |
@@ -1865,6 +2442,10 @@ These are the faults the safety check script looks for. When you can run code, r
 | WARN | unknown-forms-member | 8 pyRevit | A pyrevit.forms member that is not on the confirmed list. Assistants often invent these. | Check it exists in the installed pyRevit, or use a member listed in references/pyrevit.md. |
 | WARN | dynamo-no-transaction | no-install | A Dynamo script writes to the model without TransactionManager. | Wrap writes in TransactionManager.Instance.EnsureInTransaction(doc) and TransactionTaskDone(). |
 | WARN | heavy-startup | A2 Architecture | OnStartup does file, network or dialog work. This slows Revit's start for every user. | Create the ribbon only; load everything else when a command first runs. |
+| WARN | pick-no-cancel | 9 Picking | The user is asked to pick in Revit and the file never handles OperationCanceledException. Pressing Esc, the normal way to back out, ends in an error. | Catch Autodesk.Revit.Exceptions.OperationCanceledException around the pick and stop quietly, or use pyRevit's revit.pick_element(), which returns None on Esc. See references/picking.md. |
+| WARN | collector-whole-model | 10 Speed | A FilteredElementCollector reads every element in the model, with no class or category filter. On a large model this is the slow part of the tool. | Narrow it with OfCategory / OfClass, or search only the active view: FilteredElementCollector(doc, view.Id). See references/speed.md. |
+| WARN | collector-in-loop | 10 Speed | A whole-model FilteredElementCollector is created inside a loop, so the model is searched once per element. | Collect once before the loop and look the items up from a dictionary. See references/speed.md. |
+| WARN | regenerate-in-loop | 10 Speed | doc.Regenerate() is called inside a loop. Each call updates the whole model. | Make all the changes first and regenerate once, only if the next step reads the new geometry. Commit regenerates by itself. See references/speed.md. |
 | WARN | revitapi-copied | 7 Versions | A RevitAPI reference is not marked Private=false, so RevitAPI.dll may be copied next to the add-in. | Add <Private>false</Private> to the RevitAPI and RevitAPIUI references. |
 | NOTE | workshared-unchecked | 5 Worksharing | The tool writes to elements and never checks worksharing ownership. | If models may be workshared, check WorksharingUtils.GetCheckoutStatus and report skipped elements. |
 
