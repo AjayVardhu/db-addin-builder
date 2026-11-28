@@ -3,12 +3,17 @@
 # Starter from db.Addin Builder. Engine: IronPython 2.7 (pyRevit default).
 # What it does: sets one text parameter on the selected elements, in one undo step,
 # skips what it cannot edit, and reports exactly what changed.
-# Edit the two settings below, then replace the "write" line with your own change.
+# Edit the settings below, then replace the "write" line with your own change.
 
 from pyrevit import revit, DB, forms, script
 
+import dbcompat
+
 TOOL_TITLE = "__TITLE__"
-PARAM_NAME = "Comments"      # the parameter to write
+PARAM = DB.BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS   # the parameter to write. Revit's own parameters
+                              # by BuiltInParameter work in any Revit language; for your own parameter
+                              # write its name, e.g. "Fire Rating"
+PARAM_LABEL = "Comments"     # the name shown to the user in messages
 NEW_VALUE = "CHECKED"        # the value to write
 
 doc = revit.doc
@@ -45,13 +50,13 @@ def split_editable(elements):
     """Separate what can be written from what must be skipped, with a reason for each skip."""
     editable, skipped = [], []
     for el in elements:
-        param = el.LookupParameter(PARAM_NAME)
+        param = dbcompat.find_param(el, PARAM)
         if param is None:
-            skipped.append((el, "No '{}' parameter".format(PARAM_NAME)))
+            skipped.append((el, "No '{}' parameter".format(PARAM_LABEL)))
         elif param.IsReadOnly:
-            skipped.append((el, "'{}' is read-only".format(PARAM_NAME)))
+            skipped.append((el, "'{}' is read-only".format(PARAM_LABEL)))
         elif param.StorageType != DB.StorageType.String:
-            skipped.append((el, "'{}' is not a text parameter".format(PARAM_NAME)))
+            skipped.append((el, "'{}' is not a text parameter".format(PARAM_LABEL)))
         elif param.AsString() == NEW_VALUE:
             skipped.append((el, "Already '{}'".format(NEW_VALUE)))
         else:
@@ -77,7 +82,7 @@ if not editable:
     script.exit()
 
 question = "Set '{}' to '{}' on {} element(s) from the {}?".format(
-    PARAM_NAME, NEW_VALUE, len(editable), scope)
+    PARAM_LABEL, NEW_VALUE, len(editable), scope)
 if skipped:
     question += "\n\n{} element(s) will be skipped. The reasons are listed afterwards.".format(len(skipped))
 if not forms.alert(question, title=TOOL_TITLE, yes=True, no=True):
@@ -86,7 +91,7 @@ if not forms.alert(question, title=TOOL_TITLE, yes=True, no=True):
 # Our own transaction, not "with revit.Transaction(...)": pyRevit's wrapper does not tell the
 # script when Revit refuses the commit, and the report below must only count what Revit kept.
 changed, refused = [], []
-t = DB.Transaction(doc, "Set {} on elements".format(PARAM_NAME))
+t = DB.Transaction(doc, "Set {} on elements".format(PARAM_LABEL))
 t.Start()
 try:
     for el, param in editable:

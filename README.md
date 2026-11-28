@@ -76,6 +76,12 @@ Everything else, including all C# and Dynamo code and every other Revit year, is
 
 The skill targets Revit 2021 to 2027 and tells the assistant how to write one codebase for several years. The author runs Revit 2024. Other years are checked by compiling against their API and by contributors who have them installed: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Security and privacy
+
+- **The scripts are local and read-only by default.** `db_check.py` and `db_decode.py` only read the files you name and print a report. `db_new_pyrevit.py` writes only into the folder you give it with `--out`. All three use Python's standard library only: no packages to install, no network calls, no telemetry. Read them; they are short.
+- **The skill itself is text.** It tells an assistant how to write Revit code; it does not run anything inside Revit. Code an assistant writes with it still needs your review and a test on a copy of the model.
+- **What you paste into an AI is your responsibility.** Do not paste client names, model files or contract details; follow your company's AI policy. The skill reminds beginners of this (see `references/beginner.md`).
+
 ## Install
 
 The skill is the folder [skills/db-addin-builder](skills/db-addin-builder/SKILL.md). Copy that whole folder into your assistant's skills directory. Common locations (confirm in your tool's documentation):

@@ -89,6 +89,10 @@ Each entry: date, who, Revit build, pyRevit version and engine, button and the c
   - Finding: the output's `format_length` (`UnitFormatUtils.Format(..., False)`) applies the project's rounding. It showed `2' - 11 1/2"` while Properties showed the actual `2' 11 111/256"`. The move was exact; the reported figure was rounded. Card 3 now says so. It also writes `3' - 0"` where Properties writes `3' 0"`.
 
 
+### 28 Nov 2026 (later) - starters changed after their Revit runs
+
+After the runs above, `read_script.py` and `write_script.py` were changed to find Mark and Comments by `BuiltInParameter` through `dbcompat.find_param` (Revit translates built-in parameter names, so name lookup fails in other languages). The logic tested above is otherwise unchanged, but the changed files have not run in Revit. Re-run Doors Without Mark and Set Comments before relying on the PASS entries for the current starters.
+
 ## Author's plan with Revit 2024 only
 
 1. Fill the whole 2024 column. Suggested order: cards 2, 3, 8, 1, 4, 6, 7, then 5 (needs two sessions on a workshared model).

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# db-check: skip-file -- a Python 3 tool of this skill, not Revit code
 """db.Addin Builder error decoder.
 
 Paste the exact error text from Revit, pyRevit, Visual Studio or the build log.
