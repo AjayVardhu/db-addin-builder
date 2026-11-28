@@ -22,7 +22,7 @@ These are not coding mistakes. They are Revit rules that a general assistant doe
 
 ## What the skill does
 
-It gives the assistant ten runtime rule cards, nine architecture checks, a set of UX defaults, a beginner mode, and pages for exchanging data with Excel and for upgrading a tool that already exists. Each card has the symptom, the wrong code AI usually writes, the right pattern in C# and pyRevit, and a two-minute check to run in Revit.
+It gives the assistant ten runtime rule cards, nine architecture checks, a set of UX defaults, a beginner mode, and pages for exchanging data with Excel and for upgrading a tool that already exists. Each card has the symptom, the wrong code AI usually writes, the right pattern in C# and pyRevit, and a short check to run in Revit.
 
 | Card | Fixes |
 |---|---|
@@ -78,7 +78,7 @@ Ran in Revit so far (Revit 2024.3, pyRevit 6.5.4, IronPython 2.7.12, 28 Nov 2026
 | Card 2, pyRevit: 13 doors changed as one named Undo entry, one Ctrl+Z reverts all | Passed |
 | Card 3, pyRevit: typed lengths read by Revit in metric and imperial projects (`1000`, `1.5m`, `3' 0"`, `900mm`), bad input rejected | Passed |
 
-Everything else, including all C# and Dynamo code and every other Revit year, is not yet run in Revit. The C# patterns of cards 1 to 7 compile against the API of every year from 2021 to 2027. The full log is in [TESTING.md](TESTING.md). Treat the rest as drafts until that table fills in.
+Everything else, including all C# and Dynamo code and every other Revit year, is not yet run in Revit. The C# patterns of cards 1 to 7, 9 and 10 and the data exchange page compile against the API of every year from 2021 to 2027. The two CSV helpers have run outside Revit: `dbcsv.py` in IronPython 2.7.12 and CPython 3, `DbCsv.cs` on .NET Framework 4.8 and .NET 8. The full log is in [TESTING.md](TESTING.md). Treat the rest as drafts until that table fills in.
 
 ## Revit versions
 

@@ -1,6 +1,6 @@
 # Excel and CSV: data out of Revit and back in
 
-**Status:** Not run in Revit yet. The pyRevit file helper `assets/pyrevit/dbcsv.py` ran in IronPython 2.7.12 (pyRevit's default engine) and CPython 3 outside Revit; the C# helper `assets/csharp/DbCsv.cs` ran on .NET 8 outside Revit and each reads the other's files. Revit API facts: From docs. pyRevit facts: from the pyRevit 6.5.4 and 7.1.0 source. See TESTING.md.
+**Status:** Not run in Revit yet. The "UTF-8 mark" on this page is the byte order mark (BOM): three hidden bytes at the start of a file that tell Excel the text is UTF-8. The pyRevit file helper `assets/pyrevit/dbcsv.py` ran in IronPython 2.7.12 (pyRevit's default engine) and CPython 3 outside Revit; the C# helper `assets/csharp/DbCsv.cs` ran on .NET Framework 4.8 and .NET 8 outside Revit, and each reads the other's files. The C# pattern compiles 2021-2027. Revit API facts: From docs. pyRevit facts: from the pyRevit 6.5.4 and 7.1.0 source. See TESTING.md.
 
 Use this when a tool exports a list to Excel, reads a spreadsheet to set parameters, or does both (export, edit in Excel, import).
 
@@ -70,7 +70,9 @@ rows = [["UniqueId", "Mark", "Comments"]]
 for door in doors:
     mark = dbcompat.find_param(door, DB.BuiltInParameter.ALL_MODEL_MARK)
     comments = dbcompat.find_param(door, DB.BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS)
-    rows.append([door.UniqueId, mark.AsString() or "", comments.AsString() or ""])
+    rows.append([door.UniqueId,
+                 (mark.AsString() or "") if mark else "",
+                 (comments.AsString() or "") if comments else ""])
 
 path = forms.save_file(file_ext="csv", default_name="Doors")
 if not path:
@@ -91,6 +93,8 @@ try:
 except ValueError as error:              # not UTF-8: the message tells the user how to save it
     forms.alert(str(error), exitscript=True)
 
+if len(rows) < 2:
+    forms.alert("The file has no data rows. Nothing was changed.", exitscript=True)
 columns, missing = dbcsv.column_map(rows[0], ["UniqueId", "Mark"])
 if missing:
     forms.alert("The file has no '{}' column. Nothing was changed.".format(missing[0]), exitscript=True)
@@ -135,20 +139,25 @@ foreach (Element door in new FilteredElementCollector(doc)
 }
 try { Db.DbCsv.Write(path, rows); }
 catch (IOException) { /* show: "Close the file in Excel and run again." */ }
+catch (UnauthorizedAccessException) { /* show: "This file or folder is read-only. Choose another place." */ }
 
 // Import
 List<string[]> read = Db.DbCsv.Read(path);                 // InvalidDataException when not UTF-8
+if (read.Count < 2) { /* show: "The file has no data rows."; stop */ }
 Dictionary<string, int> columns = Db.DbCsv.ColumnMap(read[0]);
 if (!columns.ContainsKey("UniqueId") || !columns.ContainsKey("Mark")) { /* say which column is missing; stop */ }
 
 var planned = new List<KeyValuePair<Parameter, string>>();
+var skipped = new List<string>();                          // shown in the result, with the reason
 for (int i = 1; i < read.Count; i++)
 {
     string uniqueId = (Db.DbCsv.Cell(read[i], columns["UniqueId"]) ?? "").Trim();
     Element element = uniqueId.Length == 0 ? null : doc.GetElement(uniqueId);   // null when not in this model
-    Parameter mark = element?.get_Parameter(BuiltInParameter.ALL_MODEL_MARK);
+    if (element == null) { skipped.Add("Row " + (i + 1) + ": not in this model"); continue; }
+    Parameter mark = element.get_Parameter(BuiltInParameter.ALL_MODEL_MARK);
     string newText = Db.DbCsv.Cell(read[i], columns["Mark"]);
-    if (mark == null || mark.IsReadOnly || newText == null || newText == (mark.AsString() ?? "")) continue;
+    if (mark == null || newText == null || newText == (mark.AsString() ?? "")) continue;     // nothing to do
+    if (mark.IsReadOnly) { skipped.Add(element.Id + ": Mark is read-only"); continue; }
     planned.Add(new KeyValuePair<Parameter, string>(mark, newText));
 }
 // Then: preview, confirm, one transaction, report. See references/transactions.md.
@@ -177,7 +186,7 @@ Ask for the file with `Microsoft.Win32.SaveFileDialog` / `OpenFileDialog` (WPF) 
 
 - Excel turns `001` into `1`, `1-2` into a date and long numbers into `1.23E+15` when it opens a CSV, and saves them that way. The tool cannot see the difference from a real edit. So always **preview before writing**: the number of cells that differ and the first few as `was -> now`, then ask. When such text matters, use a workbook instead of CSV.
 - Tell the user to save as **CSV UTF-8 (Comma delimited)**. The helpers refuse a file in another encoding with that instruction, instead of misreading it.
-- Where the decimal sign is a comma, Excel separates columns with a semicolon. The helpers accept a comma, a semicolon or a tab.
+- Where the decimal sign is a comma, Excel separates columns with a semicolon. The helpers accept a comma, a semicolon or a tab, and Excel's own `sep=;` first line.
 - A file open in Excel cannot be overwritten. Catch the error and say "close it in Excel and run again".
 - A cell that starts with `=`, `+`, `-` or `@` is run as a formula by Excel. For an export of text that leaves the team, OWASP advises putting a single quote in front of such cells; do it for text columns only (a negative number starts with `-`) and remove it again on import.
 

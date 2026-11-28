@@ -53,7 +53,7 @@ Do not edit a copy of the graph's Python into shape. Start from the starter, whi
 | `TransactionManager.Instance.EnsureInTransaction(doc)` ... `TransactionTaskDone()` | One `DB.Transaction` you open and commit yourself, with the commit result checked (references/transactions.md) |
 | **Numbers from Dynamo nodes and Dynamo geometry** | **Convert.** See the next section. |
 | `.ToXyz()`, `.ToPoint()`, `.ToDSType()`, `.ToRevitType()`, `Point.ByCoordinates`, other Dynamo geometry | Do not exist outside Dynamo. Use Revit API geometry: `DB.XYZ`, `DB.Line.CreateBound`, in internal feet. |
-| A node that runs once per list item by itself (lacing, replication) | An explicit `for` loop |
+| A node that runs once per list item by itself (Dynamo calls this lacing or replication) | An explicit `for` loop |
 | Custom nodes and package nodes (Clockwork, Rhythm, archi-lab and others) | Do not exist outside Dynamo. Each is rewritten with Revit API calls or dropped. List them for the user and ask what each does if unclear. |
 | Excel nodes | references/data-exchange.md |
 | `OUT` and Watch nodes | The result report in the output window: counts, then the skipped list with reasons (references/pyrevit.md) |
@@ -79,7 +79,7 @@ For every number in the graph, write down which side it came from, then convert 
 |---|---|
 | pyRevit script | Update pyRevit itself first; an old pyRevit may not load in the new Revit. The script stays one file for all years: put year differences in `lib/dbcompat.py`, never in the buttons (references/version-matrix.md). |
 | C# add-in | Crossing 2024 to 2025 changes the runtime from .NET Framework 4.8 to .NET 8, and 2027 needs .NET 10: a new project style, one build per year, and every library must exist for the new runtime (references/versions.md, references/architecture.md A7). Build with warnings shown: each "obsolete" warning is next year's break. |
-| Dynamo graph | The Python engine. From Dynamo 2.13 (Revit 2023) the IronPython2 engine is no longer built in; it is a separate package. Dynamo 4 (Revit 2027) makes PythonNet3 the default and converts CPython3 nodes when the graph is opened, keeping a backup. Packages must also exist for the new Dynamo. Always open a copy of the graph in the new year. |
+| Dynamo graph | The Python engine. From Dynamo 2.13 (Revit 2023) the IronPython2 engine is no longer part of Dynamo itself; it is a separate package (DynamoIronPython2.7), so check it is installed on every machine. Dynamo 4 (Revit 2027) makes PythonNet3 the default and converts CPython3 nodes when the graph is opened, keeping a backup. Packages must also exist for the new Dynamo. Always open a copy of the graph in the new year. |
 | Revit macro | From Revit 2025 the macro editor needs extra software installed, and document-level macros are gone (references/no-install.md). Move it to pyRevit, Dynamo or an add-in. |
 
 5. Errors on the first run in the new year: decode them (`scripts/db_decode.py`, references/errors.md) before changing code.
@@ -87,7 +87,7 @@ For every number in the graph, write down which side it came from, then convert 
 
 ## Bringing an old tool up to the cards
 
-Review it first (references/review.md) and show the findings. Fix Critical and High findings; list the rest and let the user choose. Keep the author's names and structure. A working Script-tier tool is not restructured.
+Review it first (references/review.md) and show the findings. Fix Critical and High findings; list the rest and let the user choose. Keep the author's names and structure. A small one-button script that works is not restructured (references/architecture.md step 1).
 
 ## Finish honestly
 

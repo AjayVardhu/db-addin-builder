@@ -354,8 +354,9 @@ class Picking(unittest.TestCase):
     def test_system_exception_type_is_an_error(self):
         wrong = "using System;\ntry { " + self.PICK_CS + " }\ncatch (OperationCanceledException) { }\n"
         self.assertIn("pick-wrong-cancel-type", rules(wrong, "cs"))
-        self.assertIn("pick-wrong-cancel-type",
-                      rules("catch (System.OperationCanceledException) { }\n", "cs"))
+        self.assertNotIn("pick-wrong-cancel-type",
+                         rules("try { await work; }\ncatch (OperationCanceledException) { }\n", "cs"),
+                         "task cancellation in a file with no pick is correct code")
         with_using = "using Autodesk.Revit.Exceptions;\n" + wrong.replace("using System;\n", "")
         self.assertNotIn("pick-wrong-cancel-type", rules(with_using, "cs"))
         alias = "using Cancelled = Autodesk.Revit.Exceptions.OperationCanceledException;\n" + wrong
@@ -540,4 +541,60 @@ class NewDecoderEntries(unittest.TestCase):
         page = self.d.errors_markdown()
         for level in {e["evidence"] for e in self.d.ERRORS}:
             self.assertIn("`%s`" % level.replace("2024", "<year>"), page)
+
+
+class ReviewFindings(unittest.TestCase):
+    """Cases a fresh reviewer broke the first version of the Phase 2 rules with."""
+
+    def test_words_inside_strings_and_comments_do_not_count(self):
+        self.assertEqual(rules('string s = "new FilteredElementCollector(doc).ToElements()";\n'
+                               'var m = ".PickObject( x";\n', "cs"), set())
+        hidden = ('"""uses .PickObject( and OperationCanceledException"""\n'
+                  "r = uidoc.Selection.PickObject(t)  # OperationCanceledException\n")
+        self.assertIn("pick-no-cancel", rules(hidden, "pyrevit"))
+
+    def test_unfiltered_collector_read_in_other_ways(self):
+        for code, lang in [("foreach (Element e in new FilteredElementCollector(doc)) { }\n", "cs"),
+                           ("for e in DB.FilteredElementCollector(doc):\n    pass\n", "pyrevit"),
+                           ("x = list(DB.FilteredElementCollector(doc))\n", "pyrevit"),
+                           ("var col = new FilteredElementCollector(doc);\nvar a = col.ToElements();\n", "cs"),
+                           ("var w = new FilteredElementCollector(doc).OfType<Wall>();\n", "cs")]:
+            with self.subTest(code=code):
+                self.assertIn("collector-no-filter", rules(code, lang))
+
+    def test_loop_with_a_trailing_comment_and_a_call_as_argument(self):
+        self.assertIn("regenerate-in-loop", rules("for d in doors:  # each door\n    doc.Regenerate()\n", "pyrevit"))
+        linked = ("foreach (var l in links)\n{\n"
+                  "    var c = new FilteredElementCollector(l.GetLinkDocument()).OfClass(typeof(Wall));\n}\n")
+        self.assertIn("collector-in-loop", rules(linked, "cs"))
+
+    def test_decoder_does_not_claim_other_ambiguous_names_or_encode_errors(self):
+        import db_decode
+        line = ("error CS0104: 'Line' is an ambiguous reference between 'Autodesk.Revit.DB.Line' and "
+                "'System.Windows.Shapes.Line'")
+        self.assertEqual(db_decode.decode(line), [])
+        self.assertEqual(db_decode.decode("UnicodeEncodeError: 'charmap' codec can't encode character"), [])
+
+    def test_csv_edge_cases(self):
+        sys.path.insert(0, str(SKILL / "assets" / "pyrevit"))
+        import dbcsv
+        source = (SKILL / "assets" / "pyrevit" / "dbcsv.py").read_bytes()
+        for path in ("assets/pyrevit/dbcsv.py", "assets/csharp/DbCsv.cs", "scripts/db_dyn.py"):
+            self.assertNotIn(b"\xef\xbb\xbf", (SKILL / path).read_bytes(), path + " holds an invisible character")
+        self.assertIn(b"\\ufeff", source)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "edge.csv"
+            path.write_bytes(b'"a;b;c;d",Mark,"x;y"\r1,2,3\r')
+            self.assertEqual(dbcsv.read_csv(str(path)), [["a;b;c;d", "Mark", "x;y"], ["1", "2", "3"]])
+            path.write_bytes(b"sep=;\r\nId;Mark\r\n1;A,B\r\n")
+            self.assertEqual(dbcsv.read_csv(str(path)), [["Id", "Mark"], ["1", "A,B"]])
+            for empty in (b"", b"\xef\xbb\xbf"):
+                path.write_bytes(empty)
+                self.assertEqual(dbcsv.read_csv(str(path)), [])
+
+    def test_dynamo_inventory_survives_odd_json(self):
+        import db_dyn
+        for text in ('{"Nodes": [], "View": []}', '{"Nodes": [], "View": {"Dynamo": "x", "NodeViews": 3}}',
+                     '{"Nodes": [5], "NodeLibraryDependencies": {"a": 1}}'):
+            self.assertEqual(db_dyn.inventory(text)["python_nodes"], [])
 

@@ -102,12 +102,6 @@ LINE_RULES = [
      "nothing in Revit in another language.",
      "Use the BuiltInParameter (C# get_Parameter(BuiltInParameter.X), pyRevit dbcompat.find_param(el, DB.BuiltInParameter.X)).",
      None),
-    ("pick-wrong-cancel-type", "9 Picking", "ERROR", ("cs",),
-     r"catch\s*\(\s*(?:System\.)?OperationCanceledException\b",
-     "This catches System.OperationCanceledException. A cancelled pick throws "
-     "Autodesk.Revit.Exceptions.OperationCanceledException, a different type, so Esc still ends in an error.",
-     "Write catch (Autodesk.Revit.Exceptions.OperationCanceledException) in full. See references/picking.md.",
-     r"using\s+Autodesk\.Revit\.Exceptions\s*;|=\s*Autodesk\.Revit\.Exceptions\.OperationCanceledException\s*;"),
     ("dynamo-pyrevit", "no-install", "ERROR", ("dynamo",),
      r"^\s*(?:import|from)\s+pyrevit\b",
      "pyrevit is imported in a Dynamo script. It does not exist inside Dynamo.",
@@ -135,12 +129,17 @@ FILE_RULES_DOC = [
      "OnStartup does file, network or dialog work. This slows Revit's start for every user.",
      "Create the ribbon only; load everything else when a command first runs."),
     ("pick-no-cancel", "9 Picking", "WARN",
-     "The user is asked to pick in Revit and the file never handles OperationCanceledException. "
+     "The user is asked to pick in Revit and nothing in the file handles OperationCanceledException. "
      "Pressing Esc, the normal way to back out, ends in an error.",
      "Catch Autodesk.Revit.Exceptions.OperationCanceledException around the pick and stop quietly, "
      "or use pyRevit's revit.pick_element(), which returns None on Esc. See references/picking.md."),
+    ("pick-wrong-cancel-type", "9 Picking", "WARN",
+     "A pick is guarded by catch (OperationCanceledException) and the file does not import Autodesk.Revit.Exceptions. "
+     "That name then means System.OperationCanceledException, an unrelated type, so Esc still ends in an error.",
+     "Write catch (Autodesk.Revit.Exceptions.OperationCanceledException) in full. Accept this finding only if a "
+     "global using brings in the Revit type. See references/picking.md."),
     ("collector-no-filter", "10 Speed", "ERROR",
-     "A FilteredElementCollector is read with no filter applied. Revit throws "
+     "A FilteredElementCollector is read or looped over with no filter applied. Revit throws "
      "\"The collector does not have a filter applied\".",
      "Add OfClass / OfCategory, or at least WhereElementIsNotElementType(). See references/speed.md."),
     ("collector-whole-model", "10 Speed", "WARN",
@@ -152,7 +151,8 @@ FILE_RULES_DOC = [
      "A whole-model FilteredElementCollector is created inside a loop, so the model is searched once per element.",
      "Collect once before the loop and look the items up from a dictionary. See references/speed.md."),
     ("regenerate-in-loop", "10 Speed", "WARN",
-     "doc.Regenerate() is called inside a loop. Each call updates the whole model.",
+     "doc.Regenerate() is called inside a loop. Each call makes Revit recalculate everything the changes "
+     "so far affect.",
      "Make all the changes first and regenerate once, only if the next step reads the new geometry. "
      "Commit regenerates by itself. See references/speed.md."),
     ("workshared-unchecked", "5 Worksharing", "NOTE",
@@ -198,7 +198,7 @@ def clean_lines(text, lang):
 
 def lines_in_loops(lines, lang, pattern):
     """Numbers of the lines inside a for/while loop that match pattern."""
-    loop_re = r"\s*(for|foreach|while)\b" if lang == "cs" else r"\s*(for|while)\b.*:\s*$"
+    loop_re = r"\s*(for|foreach|while)\b" if lang == "cs" else r"\s*(for|while)\b.*:\s*(#.*)?$"
     loops, hits = [], []
     for number, line in enumerate(lines, 1):
         if not line.strip() or line.strip() == "{":
@@ -222,7 +222,23 @@ COLLECTOR = r"\bFilteredElementCollector\s*\("
 NARROWS = (r"\.(?:OfClass|OfCategory|OfCategoryId|WherePasses|OwnedByView|ContainedInDesignOption|"
            r"WhereElementIsCurveDriven|WhereElementIsViewIndependent|IntersectWith)\b")
 # Any filter at all, including the two that only split types from instances.
-ANY_FILTER = NARROWS[:-3] + r"|WhereElementIsNotElementType|WhereElementIsElementType|Excluding|UnionWith)\b"
+ANY_FILTER = NARROWS.replace(r")\b", r"|WhereElementIsNotElementType|WhereElementIsElementType|Excluding|UnionWith)\b")
+READS = (r"\.(?:ToElements|ToElementIds|FirstElement|FirstElementId|GetElementCount|GetElementIterator|"
+         r"OfType|Cast|Where|Select|ToList|First|FirstOrDefault|Any|Count)\b")
+
+
+def without_text(code, lang):
+    """The code with the inside of string literals and trailing comments blanked, line count kept,
+    so words inside a message or a comment neither raise nor hide a finding."""
+    def blank(match):
+        return re.sub(r"[^\n]", " ", match.group(0))
+    if lang != "cs":
+        code = re.sub(r'("""|\'\'\')[\s\S]*?\1', blank, code)
+    code = re.sub(r'"(?:\\.|[^"\\\n])*"', blank, code)
+    code = re.sub(r"'(?:\\.|[^'\\\n])*'", blank, code)
+    if lang != "cs":
+        code = re.sub(r"#[^\n]*", blank, code)
+    return code
 
 
 def collectors(code):
@@ -362,23 +378,36 @@ def check_text(text, lang, suppressed=None):
                 continue
             results.append(file_finding("modeless-no-event", number))
 
-    if not re.search(r"OperationCanceledException", code):
-        for number, line in enumerate(lines, 1):
-            if re.search(PICKS, line):
-                results.append(file_finding("pick-no-cancel", number))
+    bare = without_text(code, lang)
+    bare_lines = bare.split("\n")
+    picks = [number for number, line in enumerate(bare_lines, 1) if re.search(PICKS, line)]
+    if picks and not re.search(r"OperationCanceledException", bare):
+        for number in picks:
+            results.append(file_finding("pick-no-cancel", number))
+    if picks and lang == "cs" and not re.search(
+            r"using\s+Autodesk\.Revit\.Exceptions\s*;|=\s*Autodesk\.Revit\.Exceptions\.OperationCanceledException\s*;", bare):
+        for number, line in enumerate(bare_lines, 1):
+            if re.search(r"catch\s*\(\s*(?:System\.)?OperationCanceledException\b", line):
+                results.append(file_finding("pick-wrong-cancel-type", number))
 
-    for number, args, name, chain in collectors(code):
-        later = r"\b%s\s*%s" % (re.escape(name), "%s") if name else None
+    for number, args, name, chain in collectors(bare):
+        on_name = r"\b%s\s*%s" % (re.escape(name), "%s") if name else None
         if not re.search(ANY_FILTER, chain):
-            reads = re.search(r"\.(?:ToElements|ToElementIds|FirstElement|FirstElementId|GetElementCount)\b", chain)
-            if reads:
+            if re.search(READS, chain):
                 results.append(file_finding("collector-no-filter", number))
+            elif not chain.strip() and not name and re.search(
+                    r"\b(?:in|list|sorted|len)\s*\(?\s*(?:new\s+)?(?:[\w.]+\.)?$", bare.split("\n")[number - 1][:
+                        re.search(COLLECTOR, bare.split("\n")[number - 1]).start()]):
+                results.append(file_finding("collector-no-filter", number))      # looped over directly
+            elif name and not re.search(on_name % ANY_FILTER, bare) and (
+                    re.search(on_name % READS, bare) or re.search(r"\bin\s+%s\s*[):]" % re.escape(name), bare)):
+                results.append(file_finding("collector-no-filter", number))      # variable read, never filtered
             continue
-        if args == 1 and not re.search(NARROWS, chain) and not (later and re.search(later % NARROWS, code)):
+        if args == 1 and not re.search(NARROWS, chain) and not (on_name and re.search(on_name % NARROWS, bare)):
             results.append(file_finding("collector-whole-model", number))
-    for number in lines_in_loops(lines, lang, COLLECTOR + r"\s*[\w.]+\s*\)"):
+    for number in lines_in_loops(bare_lines, lang, COLLECTOR + r"\s*[\w.()]+\s*\)"):
         results.append(file_finding("collector-in-loop", number))
-    for number in lines_in_loops(lines, lang, r"\.Regenerate\s*\(\s*\)"):
+    for number in lines_in_loops(bare_lines, lang, r"\.Regenerate\s*\(\s*\)"):
         results.append(file_finding("regenerate-in-loop", number))
 
     if lang in PYREVIT:

@@ -414,7 +414,8 @@ ERRORS = [
     {
         "id": "cancel-type-ambiguous",
         "title": "Two different OperationCanceledException types are in scope (C# build error)",
-        "patterns": [r"CS0104", r"OperationCanceledException' is an ambiguous reference"],
+        "patterns": [r"OperationCanceledException' is an ambiguous reference",
+                     r"ambiguous reference between[\s\S]{0,120}OperationCanceledException"],
         "where": "C# build, in a file with both using System; and using Autodesk.Revit.Exceptions;",
         "cause": ".NET has System.OperationCanceledException and Revit has its own "
                  "Autodesk.Revit.Exceptions.OperationCanceledException. They are unrelated classes; a cancelled pick "
@@ -450,7 +451,7 @@ ERRORS = [
     {
         "id": "csv-ascii-encode",
         "title": "Text with accents or non-Latin letters written to a file opened the Python 2 way",
-        "patterns": [r"'ascii' codec can't encode character", r"UnicodeEncodeError"],
+        "patterns": [r"'ascii' codec can't encode character", r"UnicodeEncodeError[\s\S]{0,40}'ascii' codec"],
         "where": "pyRevit with the default IronPython 2.7 engine, writing a CSV or text file",
         "cause": "The file was opened with plain open(path, 'w') or 'wb'. That file accepts only ASCII, so the first "
                  "element name, Mark or Comment with an accent, a degree sign or non-Latin text stops the export "

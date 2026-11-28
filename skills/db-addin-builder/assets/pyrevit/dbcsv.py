@@ -22,7 +22,7 @@ try:                                     # .NET is present in pyRevit (both engi
 except ImportError:                      # plain Python, for tests outside Revit
     File = None
 
-BOM = u"﻿"
+BOM = u"\ufeff"                          # written as an escape: the character itself is invisible
 NOT_UTF8 = ("This file is not saved as UTF-8, so its text cannot be read safely. "
             "In Excel choose File > Save As and the type 'CSV UTF-8 (Comma delimited)', then try again.")
 
@@ -64,8 +64,15 @@ def read_csv(path):
     text = _read_text(path)
     if text.startswith(BOM):
         text = text[1:]
-    first_line = text.split(u"\n", 1)[0]
-    delimiter = max(u",;\t", key=first_line.count)
+    if u"\n" not in text:
+        text = text.replace(u"\r", u"\n")                   # old Mac line ends
+    first_line = text.split(u"\n", 1)[0].strip()
+    if first_line.lower().startswith(u"sep=") and len(first_line) == 5:
+        delimiter = first_line[4]                           # Excel's own "sep=;" first line
+        text = text.split(u"\n", 1)[1] if u"\n" in text else u""
+    else:
+        outside_quotes = re.sub(u'"[^"]*"', u"", first_line)
+        delimiter = max(u",;\t", key=outside_quotes.count)
     lines = re.findall(u"[^\n]*\n|[^\n]+", text)             # keep line ends: cells may hold line breaks
     rows = list(csv.reader(lines, delimiter=str(delimiter)))
     return [row for row in rows if any(cell.strip() for cell in row)]
