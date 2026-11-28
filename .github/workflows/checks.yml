@@ -51,7 +51,7 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - run: python skills/db-addin-builder/scripts/db_new_csharp.py --out out --name "Db Test Addin" --addin-id 6f0c1d5e-2b7a-4c59-9d3e-8a41f7b2c960
-      - run: dotnet build out/DbTestAddin/DbTestAddin.csproj -c ${{ matrix.revit }} -p:RevitApiFromNuGet=true -warnaserror "-t:Build;Package"
+      - run: dotnet build out/DbTestAddin/DbTestAddin.csproj -c ${{ matrix.revit }} -p:RevitApiFromNuGet=true -warnaserror "-t:Package"
       - name: The Revit API must not be copied next to the add-in
         shell: bash
         run: |
@@ -67,14 +67,29 @@ jobs:
           if errorlevel 1 exit /b 1
           if not exist "%AppData%\Autodesk\Revit\Addins\2024\DbTestAddin\DbTestAddin.dll" exit /b 1
           if not exist "%AppData%\Autodesk\Revit\Addins\2024\DbTestAddin\Resources\icon32.png" exit /b 1
-      - name: Build with install in one step (the Visual Studio F5 path)
-        if: matrix.revit == 'R25'
-        shell: cmd
+      # The default build takes the API from an installed Revit. No Revit is installed here, so the two
+      # API files are put where an installed Revit would have them, and the project is built the default way.
+      - name: Default build against an installed-Revit layout, with install (the Visual Studio F5 path)
+        if: matrix.revit == 'R24' || matrix.revit == 'R25'
+        shell: pwsh
         run: |
-          dotnet build out/DbTestAddin/DbTestAddin.csproj -c R25 -p:RevitApiFromNuGet=true -p:DeployToRevit=true
-          type "%AppData%\Autodesk\Revit\Addins\2025\DbTestAddin.addin"
-          findstr /C:"DbTestAddin\DbTestAddin.dll" "%AppData%\Autodesk\Revit\Addins\2025\DbTestAddin.addin"
-          if errorlevel 1 exit /b 1
+          $year = "20" + "${{ matrix.revit }}".Substring(1)
+          $first = dotnet build out/DbTestAddin/DbTestAddin.csproj -c ${{ matrix.revit }} 2>&1 | Out-String
+          if ($first -notmatch "is not installed on this computer") { Write-Output $first; Write-Error "no clear message when Revit is missing"; exit 1 }
+          $folder = "$env:ProgramW6432\Autodesk\Revit $year"
+          New-Item -ItemType Directory -Force $folder | Out-Null
+          foreach ($name in "RevitAPI.dll", "RevitAPIUI.dll") {
+            $found = Get-ChildItem "$env:USERPROFILE\.nuget\packages" -Recurse -Filter $name | Where-Object { $_.FullName -match "\\$year\." } | Select-Object -First 1
+            if (-not $found) { Write-Error "no $name for $year in the NuGet cache"; exit 1 }
+            Copy-Item $found.FullName $folder
+          }
+          Remove-Item -Recurse -Force out/DbTestAddin/bin, out/DbTestAddin/obj
+          dotnet build out/DbTestAddin/DbTestAddin.csproj -c ${{ matrix.revit }} -p:DeployToRevit=true -warnaserror
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $manifest = "$env:AppData\Autodesk\Revit\Addins\$year\DbTestAddin.addin"
+          Get-Content $manifest
+          if (-not (Select-String -Path $manifest -SimpleMatch "Addins\$year\DbTestAddin\DbTestAddin.dll")) { exit 1 }
+          if (Get-ChildItem "$env:AppData\Autodesk\Revit\Addins\$year\DbTestAddin" -Filter "RevitAPI*.dll") { Write-Error "Revit API copied"; exit 1 }
       - if: matrix.revit == 'R24'
         uses: actions/upload-artifact@v4
         with:
@@ -96,7 +111,7 @@ jobs:
       - name: The hook passes clean Revit code and stops a transaction in a loop
         run: |
           pre-commit try-repo . db-check --files skills/db-addin-builder/assets/pyrevit/write_script.py
-          mkdir -p /tmp/bad && printf 'for d in doors:\n    with revit.Transaction("x"):\n        pass\n' > bad_example.py
+          printf 'for d in doors:\n    with revit.Transaction("x"):\n        pass\n' > bad_example.py
           git add bad_example.py
           if pre-commit try-repo . db-check --files bad_example.py; then echo "hook did not stop a faulty file"; exit 1; fi
           git rm -q --cached bad_example.py && rm bad_example.py

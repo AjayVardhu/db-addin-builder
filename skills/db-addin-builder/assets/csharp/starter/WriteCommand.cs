@@ -42,8 +42,9 @@ namespace DbStarter
 
             if (editable.Count == 0)
             {
-                Tools.Report(Title, "Nothing to change. " + targets.Count + " element(s) checked.", skipped);
-                return Result.Cancelled;
+                if (Tools.Report(Title, "Nothing to change. " + targets.Count + " element(s) checked.", skipped))
+                    uidoc.Selection.SetElementIds(Ids(skipped));
+                return Result.Succeeded;        // nothing was written, and the selection change must be kept
             }
 
             var confirm = new TaskDialog(Title);
@@ -63,10 +64,11 @@ namespace DbStarter
                 {
                     foreach (ElementId id in editable)
                     {
-                        if (doc.GetElement(id).get_Parameter(Target).Set(NewValue))      // <- the write
-                            changed++;
-                        else
-                            skipped.Add(new KeyValuePair<ElementId, string>(id, "Revit refused the value"));
+                        bool done;
+                        try { done = doc.GetElement(id).get_Parameter(Target).Set(NewValue); }     // <- the write
+                        catch (Autodesk.Revit.Exceptions.ApplicationException) { done = false; }   // this element only
+                        if (done) changed++;
+                        else skipped.Add(new KeyValuePair<ElementId, string>(id, "Revit refused the value"));
                     }
                     if (t.Commit() != TransactionStatus.Committed) changed = -1;      // count only what Revit kept
                 }
@@ -85,9 +87,17 @@ namespace DbStarter
                 return Result.Failed;
             }
 
-            Tools.Report(Title, "Changed: " + changed + "   Skipped: " + skipped.Count + "   Scope: " + scope +
-                                "\nOne Ctrl+Z undoes this whole change.", skipped);
+            if (Tools.Report(Title, "Changed: " + changed + "   Skipped: " + skipped.Count + "   Scope: " + scope +
+                                    "\nOne Ctrl+Z undoes this whole change.", skipped))
+                uidoc.Selection.SetElementIds(Ids(skipped));
             return Result.Succeeded;
+        }
+
+        private static ICollection<ElementId> Ids(IEnumerable<KeyValuePair<ElementId, string>> skipped)
+        {
+            var ids = new List<ElementId>();
+            foreach (KeyValuePair<ElementId, string> item in skipped) ids.Add(item.Key);
+            return ids;
         }
     }
 }

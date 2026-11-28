@@ -29,6 +29,11 @@ on:
         required: false
         type: string
         default: ''
+      artifact-name:
+        description: First part of the artifact's name; give each call its own when calling this more than once
+        required: false
+        type: string
+        default: 'build'
 permissions:
   contents: read
 
@@ -44,10 +49,18 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - run: dotnet build "${{ inputs.project }}" -c ${{ matrix.revit }} -p:RevitApiFromNuGet=true
+      # Inputs reach the shell as environment variables, never as script text.
+      - shell: pwsh
+        env:
+          PROJECT: ${{ inputs.project }}
+          YEAR: ${{ matrix.revit }}
+        run: |
+          dotnet build "$env:PROJECT" -c "$env:YEAR" -p:RevitApiFromNuGet=true
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "PROJECT_DIR=$(Split-Path -Parent (Resolve-Path $env:PROJECT))" >> $env:GITHUB_ENV
       - if: inputs.artifact-year == matrix.revit
         uses: actions/upload-artifact@v4
         with:
-          name: build-${{ matrix.revit }}
-          path: '**/bin/**'
+          name: ${{ inputs.artifact-name }}-${{ matrix.revit }}
+          path: ${{ env.PROJECT_DIR }}/bin/
           if-no-files-found: error

@@ -25,7 +25,10 @@ namespace DbStarter
             try { application.CreateRibbonTab(TabName); }
             catch (Autodesk.Revit.Exceptions.ArgumentException) { }      // the tab already exists
 
-            RibbonPanel panel = application.CreateRibbonPanel(TabName, PanelName);
+            RibbonPanel panel = null;                                    // reuse the panel if another add-in made it
+            foreach (RibbonPanel existing in application.GetRibbonPanels(TabName))
+                if (existing.Name == PanelName) panel = existing;
+            if (panel == null) panel = application.CreateRibbonPanel(TabName, PanelName);
             AddButton(panel, dll, "Report", "Doors\nWithout Mark", typeof(ReportCommand),
                 "Lists doors with an empty Mark. Reads only; the model is not changed.");
             AddButton(panel, dll, "Write", "Set\nComments", typeof(WriteCommand),
@@ -82,13 +85,20 @@ namespace DbStarter
         {
             string path = Path.Combine(_folder, "Resources", fileName);
             if (!File.Exists(path)) return null;
-            var image = new BitmapImage();
-            image.BeginInit();
-            image.CacheOption = BitmapCacheOption.OnLoad;     // read now, do not keep the file locked
-            image.UriSource = new Uri(path);
-            image.EndInit();
-            image.Freeze();
-            return image;
+            try
+            {
+                var image = new BitmapImage();
+                image.BeginInit();
+                image.CacheOption = BitmapCacheOption.OnLoad;     // read now, do not keep the file locked
+                image.UriSource = new Uri(path);
+                image.EndInit();
+                image.Freeze();
+                return image;
+            }
+            catch (Exception)
+            {
+                return null;                                  // a damaged icon must not stop the add-in loading
+            }
         }
     }
 }
