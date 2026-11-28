@@ -12,11 +12,12 @@ People arrive at any stage, with anything from a rough idea to a failing tool. D
 
 | They bring | They want | Do this |
 |---|---|---|
-| A problem or idea, no code | To know if and what to build | Ask what they do by hand today and how often. Check whether Revit already does it. Recommend build, narrow, or use what exists. Then outline the tool in Revit terms. |
-| A described tool, no code | A design | Walk one real job from click to checked result: scope, inputs, preview, result, undo. Use references/ux-defaults.md, and references/architecture.md step 1 to size it. |
+| A problem or idea, no code | To know if and what to build | Follow references/plan-review.md: the job today, whether Revit or the office already does it, then Build, Narrow or Use what exists, in its report format. |
+| A described tool or a written plan, no code | A design, or a check of the plan | Follow references/plan-review.md steps 4 and 5: size, route, one real run from click to result, cards, risks, first test. Use references/ux-defaults.md for the run. |
 | A clear request | Code | Sections 1 to 6 below. |
 | Code that fails, or an error message | A fix | Get the full error text, Revit year, engine or runtime, and what was selected. Decode the message first: run `python scripts/db_decode.py -` and paste it, or look it up in references/errors.md. Then find the first point where behavior leaves the intent, match it to a card and change only what the fix needs. |
-| Working code | A review | Report findings, most harmful to users first, each with evidence, the card it breaks, the fix and a check. Edit the code only if asked. |
+| Working code | A review | Follow references/review.md: run the safety check on the folder, walk one real job, rank findings by harm to the user and the model, and report in its format with a verdict. Edit the code only if asked. |
+| A screenshot or the code of a dialog, window, message or ribbon button | To know if it is good, or to improve it | Follow references/ux-review.md: score its 20 checks, then give exact before and after changes and the improved dialog. |
 | A finished tool | To share or release it | references/versions.md for builds and install, references/architecture.md A5 to A9. State which Revit years have real evidence. |
 
 Rules for every stage:
@@ -57,6 +58,9 @@ If a fact stays unknown, state the assumption in one line and continue.
 | The user cannot install anything, has only a chat assistant, or asks for Dynamo or a macro | references/no-install.md |
 | An error message from Revit, pyRevit, Visual Studio or a build | references/errors.md (or run scripts/db_decode.py) |
 | Checking code when you cannot run the safety check script | references/safety-check.md |
+| Reviewing an existing tool, add-in, script or pull request | references/review.md |
+| Judging or improving a dialog, window, message or ribbon button | references/ux-review.md |
+| Deciding whether and how to build a tool, or checking a plan | references/plan-review.md |
 
 ## 3. Rules that always apply
 
@@ -105,11 +109,65 @@ This skill covers runtime safety. If the host exposes a Revit API reference skil
 
 ---
 
+# references/plan-review.md - Review a plan or idea before building
+
+**Status:** Process and format are the author's design. Cards it routes to carry their own evidence levels.
+
+Use this when someone has an idea ("a tool that renumbers doors"), a description of a tool, or a plan or spec written by them or another AI, and wants to know whether to build it and how. The output is one short report in the format below. Do not write code at this stage unless asked.
+
+## Steps
+
+1. **The job today.** Ask, or read from what they wrote: what they do by hand now, how often, how long it takes, and who does it. One real example beats a general description.
+2. **Does Revit or the office already do it?** Check before building. Common overlooked routes: editing values directly in a schedule, view filters and view templates, Select All Instances, Tag All Not Tagged, global parameters, a Dynamo Player script the office already has, a pyRevit tool already installed. Say "check whether" when unsure; never claim a feature exists without knowing.
+3. **Decide:** Build, Narrow (build a smaller tool that does the frequent 80%), or Use what exists. Weigh time saved per month against time to build and keep working in new Revit years, and the risk of what it changes (many elements, workshared models, sheets that get issued).
+4. **Shape it**, only if Build or Narrow:
+   - Size: script, team tool or product (references/architecture.md step 1).
+   - Route: pyRevit, C# add-in, Dynamo or no-install (references/no-install.md), from what the user can install and maintain.
+   - Revit years, lowest to highest.
+   - Read only or writes; to roughly how many elements.
+   - One real run from click to result: what is selected, what the tool asks, what it shows before writing, what it changes, what it reports, what one Ctrl+Z does (references/ux-defaults.md).
+   - The cards that will apply (SKILL.md section 2).
+5. **Risks and the first test.** The two or three things most likely to go wrong in Revit for this tool, and the smallest test that would show them on a copy of a real model.
+
+## Report format
+
+```
+## Plan review: <tool name, verb + object>
+
+Decision: <Build | Narrow | Use what exists> - <one sentence why>
+The job today: <who, how often, how long, one real example>
+Already possible: <what to check in Revit or the office first, or "none found">
+
+### Shape (if Build or Narrow)
+Size: <script | team tool | product>   Route: <pyRevit | C# | Dynamo | no-install>   Revit: <years>
+Writes: <no | yes, about N elements>
+One run: <selected> -> <tool asks> -> <tool shows before writing> -> <change> -> <result> -> <one Ctrl+Z>
+Cards: <list>
+
+### Risks
+1. <risk> - <how the design avoids it>
+
+### First test in Revit
+<setup on a copy of a model> -> <action> -> <expected result>
+
+### Open questions (at most two)
+- <only questions whose answer changes the design>
+```
+
+## Rules
+
+- A plan review is short. If it runs over a page, the tool is too big for one step: propose the first useful slice.
+- Recommend "Use what exists" when it honestly fits; it is a good outcome, not a failure.
+- When reviewing a plan another AI wrote, check it against the cards: a plan that writes from a modeless window without an external event, keeps documents in static fields, or reports before the commit is a Critical finding in the plan, not a detail for later.
+
+
+---
+
 # references/ux-defaults.md - UX defaults for Revit tools
 
 **Status:** Design principles are established; the Revit-specific mappings are the author's judgment. Theme and icon API notes: From docs.
 
-Each row takes a recognised usability principle and turns it into something concrete to build. Apply them by default when writing any dialog, message or ribbon button. This file is the minimum; a full interface review belongs to the db-addin-design skill.
+Each row takes a recognised usability principle and turns it into something concrete to build. Apply them by default when writing any dialog, message or ribbon button. This file is the minimum to build with; to judge or improve an existing interface, follow references/ux-review.md.
 
 ## Principles mapped to Revit
 
@@ -149,101 +207,6 @@ Every writing command ends with the same shape: changed N, skipped N (with reaso
 - Owner is Revit's main window, so the dialog never hides behind Revit.
 - Resizable when it contains a list; remember size and position.
 - Check at 125% and 150% Windows display scaling; fixed pixel layouts clip text.
-
-
----
-
-# references/architecture.md - Architecture checks for Revit tools
-
-**Status:** From docs and the author's judgment. Items marked (verify) need confirming for the target Revit year.
-
-Use this when planning a tool with more than one command, when a tool is going to other people, or when reviewing how an existing add-in is put together. General software design advice is out of scope here; these are the structural faults specific to Revit.
-
-## Step 1 - size the tool first
-
-Do not ask a small script to carry a product's structure. Pick the tier, then apply only its checks.
-
-| Tier | What it is | Checks that apply |
-|---|---|---|
-| Script | One button, one or two people, under about 200 lines | A3 only |
-| Team tool | Several commands, used across an office | A1 to A6 |
-| Product | Sold, or deployed widely outside the author's team | A1 to A9 |
-
-If unsure, ask one question: "Who else will run this, and on how many machines?"
-
-## A1 - Logic separated from the Revit API
-
-- **Symptom:** nothing can be tested without opening Revit. Every small change needs a full Revit restart (C#). The same rule is copied into three commands.
-- **Wrong:** all work inside `IExternalCommand.Execute` or one long `script.py`: collecting, deciding, writing and showing results mixed together.
-- **Right:** three parts. *Read* turns Revit elements into plain data (numbers, text, ids). *Decide* is plain code with no Revit types: numbering rules, matching, validation. *Write* applies the decisions in one transaction. In C#, put *Decide* in a project that does not reference RevitAPI.dll. In pyRevit, put it in `lib/` in a module that does not import `pyrevit` or `Autodesk`.
-- **Verify:** the *Decide* part runs and is unit-tested on a machine with no Revit installed.
-
-## A2 - Nothing heavy at Revit startup
-
-- **Symptom:** Revit takes noticeably longer to start after the add-in is installed, for every user, every day.
-- **Wrong:** `IExternalApplication.OnStartup` reads files, calls a server, checks a licence online, loads large libraries or builds windows.
-- **Right:** `OnStartup` creates the ribbon and returns. Everything else loads the first time a command runs. Never show a dialog at startup. In pyRevit, keep `startup.py` and hooks minimal for the same reason.
-- **Verify:** time Revit's start with and without the add-in. The difference should not be noticeable.
-
-## A3 - No documents or elements kept in static state
-
-- **Symptom:** the tool works on the first project, then edits the wrong project, or crashes, after the user opens a second one or closes the first.
-- **Wrong:** `static Document Doc;`, a static list of `Element`, a module-level `doc = revit.doc` reused by a modeless window, a cache that is never cleared.
-- **Right:** take the document from the command's arguments each run (`commandData.Application.ActiveUIDocument.Document`, or `uiapp.ActiveUIDocument` inside an external event). Store `ElementId`, never `Element`. If a cache is needed, key it by document and clear it when that document closes (`DocumentClosing` event).
-- **Verify:** open two projects, run the tool in each in turn, close one, run again. Each run acts on the active project only.
-
-## A4 - A deliberate home for the tool's data
-
-- **Symptom:** data vanishes when the model is shared, users edit values the tool depends on, or a tool update can no longer read what the old version saved.
-- **Decide on purpose:**
-
-| Store | Use when | Watch out |
-|---|---|---|
-| Shared or project parameters | Users should see, schedule and tag the value | Users can change it; plan for that. The parameter must exist in every model. |
-| Extensible Storage | The data is the tool's own and should travel inside the model, hidden | Cannot be scheduled. A schema's fields cannot be changed once created: a new layout needs a new schema GUID and a migration step. |
-| File beside the model or in a project folder | Large data, or data shared with other software | Breaks when the model is moved or renamed. Decide who owns the file. |
-| Per-user settings file | Preferences such as last-used options | Not project data. Never store results here. |
-
-- **Right:** write down which store holds what, add a version number to stored data from day one, and make reading old versions a tested path.
-- **Verify:** save data with the tool, update the tool, reopen the model: the old data still reads. Open the model on a second machine: the data is there.
-
-## A5 - Settings and logs where the user can write
-
-- **Symptom:** settings do not save for some users, or "Access denied" on first run. When something fails there is nothing to send to the author.
-- **Wrong:** writing next to the DLL (Program Files and ProgramData are often read-only), hard-coded `C:\Users\<name>` or drive letters, no log.
-- **Right:** per-user settings and a log file under `%AppData%\<Brand>\<Tool>\`. Office-wide defaults in a read-only shared file that per-user settings override. The log records Revit year and build, tool version, the command, counts, and full exception text. The user sees a short message with "details saved to ...".
-- **Verify:** run as a standard (non-admin) user. Change a setting, restart Revit: it persists. Force an error: the log has the details and the dialog does not.
-
-## A6 - One codebase for all Revit years
-
-- **Symptom:** a fix made for 2024 never reaches 2025. Four copies of the project drift apart.
-- **Wrong:** a copied project per Revit year.
-- **Right:** one set of source files, one build per year, differences in a single compatibility file. See references/versions.md and references/version-matrix.md. In pyRevit, one extension with a version helper in `lib/`.
-- **Verify:** a one-line change in shared code appears in every year's build without editing more than one file.
-
-## A7 - Third-party libraries that do not clash
-
-- **Symptom:** "Could not load file or assembly ... version ...", or the add-in works alone and fails when another add-in is installed. The error depends on which add-in loaded first.
-- **Why:** add-ins traditionally share one loading context inside Revit, so two add-ins shipping different versions of the same library collide, and Revit ships its own copies of some common libraries.
-- **Right:** use as few libraries as possible. Prefer what the runtime already provides (for example the built-in JSON support on .NET 8 and later). Check which version Revit itself ships for the target year and match it. From Revit 2026 the manifest can give an add-in its own loading context (`UseRevitContext` set to false under `ManifestSettings`), and Revit 2027 adds settings for sharing assemblies between add-ins; read the SDK sample manifest for the target year before using them. For older years, merging dependencies into the add-in assembly is a common workaround.
-- **Verify:** install alongside two or three widely used add-ins and pyRevit, start Revit, run each command.
-
-## A8 - Events and updaters kept narrow
-
-- **Symptom:** after installing the add-in, ordinary editing in Revit feels slower on large models. Or an endless loop of changes.
-- **Wrong:** a `DocumentChanged` handler or an `IUpdater` triggered by every element, doing collection or geometry work each time. Trying to modify the model from `DocumentChanged` (it is read-only there).
-- **Right:** ask first whether a button the user clicks is enough; it usually is. If automation is required, register an `IUpdater` with the narrowest trigger possible (one category, one parameter or change type), do the minimum inside it, and make sure its own writes cannot re-trigger it. Unregister on shutdown.
-- **Verify:** on a large model, move many elements with the add-in on and off. No visible difference. Check the tool cannot trigger itself.
-
-## A9 - A real way to install, update and remove
-
-- **Symptom:** every machine has a different version. Users copy files by hand. An update needs IT on 50 machines.
-- **Right:** a version number shown in the tool (tooltip or About). One install method that puts the manifest and the files in the right per-year folders, and one documented way to remove them. A decided update path: a shared deployment folder, an installer rerun, or for pyRevit an extension folder or repository that every machine points to. Buttons that cannot work in the current context are disabled, with the reason in the tooltip (`IExternalCommandAvailability` in C#).
-- **Verify:** install on a clean machine following only the written steps. Update it. Uninstall it. Revit starts cleanly after each.
-
-## Reporting an architecture review
-
-State the tier you assumed and why. For each check that applies: pass, fail or cannot tell from what was supplied, with the evidence (file and line, or the missing artifact). Order findings by what will hurt users first: wrong-document edits (A3) and data loss (A4) before maintainability (A1, A6). Do not recommend restructuring a working Script-tier tool.
 
 
 ---
@@ -486,6 +449,159 @@ Not listed? Ask for the full error text, Revit year and build, pyRevit version a
 
 ---
 
+# references/review.md - Review a Revit tool
+
+**Status:** Process and format are the author's design. The severity scale is mapped to the rule cards; each card carries its own evidence level.
+
+Use this when someone asks to review, audit or check an existing tool, add-in, script or pull request, or before a tool goes to other people. The output is one report in the format below. Do not rewrite the code unless asked; give exact fixes instead.
+
+## Steps
+
+1. **Collect the facts.** Revit years it must run in, engine or runtime (C# .NET 4.8 or 8, pyRevit IronPython or CPython, Dynamo), who uses it and on how many machines. Read them from the project before asking.
+2. **Size it.** Script, team tool or product (references/architecture.md step 1). Apply only the checks for that size.
+3. **Run the safety check on the whole folder:** `python scripts/db_check.py <folder>`. Without code execution, read the code against references/safety-check.md and say so in the report.
+4. **Read the entry points**, then every file the check flagged: each command, each window's button handlers, startup code and event handlers.
+5. **Walk one real job** from click to result as a user would: what is selected, what the tool says before it writes, what it changes, what it reports, what one Ctrl+Z does.
+6. **Check the interface** with references/ux-review.md if the tool has a dialog, window or messages.
+7. **Write the report.**
+
+## Severity, by harm to the user and the model
+
+| Severity | Means | Examples |
+|---|---|---|
+| **Critical** | Can damage the model, change the wrong elements or project, crash Revit, or tell the user something changed when it did not. | API call from a modeless button handler (card 1); a cached `Document` used after the user switched projects (A3); a result report counted before `Commit` returned `Committed` (card 2); a pyRevit `with revit.Transaction(...)` followed by a success message. |
+| **High** | The user cannot trust or reverse the result, or it breaks in a Revit year it claims to support. | Several Undo entries for one click (card 2); internal feet shown or typed (card 3); one owned element rolls back the whole change in a workshared model (card 5); `IntegerValue` in a tool that claims 2026 (card 7). |
+| **Medium** | Slow, confusing or silent, but the model is safe. | No progress or Cancel on a long run (card 6); warnings left for Revit to show 400 times (card 4); vague errors; no count before a large write. |
+| **Low** | Maintainability and polish. | Naming, duplication, missing tooltip, logic not separated from the API in a small script. |
+
+Rank by severity, then by how many users hit it. A finding the safety check reports as ERROR is at least High.
+
+## Report format
+
+```
+## Review: <tool name>
+
+Reviewed: <files or commit>, <size: script / team tool / product>
+Runs in: <Revit years>, <engine/runtime>
+Safety check: <N errors, N warnings, N notes> (run / read by hand)
+Verdict: <Do not run on a live model | Use with care | Safe to use> - <one sentence why>
+
+### Findings
+1. [Critical] <title in Revit terms>
+   Where: <file>:<line>
+   Evidence: <the line or the check rule id>
+   Why it matters: <one sentence, what the user sees or loses>
+   Fix: <the exact change, smallest that works>
+   Card: <references/....md>
+   Check in Revit: <setup> -> <action> -> <expected result>
+2. ...
+
+### Keep
+- <up to three things done right that a fix must not break>
+
+### Not checked
+- <what was not run, which Revit years have no evidence, what needs a workshared model>
+```
+
+Verdict rules: any Critical gives "Do not run on a live model". Any High gives "Use with care". Otherwise "Safe to use", which still means "safe as far as this review can tell", never "tested".
+
+## Rules
+
+- Every finding names a line and quotes evidence. No finding from general impressions.
+- Fix text is the exact change: the line to add, remove or replace. Keep the author's naming and structure.
+- Show at most ten findings in full. Group the rest by card in one line each.
+- Say what the review could not see: years without `Ran in Revit` evidence, worksharing without a central model, behaviour that needs a real run.
+- Review the tool the user has, not the tool you would have written. Do not suggest a rewrite or a framework change unless a Critical finding cannot be fixed otherwise.
+
+
+---
+
+# references/ux-review.md - Review and improve a Revit tool's interface
+
+**Status:** Checklist built from references/ux-defaults.md (established usability principles mapped to Revit by the author). Theme and icon notes: From docs. No review has been compared against real users yet.
+
+Use this when someone shares a screenshot of a dialog, window, message or ribbon button, or the code behind it (XAML, pyRevit `forms` calls, `TaskDialog`, WinForms), and asks whether it is good, why users are confused, or how to improve it. Also use it from references/review.md step 6.
+
+## What you can judge from what you are given
+
+| Given | You can judge | You cannot judge (say so and give the check) |
+|---|---|---|
+| Screenshot only | Words, layout, button order, units shown, scope shown, contrast, icon visibility | Keyboard (Enter, Esc, Tab), scaling at 125-150%, what happens after a click |
+| Code only (XAML, script) | Bindings, default and cancel buttons, focus, tab order, owner window, fixed sizes, what the messages say | How it looks in dark or light theme, clipped text |
+| Both | All of the above | Real users' behaviour |
+
+Never mark an item Pass when it cannot be seen. Mark it **Not visible** and give a 10-second check.
+
+## Steps
+
+1. **Name the job** in one line: who clicks, with what selected, to get what. If unclear, ask once.
+2. **Walk the screen** in reading order as that user, from opening to the result message.
+3. **Score every checklist row** below: Pass, Fail, N/A or Not visible, each with the evidence (the word on screen, the XAML line).
+4. **Write the changes**: for every Fail, the exact before and after: new wording, new button label and order, new XAML or pyRevit `forms` call. Use only `forms` members listed in references/pyrevit.md; the safety check flags invented ones.
+5. **Show the improved screen**: rewrite the whole dialog's text, top to bottom, so the user can compare. If you were given code, give the edited code.
+
+## Checklist
+
+**Scope and status**
+1. Before writing, the tool says what it will change and how many: "42 doors selected" or "No selection - active view (318 doors)".
+2. A run over about 2 seconds shows progress with a working Cancel (card 6).
+3. It ends with a result: changed N, skipped N with reasons, warnings N, with a way to select the elements.
+
+**Control**
+4. Cancel and Esc close without changing the model.
+5. One click of the main action equals one Undo entry, named in Revit terms (card 2).
+6. A destructive or large action is not the default button and is not next to the primary button; large writes show a count first.
+
+**Words**
+7. Revit terms only: Category, Family, Type, Instance, Parameter, Workset, Level, View, Sheet. Never "object", "item", "entity".
+8. Command and button names are verb plus object: "Renumber Doors", not "Door Tool", "Run" or "Process".
+9. Every number shows its unit, in the project's units; no decimal feet (card 3).
+10. Error and warning text names the elements and the next action: "3 doors have no Mark. Select them?" No raw exception or stack trace.
+
+**Input**
+11. Categories, parameters, levels, worksets and types are picked from lists read from the model, not typed.
+12. Good defaults: most users can press Enter. Last-used settings are remembered.
+13. The main action is disabled, or explains why, until inputs are valid.
+14. Keyboard: Enter triggers the default button, Esc cancels, the first input has focus, Tab follows reading order.
+
+**Layout and look**
+15. OK and Cancel at bottom right, in Revit's order; one primary action per dialog.
+16. The window belongs to Revit's main window (never hides behind it); resizable if it holds a list.
+17. Nothing clips at 125% and 150% Windows scaling (no fixed pixel sizes around text).
+18. Readable in Revit's dark and light themes; status is not shown by colour alone.
+
+**Ribbon**
+19. 32 px and 16 px icons exist, and are visible on both the dark and the light ribbon (`icon.dark.png` in pyRevit; theme swap in C#).
+20. The tooltip says what the command does and what to select first.
+
+## Output format
+
+```
+## Interface review: <tool / dialog name>
+Job: <who, with what selected, to get what>
+Judged from: <screenshot | code | both>
+
+| # | Check | Result | Evidence |
+|---|---|---|---|
+| 1 | Scope shown before writing | Fail | Dialog says "Proceed?" with no count |
+...
+
+### Changes, most important first
+1. <check #> Before: "<old text / control>"  ->  After: "<new text / control>"
+   Why: <one sentence in the user's terms>
+
+### Improved dialog
+<the full new text of the dialog, or the edited XAML / pyRevit code>
+
+### Check in Revit
+- <the Not visible items, each as a 10-second check>
+```
+
+Keep the author's layout and wording where it already passes. Change what fails, not everything.
+
+
+---
+
 # references/versions.md - Card 7 - Revit versions, .NET runtimes and ElementId
 
 **Status:** From docs (checked November 2026). Re-check the runtime table at each Revit release.
@@ -607,6 +723,101 @@ pyRevit scripts are not compiled per Revit year, but the API underneath still ch
 1. Build every configuration. Zero warnings about obsolete Revit members in the newest one.
 2. Install into each supported Revit year and start Revit. The ribbon button appears and the command runs once on a sample model.
 3. Record year, build number and date in TESTING.md. A year that was not opened is "not tested", not "supported".
+
+
+---
+
+# references/architecture.md - Architecture checks for Revit tools
+
+**Status:** From docs and the author's judgment. Items marked (verify) need confirming for the target Revit year.
+
+Use this when planning a tool with more than one command, when a tool is going to other people, or when reviewing how an existing add-in is put together. General software design advice is out of scope here; these are the structural faults specific to Revit.
+
+## Step 1 - size the tool first
+
+Do not ask a small script to carry a product's structure. Pick the tier, then apply only its checks.
+
+| Tier | What it is | Checks that apply |
+|---|---|---|
+| Script | One button, one or two people, under about 200 lines | A3 only |
+| Team tool | Several commands, used across an office | A1 to A6 |
+| Product | Sold, or deployed widely outside the author's team | A1 to A9 |
+
+If unsure, ask one question: "Who else will run this, and on how many machines?"
+
+## A1 - Logic separated from the Revit API
+
+- **Symptom:** nothing can be tested without opening Revit. Every small change needs a full Revit restart (C#). The same rule is copied into three commands.
+- **Wrong:** all work inside `IExternalCommand.Execute` or one long `script.py`: collecting, deciding, writing and showing results mixed together.
+- **Right:** three parts. *Read* turns Revit elements into plain data (numbers, text, ids). *Decide* is plain code with no Revit types: numbering rules, matching, validation. *Write* applies the decisions in one transaction. In C#, put *Decide* in a project that does not reference RevitAPI.dll. In pyRevit, put it in `lib/` in a module that does not import `pyrevit` or `Autodesk`.
+- **Verify:** the *Decide* part runs and is unit-tested on a machine with no Revit installed.
+
+## A2 - Nothing heavy at Revit startup
+
+- **Symptom:** Revit takes noticeably longer to start after the add-in is installed, for every user, every day.
+- **Wrong:** `IExternalApplication.OnStartup` reads files, calls a server, checks a licence online, loads large libraries or builds windows.
+- **Right:** `OnStartup` creates the ribbon and returns. Everything else loads the first time a command runs. Never show a dialog at startup. In pyRevit, keep `startup.py` and hooks minimal for the same reason.
+- **Verify:** time Revit's start with and without the add-in. The difference should not be noticeable.
+
+## A3 - No documents or elements kept in static state
+
+- **Symptom:** the tool works on the first project, then edits the wrong project, or crashes, after the user opens a second one or closes the first.
+- **Wrong:** `static Document Doc;`, a static list of `Element`, a module-level `doc = revit.doc` reused by a modeless window, a cache that is never cleared.
+- **Right:** take the document from the command's arguments each run (`commandData.Application.ActiveUIDocument.Document`, or `uiapp.ActiveUIDocument` inside an external event). Store `ElementId`, never `Element`. If a cache is needed, key it by document and clear it when that document closes (`DocumentClosing` event).
+- **Verify:** open two projects, run the tool in each in turn, close one, run again. Each run acts on the active project only.
+
+## A4 - A deliberate home for the tool's data
+
+- **Symptom:** data vanishes when the model is shared, users edit values the tool depends on, or a tool update can no longer read what the old version saved.
+- **Decide on purpose:**
+
+| Store | Use when | Watch out |
+|---|---|---|
+| Shared or project parameters | Users should see, schedule and tag the value | Users can change it; plan for that. The parameter must exist in every model. |
+| Extensible Storage | The data is the tool's own and should travel inside the model, hidden | Cannot be scheduled. A schema's fields cannot be changed once created: a new layout needs a new schema GUID and a migration step. |
+| File beside the model or in a project folder | Large data, or data shared with other software | Breaks when the model is moved or renamed. Decide who owns the file. |
+| Per-user settings file | Preferences such as last-used options | Not project data. Never store results here. |
+
+- **Right:** write down which store holds what, add a version number to stored data from day one, and make reading old versions a tested path.
+- **Verify:** save data with the tool, update the tool, reopen the model: the old data still reads. Open the model on a second machine: the data is there.
+
+## A5 - Settings and logs where the user can write
+
+- **Symptom:** settings do not save for some users, or "Access denied" on first run. When something fails there is nothing to send to the author.
+- **Wrong:** writing next to the DLL (Program Files and ProgramData are often read-only), hard-coded `C:\Users\<name>` or drive letters, no log.
+- **Right:** per-user settings and a log file under `%AppData%\<Brand>\<Tool>\`. Office-wide defaults in a read-only shared file that per-user settings override. The log records Revit year and build, tool version, the command, counts, and full exception text. The user sees a short message with "details saved to ...".
+- **Verify:** run as a standard (non-admin) user. Change a setting, restart Revit: it persists. Force an error: the log has the details and the dialog does not.
+
+## A6 - One codebase for all Revit years
+
+- **Symptom:** a fix made for 2024 never reaches 2025. Four copies of the project drift apart.
+- **Wrong:** a copied project per Revit year.
+- **Right:** one set of source files, one build per year, differences in a single compatibility file. See references/versions.md and references/version-matrix.md. In pyRevit, one extension with a version helper in `lib/`.
+- **Verify:** a one-line change in shared code appears in every year's build without editing more than one file.
+
+## A7 - Third-party libraries that do not clash
+
+- **Symptom:** "Could not load file or assembly ... version ...", or the add-in works alone and fails when another add-in is installed. The error depends on which add-in loaded first.
+- **Why:** add-ins traditionally share one loading context inside Revit, so two add-ins shipping different versions of the same library collide, and Revit ships its own copies of some common libraries.
+- **Right:** use as few libraries as possible. Prefer what the runtime already provides (for example the built-in JSON support on .NET 8 and later). Check which version Revit itself ships for the target year and match it. From Revit 2026 the manifest can give an add-in its own loading context (`UseRevitContext` set to false under `ManifestSettings`), and Revit 2027 adds settings for sharing assemblies between add-ins; read the SDK sample manifest for the target year before using them. For older years, merging dependencies into the add-in assembly is a common workaround.
+- **Verify:** install alongside two or three widely used add-ins and pyRevit, start Revit, run each command.
+
+## A8 - Events and updaters kept narrow
+
+- **Symptom:** after installing the add-in, ordinary editing in Revit feels slower on large models. Or an endless loop of changes.
+- **Wrong:** a `DocumentChanged` handler or an `IUpdater` triggered by every element, doing collection or geometry work each time. Trying to modify the model from `DocumentChanged` (it is read-only there).
+- **Right:** ask first whether a button the user clicks is enough; it usually is. If automation is required, register an `IUpdater` with the narrowest trigger possible (one category, one parameter or change type), do the minimum inside it, and make sure its own writes cannot re-trigger it. Unregister on shutdown.
+- **Verify:** on a large model, move many elements with the add-in on and off. No visible difference. Check the tool cannot trigger itself.
+
+## A9 - A real way to install, update and remove
+
+- **Symptom:** every machine has a different version. Users copy files by hand. An update needs IT on 50 machines.
+- **Right:** a version number shown in the tool (tooltip or About). One install method that puts the manifest and the files in the right per-year folders, and one documented way to remove them. A decided update path: a shared deployment folder, an installer rerun, or for pyRevit an extension folder or repository that every machine points to. Buttons that cannot work in the current context are disabled, with the reason in the tooltip (`IExternalCommandAvailability` in C#).
+- **Verify:** install on a clean machine following only the written steps. Update it. Uninstall it. Revit starts cleanly after each.
+
+## Reporting an architecture review
+
+State the tier you assumed and why. For each check that applies: pass, fail or cannot tell from what was supplied, with the evidence (file and line, or the missing artifact). Order findings by what will hurt users first: wrong-document edits (A3) and data loss (A4) before maintainability (A1, A6). Do not recommend restructuring a working Script-tier tool.
 
 
 ---
