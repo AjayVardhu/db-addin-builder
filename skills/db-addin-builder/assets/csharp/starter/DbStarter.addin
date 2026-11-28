@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>DbStarter</Name>
+    <Assembly>ASSEMBLY_PATH</Assembly>
+    <AddInId>00000000-0000-0000-0000-000000000000</AddInId>
+    <FullClassName>DbStarter.App</FullClassName>
+    <VendorId>DBSTARTER</VendorId>
+    <VendorDescription>DbStarter</VendorDescription>
+  </AddIn>
+</RevitAddIns>

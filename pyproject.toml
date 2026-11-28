@@ -1,0 +1,24 @@
+# Makes the three read-only tools installable, mainly so the pre-commit hook can run:
+#   pip install git+https://github.com/AjayVardhu/db-addin-builder
+# gives the commands db-check, db-decode and db-dyn. Standard library only; nothing else is installed.
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "db-addin-builder-tools"
+version = "0.6.0"
+description = "Safety check, error decoder and Dynamo graph inventory for Autodesk Revit tool code (db.Addin Builder)"
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "MIT" }
+authors = [{ name = "Ajay Vardhu" }]
+
+[project.scripts]
+db-check = "db_check:main"
+db-decode = "db_decode:main"
+db-dyn = "db_dyn:main"
+
+[tool.setuptools]
+package-dir = { "" = "skills/db-addin-builder/scripts" }
+py-modules = ["db_check", "db_decode", "db_dyn"]
