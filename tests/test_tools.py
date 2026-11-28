@@ -65,6 +65,12 @@ class FaultsAreCaught(unittest.TestCase):
         self.assertNotIn("host-version-compare", rules("if int(HOST_APP.version) >= 2024:\n    pass", "pyrevit"))
         self.assertNotIn("host-version-compare", rules("if HOST_APP.is_newer_than(2023):\n    pass", "pyrevit"))
 
+    def test_pyrevit_transaction_wrapper_hides_refused_commit(self):
+        self.assertIn("pyrevit-unchecked-commit", rules('with revit.Transaction("Set"):\n    pass\n', "pyrevit"))
+        self.assertNotIn("pyrevit-unchecked-commit", rules('with revit.TransactionGroup("All"):\n    pass\n', "pyrevit"))
+        self.assertNotIn("pyrevit-unchecked-commit",
+                         rules('t = DB.Transaction(doc, "Set")\nok = t.Commit()\n', "pyrevit"))
+
     def test_modeless_without_external_event(self):
         self.assertIn("modeless-no-event", rules("var w = new MyWindow();\nw.Show();", "cs"))
         self.assertNotIn("modeless-no-event", rules("w.ShowDialog();", "cs"))

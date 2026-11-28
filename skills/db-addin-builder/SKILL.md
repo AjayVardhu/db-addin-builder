@@ -65,7 +65,7 @@ If a fact stays unknown, state the assumption in one line and continue.
 3. Never show or accept Revit internal units (decimal feet). Convert with the document's own unit settings.
 4. Never hard-code unit factors such as 304.8.
 5. Respect the current selection. If nothing is selected, say what scope will be used before writing.
-6. A command that writes ends with a result: how many changed, how many skipped and why.
+6. A command that writes ends with a result: how many changed, how many skipped and why. Count a change only after the commit returned `Committed`.
 7. Error text names the elements and the next action. Never show a raw exception to the user.
 8. Store `ElementId` and re-fetch elements; do not keep `Element` objects between user actions.
 9. Write code that works in every supported Revit year. Where years differ (element id numbers, theme, data types), put the difference in one compatibility helper and call that everywhere.
