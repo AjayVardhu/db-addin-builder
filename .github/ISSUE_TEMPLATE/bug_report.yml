@@ -1,0 +1,56 @@
+name: Bug report
+description: Something in the skill, a script or a starter gave wrong advice or failed.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please do not paste client names, project names or model data.
+  - type: input
+    id: revit
+    attributes:
+      label: Revit version and build
+      description: Help (?) > About Autodesk Revit, for example "2024.3 (24.3.40.26)"
+    validations:
+      required: true
+  - type: dropdown
+    id: runtime
+    attributes:
+      label: Where the code runs
+      options:
+        - pyRevit (IronPython 2.7)
+        - pyRevit (CPython)
+        - C# add-in
+        - Dynamo Python node
+        - Revit macro
+        - Not run yet (advice or script output only)
+    validations:
+      required: true
+  - type: input
+    id: pyrevit
+    attributes:
+      label: pyRevit version (if used)
+      description: pyRevit tab > About, for example "6.5.4.26228+1146"
+  - type: input
+    id: assistant
+    attributes:
+      label: AI assistant and model
+      description: For example "Claude Code, Claude Opus", "Copilot Chat"
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: Full error text
+      description: Copy it exactly from the pyRevit output window or Revit's dialog. Try `scripts/db_decode.py` on it first.
+      render: text
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What was selected, which button, in which kind of model (workshared or not).
