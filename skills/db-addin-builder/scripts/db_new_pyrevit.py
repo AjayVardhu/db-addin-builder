@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# db-check: skip-file -- a Python 3 tool of this skill, not Revit code
 """Create a pyRevit button that already follows the db.Addin Builder rule cards.
 
 Copies tested starter files instead of writing them from scratch. Standard library only.

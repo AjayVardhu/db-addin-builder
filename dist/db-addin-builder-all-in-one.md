@@ -74,6 +74,7 @@ If a fact stays unknown, state the assumption in one line and continue.
 8. Store `ElementId` and re-fetch elements; do not keep `Element` objects between user actions.
 9. Write code that works in every supported Revit year. Where years differ (element id numbers, theme, data types), put the difference in one compatibility helper and call that everywhere.
 10. Do not invent API members. If unsure a member exists in the target Revit or pyRevit version, say so and give the user a one-line check.
+11. Revit translates the names of its own parameters. Get them by `BuiltInParameter` (C# `get_Parameter(BuiltInParameter.ALL_MODEL_MARK)`, pyRevit `dbcompat.find_param(el, DB.BuiltInParameter.ALL_MODEL_MARK)`), shared parameters by GUID, and use a name only for project parameters. The same applies to categories: `BuiltInCategory`, never a category name.
 
 ## 4. Check the code before handing it over
 
@@ -974,6 +975,15 @@ Signs: they describe the job in Revit terms and never in code terms; they ask "w
 - Installing pyRevit on a company laptop may need IT approval. Ask first.
 - Code from an AI can be wrong, including this one. The check at the end of each answer is there to be run.
 
+## What not to paste into an AI
+
+Say this once, early, to someone working at a company. Follow your company's AI policy first.
+
+- Do not paste client names, project names or addresses, people's names, or contract details. Replace them with placeholders ("Project A", "Client X").
+- Do not upload model files (.rvt, .rfa), drawings or full schedules. The assistant needs the structure, not the data: "a schedule with columns Mark, Level, Fire Rating" is enough.
+- Error messages and your own tool's code are usually fine to paste. Remove file paths that contain client or project names first.
+- If unsure, ask your BIM manager or IT before pasting.
+
 ## First tool with pyRevit: the steps to walk through
 
 1. Install pyRevit from its official release page and restart Revit. A pyRevit tab appears.
@@ -1063,7 +1073,7 @@ private void Apply_Click(object sender, RoutedEventArgs e)
     using (var t = new Transaction(_doc, "Apply"))   // outside API context
     {
         t.Start();
-        _element.LookupParameter("Mark").Set(MarkBox.Text);
+        _element.get_Parameter(BuiltInParameter.ALL_MODEL_MARK).Set(MarkBox.Text);
         t.Commit();
     }
 }
@@ -1110,7 +1120,7 @@ private void Apply_Click(object sender, RoutedEventArgs e)
         using (var t = new Transaction(doc, "Set Mark"))
         {
             t.Start();
-            el.LookupParameter("Mark")?.Set(mark);
+            el.get_Parameter(BuiltInParameter.ALL_MODEL_MARK)?.Set(mark);   // by id: works in any Revit language
             t.Commit();
         }
     };
@@ -1849,6 +1859,7 @@ These are the faults the safety check script looks for. When you can run code, r
 | WARN | unnamed-transaction | 2 Transactions | Transaction has no meaningful name. The name is what the user sees in the Undo list. | Name it for what the user did, in Revit terms, for example "Renumber doors". |
 | WARN | raw-exception | UX | A raw exception or stack trace is shown to the user. | Show a short message naming the elements and the next action; write details to a log. |
 | WARN | pyrevit-unchecked-commit | 2 Transactions | pyRevit's 'with revit.Transaction(...)' does not tell the script when Revit refuses the commit, so the tool can report changes Revit did not keep. | Open DB.Transaction yourself and check Commit() returns TransactionStatus.Committed before reporting. See references/transactions.md. |
+| WARN | builtin-param-by-name | Rule 11 Languages | Revit's own parameter looked up by its English name. Revit translates these names, so the tool finds nothing in Revit in another language. | Use the BuiltInParameter (C# get_Parameter(BuiltInParameter.X), pyRevit dbcompat.find_param(el, DB.BuiltInParameter.X)). |
 | WARN | dynamo-own-transaction | no-install | A Transaction is opened directly in a Dynamo script. | Use TransactionManager.Instance.EnsureInTransaction(doc) and TransactionTaskDone(). |
 | WARN | modeless-no-event | 1 Threading | A window is shown modeless (.Show()) and the file has no ExternalEvent. Its buttons cannot safely call the Revit API. | Use ShowDialog()/show_dialog() if the window need not stay open, otherwise route work through ExternalEvent. |
 | WARN | unknown-forms-member | 8 pyRevit | A pyrevit.forms member that is not on the confirmed list. Assistants often invent these. | Check it exists in the installed pyRevit, or use a member listed in references/pyrevit.md. |

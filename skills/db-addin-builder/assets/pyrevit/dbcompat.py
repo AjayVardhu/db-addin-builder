@@ -44,3 +44,15 @@ def from_internal_length(doc, internal_feet):
 def format_length(doc, internal_feet):
     """Revit's internal feet -> text exactly as the project shows it."""
     return DB.UnitFormatUtils.Format(doc.GetUnits(), DB.SpecTypeId.Length, internal_feet, False)
+
+
+def find_param(element, key):
+    """A parameter by BuiltInParameter or by name.
+
+    Use a BuiltInParameter for Revit's own parameters (Mark, Comments, Level...): it works in every
+    Revit language. A name works only for project and shared parameters, or in the language it was
+    written in, because Revit translates the names of its own parameters. Returns None if not found.
+    """
+    if isinstance(key, DB.BuiltInParameter):
+        return element.get_Parameter(key)
+    return element.LookupParameter(key)

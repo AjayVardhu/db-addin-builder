@@ -1,0 +1,64 @@
+name: Card test result
+description: You ran a card's Verify step in your Revit year. Pass or fail, both help.
+title: "[Test] Card <n> in Revit <year>"
+labels: ["test-result"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Each card in `skills/db-addin-builder/references/` ends with a **Verify** step. Run it on a copy of a model,
+        then report here. Your result goes into TESTING.md with your name (or handle) as the tester.
+  - type: dropdown
+    id: card
+    attributes:
+      label: Card
+      options:
+        - 1 Threading (modeless windows)
+        - 2 Transactions (one undo)
+        - 3 Units
+        - 4 Failures (warnings)
+        - 5 Worksharing
+        - 6 Progress and cancel
+        - 7 Versions (build and install)
+        - 8 pyRevit engine and forms
+    validations:
+      required: true
+  - type: dropdown
+    id: route
+    attributes:
+      label: Route
+      options:
+        - C#
+        - pyRevit
+    validations:
+      required: true
+  - type: input
+    id: revit
+    attributes:
+      label: Revit version and build
+      description: Help (?) > About Autodesk Revit
+    validations:
+      required: true
+  - type: input
+    id: engine
+    attributes:
+      label: pyRevit version and engine, or .NET target
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Pass
+        - Fail
+        - Partly (explain below)
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What you did and saw
+      description: Steps, and the exact error text if any. Screenshots welcome (no client data).
+    validations:
+      required: true

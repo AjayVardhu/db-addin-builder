@@ -30,6 +30,15 @@ Signs: they describe the job in Revit terms and never in code terms; they ask "w
 - Installing pyRevit on a company laptop may need IT approval. Ask first.
 - Code from an AI can be wrong, including this one. The check at the end of each answer is there to be run.
 
+## What not to paste into an AI
+
+Say this once, early, to someone working at a company. Follow your company's AI policy first.
+
+- Do not paste client names, project names or addresses, people's names, or contract details. Replace them with placeholders ("Project A", "Client X").
+- Do not upload model files (.rvt, .rfa), drawings or full schedules. The assistant needs the structure, not the data: "a schedule with columns Mark, Level, Fire Rating" is enough.
+- Error messages and your own tool's code are usually fine to paste. Remove file paths that contain client or project names first.
+- If unsure, ask your BIM manager or IT before pasting.
+
 ## First tool with pyRevit: the steps to walk through
 
 1. Install pyRevit from its official release page and restart Revit. A pyRevit tab appears.

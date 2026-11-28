@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# db-check: skip-file -- a Python 3 tool of this skill, not Revit code
 """db.Addin Builder safety check.
 
 Scans Revit tool code for faults that run fine on paper and fail inside Revit.
@@ -7,10 +8,18 @@ Standard library only. Python 3.8 or later.
   python db_check.py <file or folder> [more paths]     check files (.py .cs .csproj .dyn)
   python db_check.py - --lang pyrevit < pasted.py      check pasted code from standard input
   python db_check.py <path> --json                     machine-readable output
+  python db_check.py <path> --github                   GitHub Actions annotations on the changed lines
   python db_check.py --rules-md                        print the rules as a Markdown checklist
 
 Languages for --lang: pyrevit, pyrevit-cpython, dynamo, cs
 Exit code: 1 when any ERROR is found (or any WARN with --strict), otherwise 0.
+
+To accept a finding after review, name the rule in a comment on that line or the line above:
+  t.Commit()  # db-check: ignore pyrevit-unchecked-commit -- result checked by caller
+  // db-check: ignore heavy-startup -- licence file is local and tiny
+A whole file: "db-check: ignore-file <rule>". The rule id is required; suppressed findings are counted
+in the summary so a reviewer can see them. A file that is not Revit code at all (a build script, a test
+helper): "db-check: skip-file"; skipped files are listed in the summary.
 
 A clean result means none of these known faults were found.
 It does not prove the tool works in Revit.
@@ -87,6 +96,12 @@ LINE_RULES = [
      "so the tool can report changes Revit did not keep.",
      "Open DB.Transaction yourself and check Commit() returns TransactionStatus.Committed before reporting. "
      "See references/transactions.md.", r"\.committed\b"),
+    ("builtin-param-by-name", "Rule 11 Languages", "WARN", ALL,
+     r"LookupParameter\s*\(\s*[\"'](Mark|Comments|Type Mark|Type Comments|Level|Base Level|Top Level|Area|Volume|Length|Width|Height|Description|Phase Created|Phase Demolished|Family|Type|Family and Type|Workset|Sheet Number|Sheet Name)[\"']",
+     "Revit's own parameter looked up by its English name. Revit translates these names, so the tool finds "
+     "nothing in Revit in another language.",
+     "Use the BuiltInParameter (C# get_Parameter(BuiltInParameter.X), pyRevit dbcompat.find_param(el, DB.BuiltInParameter.X)).",
+     None),
     ("dynamo-pyrevit", "no-install", "ERROR", ("dynamo",),
      r"^\s*(?:import|from)\s+pyrevit\b",
      "pyrevit is imported in a Dynamo script. It does not exist inside Dynamo.",
@@ -197,7 +212,41 @@ def file_finding(rule_id, line=0):
     return finding(rule_id, card, severity, line, message, fix)
 
 
-def check_text(text, lang):
+IGNORE = re.compile(r"db-check:\s*ignore(-file)?\s+([A-Za-z0-9_,\- ]+)")
+
+
+def ignored_rules(raw_line):
+    """Rule ids named in a db-check ignore comment on this line, and whether it is file-wide."""
+    found = IGNORE.search(raw_line)
+    if not found:
+        return set(), False
+    rules = {r.strip() for r in re.split(r"[,\s]+", found.group(2).split("--")[0]) if r.strip()}
+    return rules, bool(found.group(1))
+
+
+def apply_ignores(text, results):
+    """Split findings into (kept, suppressed) using db-check ignore comments in the original text."""
+    raw = text.splitlines()
+    file_wide = set()
+    for line in raw:
+        rules, whole = ignored_rules(line)
+        if whole:
+            file_wide |= rules
+    kept, suppressed = [], []
+    for item in results:
+        rules = set(file_wide)
+        if item["line"]:
+            for number in (item["line"], item["line"] - 1):
+                if 1 <= number <= len(raw):
+                    line_rules, whole = ignored_rules(raw[number - 1])
+                    if not whole and (number == item["line"] or raw[number - 1].strip().startswith(("#", "//"))):
+                        rules |= line_rules
+        (suppressed if item["rule"] in rules else kept).append(item)
+    return kept, suppressed
+
+
+def check_text(text, lang, suppressed=None):
+    """Findings for one file. Findings accepted with a db-check ignore comment go to `suppressed`."""
     results = []
     if lang == "csproj":
         for block in re.findall(r"<Reference\s+Include=\"RevitAPI(?:UI)?\"[^>]*?(?:/>|>.*?</Reference>)", text, re.S):
@@ -254,6 +303,9 @@ def check_text(text, lang):
             and not re.search(r"IsWorkshared|GetCheckoutStatus", code):
         results.append(file_finding("workshared-unchecked"))
 
+    results, hidden = apply_ignores(text, results)
+    if suppressed is not None:
+        suppressed.extend(hidden)
     order = {"ERROR": 0, "WARN": 1, "NOTE": 2}
     return sorted(results, key=lambda r: (order[r["severity"]], r["line"]))
 
@@ -311,6 +363,7 @@ def main(argv=None):
     parser.add_argument("paths", nargs="*", help="files or folders, or - for standard input")
     parser.add_argument("--lang", choices=ALL, help="language of pasted code when reading from -")
     parser.add_argument("--json", action="store_true", help="print JSON")
+    parser.add_argument("--github", action="store_true", help="print GitHub Actions annotations")
     parser.add_argument("--strict", action="store_true", help="warnings also fail")
     parser.add_argument("--rules-md", action="store_true", help="print the rules as Markdown")
     args = parser.parse_args(argv)
@@ -326,25 +379,46 @@ def main(argv=None):
     if args.paths == ["-"]:
         text = sys.stdin.read()
         lang = args.lang or detect(None, text)
-        report.append({"file": "pasted code", "language": lang, "findings": check_text(text, lang)})
+        hidden = []
+        report.append({"file": "pasted code", "language": lang, "findings": check_text(text, lang, hidden),
+                       "suppressed": hidden})
     else:
         for path in gather(args.paths):
             text = path.read_text(encoding="utf-8", errors="replace")
             if path.suffix.lower() == ".dyn":
                 for node_id, code in dyn_scripts(text):
+                    hidden = []
                     report.append({"file": "%s [Python node %s]" % (path, node_id), "language": "dynamo",
-                                   "findings": check_text(code, "dynamo")})
+                                   "findings": check_text(code, "dynamo", hidden), "suppressed": hidden})
+                continue
+            if re.search(r"db-check:\s*skip-file", text):
+                report.append({"file": str(path), "language": None, "findings": [], "suppressed": [], "skipped": True})
                 continue
             lang = detect(path, text)
-            report.append({"file": str(path), "language": lang, "findings": check_text(text, lang)})
+            hidden = []
+            report.append({"file": str(path), "language": lang, "findings": check_text(text, lang, hidden),
+                           "suppressed": hidden})
 
     counts = {"ERROR": 0, "WARN": 0, "NOTE": 0}
     for entry in report:
         for item in entry["findings"]:
             counts[item["severity"]] += 1
 
+    counts["SUPPRESSED"] = sum(len(entry["suppressed"]) for entry in report)
+
     if args.json:
         print(json.dumps({"files": report, "counts": counts}, indent=2))
+    elif args.github:
+        level = {"ERROR": "error", "WARN": "warning", "NOTE": "notice"}
+        for entry in report:
+            for item in entry["findings"]:
+                where = "file=%s" % entry["file"].split(" [")[0]
+                if item["line"]:
+                    where += ",line=%d" % item["line"]
+                text = ("%s Fix: %s" % (item["message"], item["fix"])).replace("%", "%25").replace("\n", "%0A")
+                print("::%s %s,title=db-check %s::%s" % (level[item["severity"]], where, item["rule"], text))
+        print("db-check: %d error(s), %d warning(s), %d note(s), %d suppressed."
+              % (counts["ERROR"], counts["WARN"], counts["NOTE"], counts["SUPPRESSED"]))
     else:
         print("db.Addin Builder safety check")
         for entry in report:
@@ -356,8 +430,17 @@ def main(argv=None):
                 print("  %-5s %s  [%s / %s]" % (item["severity"], where, item["card"], item["rule"]))
                 print("        %s" % item["message"])
                 print("        Fix: %s" % item["fix"])
+        skipped = [entry["file"] for entry in report if entry.get("skipped")]
         print("\nChecked %d file(s): %d error(s), %d warning(s), %d note(s)."
-              % (len(report), counts["ERROR"], counts["WARN"], counts["NOTE"]))
+              % (len(report) - len(skipped), counts["ERROR"], counts["WARN"], counts["NOTE"]))
+        if skipped:
+            print("Skipped as not Revit code (db-check: skip-file): %s" % ", ".join(skipped))
+        if counts["SUPPRESSED"]:
+            print("%d finding(s) accepted with db-check ignore comments:" % counts["SUPPRESSED"])
+            for entry in report:
+                for item in entry["suppressed"]:
+                    print("  %s %s  [%s]" % (entry["file"], "line %d" % item["line"] if item["line"] else "file",
+                                             item["rule"]))
         if not report:
             print("No .py, .cs, .csproj or .dyn files found.")
         print("A clean result means none of these known faults were found. It does not prove the tool works in Revit.")

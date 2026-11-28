@@ -1,0 +1,21 @@
+name: Idea or missing topic
+description: A Revit fault the skill should know about, or a stage where it could help more.
+title: "[Idea] "
+labels: ["idea"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What goes wrong today
+      description: The Revit task, what an AI writes for it, and what happens in Revit.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: An Autodesk or pyRevit documentation link, a forum thread, or your own test in Revit (year and build).
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What the skill should do instead
