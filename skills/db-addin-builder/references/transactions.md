@@ -1,6 +1,6 @@
 # Card 2 - One action, one undo
 
-**Status:** From docs.
+**Status:** Ran in Revit 2024 (pyRevit, one transaction: one named Undo entry, one Ctrl+Z reverts all). TransactionGroup and C#: from docs; C# compiles 2021-2027.
 
 ## Symptom
 
