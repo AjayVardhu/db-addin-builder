@@ -42,11 +42,13 @@ Rules alone depend on the assistant remembering them. These scripts do not.
 | Tool | What it does |
 |---|---|
 | `scripts/db_check.py` | Scans `.py`, `.cs`, `.csproj` and Dynamo `.dyn` files, or pasted code, for the rule-card faults: transactions in loops, hard-coded units, work on another thread, invented `pyrevit.forms` functions, Python 3 syntax in IronPython scripts, static documents and more. The assistant runs it on its own code before you see it. |
+| `scripts/db_decode.py` | Paste an error from Revit, pyRevit, Visual Studio or a build log and get the likely cause, the fix, the card to read, a check in Revit and a source. 22 common messages, each with an Autodesk documentation or forum link and an evidence level. None has been reproduced in Revit by this project yet. |
 | `scripts/db_new_pyrevit.py` | Creates a complete pyRevit button from starter files (both starters have run in Revit 2024; see [TESTING.md](TESTING.md)): selection scope, one undo step, worksharing skips, result report, light and dark icons. |
 
-Both use only Python's standard library and are covered by the tests in `tests/`. You can also run the check yourself on any existing tool:
+All three use only Python's standard library and are covered by the tests in `tests/`. You can also run them yourself, without an assistant:
 
     python skills/db-addin-builder/scripts/db_check.py path/to/your/extension
+    python skills/db-addin-builder/scripts/db_decode.py error.txt
 
 They need an assistant that can run code. In a plain chat the assistant applies the same rules by reading.
 
@@ -104,7 +106,7 @@ Then just ask for a Revit tool as usual. The skill loads when the request matche
 
 ## Roadmap
 
-One skill covers every stage. Next, in order: finish running the cards in Revit 2024 (cards 1, 4, 6, 7 and 5 remain), run the benchmark answers in Revit, then add an error decoder (paste an error, get the cause and fix) and a C# starter.
+One skill covers every stage. Next, in order: finish running the cards in Revit 2024 (cards 1, 4, 6, 7 and 5 remain), run the benchmark answers in Revit, reproduce the decoder's most common errors in Revit, then add a C# starter.
 
 ## License
 
