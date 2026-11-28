@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+# db-check: skip-file -- a Python 3 tool of this skill, not Revit code
+"""Create a C# Revit add-in project that already follows the db.Addin Builder rule cards.
+
+Copies tested starter files instead of writing them from scratch. Standard library only.
+
+  python db_new_csharp.py --out <folder> --name "Door Tools"
+  python db_new_csharp.py --out <folder> --name "Door Tools" --vendor "Your Company" --tab "Door Tools"
+
+Creates <out>/<Name>/ with one project that builds for Revit 2021 to 2027:
+  <Name>.csproj          one build per Revit year (R21 ... R27), installs itself for the current user
+  <Name>.addin           the manifest, with a new AddInId made for this add-in
+  App.cs                 ribbon buttons, light and dark icons
+  ReportCommand.cs       reads only            WriteCommand.cs     one undo step, skip report
+  PickCommand.cs         Esc handled           ModelessCommand.cs  window that stays open, external event
+  Compat.cs, Tools.cs    year differences in one place; scope, worksharing, result report
+  Properties/launchSettings.json   F5 in Visual Studio starts Revit under the debugger
+  Install.cmd            installs a packaged build for the current user (see the Package target)
+  Resources/*.png        placeholder icons
+
+An existing folder is never overwritten.
+"""
+import argparse
+import re
+import sys
+import uuid
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from db_new_pyrevit import icon_png  # noqa: E402
+
+STARTER = Path(__file__).resolve().parents[1] / "assets" / "csharp" / "starter"
+KEYWORDS = set("""abstract as base bool break byte case catch char checked class const continue decimal default
+delegate do double else enum event explicit extern false finally fixed float for foreach goto if implicit in int
+interface internal is lock long namespace new null object operator out override params private protected public
+readonly ref return sbyte sealed short sizeof stackalloc static string struct switch this throw true try typeof
+uint ulong unchecked unsafe ushort using virtual void volatile while""".split())
+
+
+def identifier(name):
+    """'Door Tools' -> 'DoorTools': a name usable for the namespace, the DLL and the files."""
+    words = re.findall(r"[A-Za-z0-9]+", name)
+    joined = "".join(word[:1].upper() + word[1:] for word in words)
+    if not joined:
+        raise SystemExit("The name needs at least one letter or digit: %r" % name)
+    if joined[0].isdigit():
+        joined = "Addin" + joined
+    if joined.lower() in KEYWORDS or joined in ("Autodesk", "System", "App", "Compat", "Tools"):
+        joined += "Addin"
+    return joined
+
+
+def xml_text(text):
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def csharp_text(text):
+    return text.replace("\\", "\\\\").replace('"', '\\"')
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Create a C# Revit add-in project from db.Addin Builder starters.")
+    parser.add_argument("--out", required=True, help="folder that will hold the project folder")
+    parser.add_argument("--name", required=True, help='add-in name, for example "Door Tools"')
+    parser.add_argument("--tab", default=None, help="ribbon tab name (default: the add-in name)")
+    parser.add_argument("--panel", default="Tools", help="ribbon panel name")
+    parser.add_argument("--vendor", default=None, help="your name or company, shown by Revit for the add-in")
+    parser.add_argument("--addin-id", default=None, help="keep an existing AddInId (a GUID) instead of making a new one")
+    args = parser.parse_args(argv)
+
+    ident = identifier(args.name)
+    tab = args.tab or args.name.strip()
+    vendor = (args.vendor or args.name).strip()
+    addin_id = str(uuid.UUID(args.addin_id)) if args.addin_id else str(uuid.uuid4())
+    vendor_id = re.sub(r"[^A-Za-z0-9.]", "", vendor).upper() or ident.upper()
+
+    project = Path(args.out) / ident
+    if project.exists():
+        raise SystemExit("Already exists, nothing was changed: %s" % project)
+    (project / "Properties").mkdir(parents=True)
+    (project / "Resources").mkdir()
+
+    for source in sorted(STARTER.rglob("*")):
+        if not source.is_file():
+            continue
+        text = source.read_text(encoding="utf-8")
+        if source.suffix == ".cs":
+            text = text.replace('TabName = "DbStarter"', 'TabName = "%s"' % csharp_text(tab))
+            text = text.replace('PanelName = "Tools"', 'PanelName = "%s"' % csharp_text(args.panel))
+        if source.suffix == ".addin":
+            text = text.replace("00000000-0000-0000-0000-000000000000", addin_id)
+            text = text.replace("<VendorId>DBSTARTER</VendorId>", "<VendorId>%s</VendorId>" % xml_text(vendor_id))
+            text = text.replace("<VendorDescription>DbStarter</VendorDescription>",
+                                "<VendorDescription>%s</VendorDescription>" % xml_text(vendor))
+        text = text.replace("DbStarter", ident)
+        relative = source.relative_to(STARTER)
+        target = project / relative.parent / relative.name.replace("DbStarter", ident)
+        if source.suffix == ".cmd":
+            target.write_bytes(text.replace("\r\n", "\n").replace("\n", "\r\n").encode("ascii"))   # Windows line ends
+        else:
+            target.write_text(text, encoding="utf-8")
+
+    for size in (32, 16):
+        (project / "Resources" / ("icon%d.png" % size)).write_bytes(icon_png((40, 40, 40), size))
+        (project / "Resources" / ("icon%d.dark.png" % size)).write_bytes(icon_png((230, 230, 230), size))
+
+    (project / ".gitignore").write_text("bin/\nobj/\ndist/\n.vs/\n*.user\n", encoding="utf-8")
+
+    print("Created %s" % project)
+    print("")
+    print("Build and install for Revit 2024 (close Revit first; needs the .NET SDK and Revit 2024):")
+    print('  dotnet build "%s" -c R24 -p:DeployToRevit=true' % (project / (ident + ".csproj")))
+    print("Then start Revit 2024. Choose 'Always Load' when Revit asks about the unsigned add-in.")
+    print("A '%s' tab appears with four buttons. Try them on a copy of a model first." % tab)
+    print("")
+    print("Other years: -c R21 ... -c R27. A year that is not installed: add -p:RevitApiFromNuGet=true")
+    print("In Visual Studio: open the .csproj, pick the year in the configuration box, press F5.")
+    print("AddInId for this add-in (keep it for its whole life): %s" % addin_id)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

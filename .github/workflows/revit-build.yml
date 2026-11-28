@@ -1,0 +1,53 @@
+# Reusable workflow: builds a Revit add-in project once per Revit year, with no Revit installed.
+# A green year means "Compiles": the API members exist in that year. It does not mean "works in Revit".
+#
+# Use it from another repository:
+#
+#   jobs:
+#     revit:
+#       uses: AjayVardhu/db-addin-builder/.github/workflows/revit-build.yml@main
+#       with:
+#         project: src/MyAddin/MyAddin.csproj
+#
+# The project needs one configuration per year named R21 ... R27 and must take the Revit API from
+# NuGet when RevitApiFromNuGet is true, as the db.Addin Builder C# starter does.
+name: Revit build
+on:
+  workflow_call:
+    inputs:
+      project:
+        description: Path of the .csproj file
+        required: true
+        type: string
+      years:
+        description: JSON list of configurations to build
+        required: false
+        type: string
+        default: '["R21","R22","R23","R24","R25","R26","R27"]'
+      artifact-year:
+        description: Configuration whose build output is kept as a downloadable artifact (empty for none)
+        required: false
+        type: string
+        default: ''
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        revit: ${{ fromJSON(inputs.years) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet build "${{ inputs.project }}" -c ${{ matrix.revit }} -p:RevitApiFromNuGet=true
+      - if: inputs.artifact-year == matrix.revit
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-${{ matrix.revit }}
+          path: '**/bin/**'
+          if-no-files-found: error

@@ -1,0 +1,16 @@
+# pre-commit hook: runs the db.Addin Builder safety check on the Revit code being committed.
+# In your repository's .pre-commit-config.yaml:
+#
+#   repos:
+#     - repo: https://github.com/AjayVardhu/db-addin-builder
+#       rev: <a release tag or commit id>
+#       hooks:
+#         - id: db-check
+#
+# The commit is stopped when the check finds an ERROR. Add  args: [--strict]  to stop on warnings too.
+- id: db-check
+  name: db.Addin Builder safety check (Revit code)
+  description: Finds Revit API faults that compile fine and fail inside Revit.
+  entry: db-check
+  language: python
+  files: \.(py|cs|csproj|dyn)$

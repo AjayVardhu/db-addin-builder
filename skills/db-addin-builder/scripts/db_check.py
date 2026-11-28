@@ -427,7 +427,7 @@ def check_text(text, lang, suppressed=None):
             results.append(file_finding("heavy-startup"))
 
     if re.search(WRITES, code) and re.search(r"\b(for|foreach|while)\b", code) \
-            and not re.search(r"IsWorkshared|GetCheckoutStatus", code):
+            and not re.search(r"IsWorkshared|GetCheckoutStatus|[Ww]orkshar\w*\s*\(", code):
         results.append(file_finding("workshared-unchecked"))
 
     results, hidden = apply_ignores(text, results)

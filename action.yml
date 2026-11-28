@@ -1,0 +1,26 @@
+name: db.Addin Builder safety check
+description: Checks Revit add-in code (C#, pyRevit, Dynamo) for faults that compile fine and fail inside Revit, and marks them on the changed lines.
+branding:
+  icon: check-circle
+  color: gray-dark
+inputs:
+  path:
+    description: File or folder to check, relative to the repository root.
+    default: "."
+  strict:
+    description: Set to "true" to fail on warnings as well as errors.
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - shell: bash
+      env:
+        DB_CHECK_PATH: ${{ inputs.path }}
+        DB_CHECK_STRICT: ${{ inputs.strict }}
+      run: |
+        extra=""
+        if [ "$DB_CHECK_STRICT" = "true" ]; then extra="--strict"; fi
+        python "$GITHUB_ACTION_PATH/skills/db-addin-builder/scripts/db_check.py" "$DB_CHECK_PATH" --github $extra
