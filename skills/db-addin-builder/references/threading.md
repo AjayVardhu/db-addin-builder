@@ -18,7 +18,7 @@ private void Apply_Click(object sender, RoutedEventArgs e)
     using (var t = new Transaction(_doc, "Apply"))   // outside API context
     {
         t.Start();
-        _element.LookupParameter("Mark").Set(MarkBox.Text);
+        _element.get_Parameter(BuiltInParameter.ALL_MODEL_MARK).Set(MarkBox.Text);
         t.Commit();
     }
 }
@@ -65,7 +65,7 @@ private void Apply_Click(object sender, RoutedEventArgs e)
         using (var t = new Transaction(doc, "Set Mark"))
         {
             t.Start();
-            el.LookupParameter("Mark")?.Set(mark);
+            el.get_Parameter(BuiltInParameter.ALL_MODEL_MARK)?.Set(mark);   // by id: works in any Revit language
             t.Commit();
         }
     };

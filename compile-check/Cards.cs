@@ -75,7 +75,7 @@ namespace Db.CompileCheck
                 using (var t = new Transaction(doc, "Set Mark"))
                 {
                     t.Start();
-                    Parameter p = el.LookupParameter("Mark");
+                    Parameter p = el.get_Parameter(BuiltInParameter.ALL_MODEL_MARK);
                     if (p != null) p.Set(mark);
                     t.Commit();
                 }

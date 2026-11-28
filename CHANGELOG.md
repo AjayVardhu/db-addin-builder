@@ -1,0 +1,37 @@
+# Changelog
+
+All notable changes to db.Addin Builder. Dates are when the change reached `main`. Evidence levels for every card are in [TESTING.md](TESTING.md); this file lists what changed, not what is proven.
+
+## Unreleased (towards 1.0)
+
+### Added
+- Safety check: `# db-check: ignore <rule>` comments (same line or the comment line above), `ignore-file`, `skip-file` for files that are not Revit code, and `--github` output for GitHub Actions annotations. Suppressed and skipped files are listed in the summary.
+- Safety check rule `builtin-param-by-name`: Revit's own parameters looked up by their English name.
+- Always-on rule 11: get Revit's own parameters by `BuiltInParameter` and categories by `BuiltInCategory`, because Revit translates their names.
+- `dbcompat.find_param`: a parameter by `BuiltInParameter` or by name.
+- Beginner card: what not to paste into an AI. README: security and privacy section.
+- Issue templates: bug report, card test result, idea.
+
+### Changed
+- Starters find Mark and Comments by `BuiltInParameter`. They ran in Revit 2024 before this change and need a re-run (see TESTING.md).
+- Card 1 C# example and its compile check use `BuiltInParameter.ALL_MODEL_MARK`.
+- The skill's own scripts carry `db-check: skip-file`, so checking the skill folder reports no false faults.
+
+## 28 Nov 2026
+
+### Added
+- Error decoder `scripts/db_decode.py` and generated `references/errors.md`: 22 common Revit, pyRevit and build messages with cause, fix, card, check and a source link (#3).
+- `references/review.md` (review report ranked by harm, with a verdict), `references/ux-review.md` (20 interface checks with before and after changes), `references/plan-review.md` (build, narrow or use what exists) (#3).
+- Skill description triggers on pasted errors, review requests, dialog questions and plan checks; `PROMPT.md` rules 18-21 for chat-only assistants (#5).
+- Card 1 modeless test window, `revit-tests/card1_modeless/` (#4).
+- `revit-tests/move_up_script.py`, card 3 test button; MIT license; README states only what ran in Revit (#2).
+- First Revit runs, Revit 2024.3 with pyRevit 6.5.4: read starter, card 2 and card 3 pass (#2).
+
+### Fixed
+- pyRevit `with revit.Transaction(...)` does not report a refused commit (pyRevit source, releases to 7.1.0). The write starter and the pyRevit examples in cards 1 and 2 open `DB.Transaction` and report only after `Committed`; new safety check rule `pyrevit-unchecked-commit` (#2).
+- Card 5 pyRevit example checks `GetModelUpdatesStatus` like its C# version (#2).
+- `ux-defaults.md` no longer points to a skill that does not exist (#3).
+
+## 27 Nov 2026 - 0.6
+
+- First public structure: SKILL.md stage router, 8 rule cards, version matrix, UX defaults, architecture, beginner and no-install routes; `db_check.py` and `db_new_pyrevit.py`; compile check for Revit 2021-2027; benchmark of 10 tasks; fact audit against the Revit 2026 and 2027 notes and the pyRevit source (#1).

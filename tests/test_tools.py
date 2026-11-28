@@ -260,3 +260,54 @@ class ErrorDecoder(unittest.TestCase):
     def test_markdown_is_current(self):
         current = (SKILL / "references" / "errors.md").read_text(encoding="utf-8")
         self.assertEqual(current, self.d.errors_markdown(), "run: python scripts/db_decode.py --md > references/errors.md")
+
+
+class IgnoreComments(unittest.TestCase):
+    BAD = 'with revit.Transaction("Set"):\n    pass\n'
+
+    def test_same_line_ignore_suppresses_named_rule(self):
+        hidden = []
+        code = 'with revit.Transaction("Set"):  # db-check: ignore pyrevit-unchecked-commit -- checked by caller\n    pass\n'
+        found = [f["rule"] for f in db_check.check_text(code, "pyrevit", hidden)]
+        self.assertNotIn("pyrevit-unchecked-commit", found)
+        self.assertEqual([h["rule"] for h in hidden], ["pyrevit-unchecked-commit"])
+
+    def test_comment_line_above_suppresses(self):
+        code = '# db-check: ignore pyrevit-unchecked-commit\n' + self.BAD
+        self.assertNotIn("pyrevit-unchecked-commit", rules(code, "pyrevit"))
+
+    def test_other_rule_or_missing_rule_does_not_suppress(self):
+        self.assertIn("pyrevit-unchecked-commit",
+                      rules('with revit.Transaction("Set"):  # db-check: ignore hard-unit\n    pass\n', "pyrevit"))
+        self.assertIn("pyrevit-unchecked-commit",
+                      rules('with revit.Transaction("Set"):  # db-check: ignore\n    pass\n', "pyrevit"))
+
+    def test_code_line_above_does_not_leak(self):
+        code = 'x = 1  # db-check: ignore pyrevit-unchecked-commit\n' + self.BAD
+        self.assertIn("pyrevit-unchecked-commit", rules(code, "pyrevit"))
+
+    def test_file_wide_and_csharp(self):
+        self.assertNotIn("pyrevit-unchecked-commit",
+                         rules('# db-check: ignore-file pyrevit-unchecked-commit\n\n\n' + self.BAD, "pyrevit"))
+        cs = "// db-check: ignore hard-unit -- legacy file format\nvar mm = feet * 304.8;\n"
+        self.assertNotIn("hard-unit", rules(cs, "cs"))
+        self.assertIn("hard-unit", rules("var mm = feet * 304.8;\n", "cs"))
+
+    def test_github_annotations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "script.py"
+            path.write_text("from pyrevit import revit\n" + self.BAD, encoding="utf-8")
+            out = io.StringIO()
+            old, sys.stdout = sys.stdout, out
+            try:
+                db_check.main([str(path), "--github"])
+            finally:
+                sys.stdout = old
+            self.assertIn("::warning file=%s,line=2,title=db-check pyrevit-unchecked-commit::" % path, out.getvalue())
+
+
+class Languages(unittest.TestCase):
+    def test_builtin_parameter_by_english_name_is_flagged(self):
+        self.assertIn("builtin-param-by-name", rules('p = el.LookupParameter("Mark")\n', "pyrevit"))
+        self.assertIn("builtin-param-by-name", rules('var p = el.LookupParameter("Comments");\n', "cs"))
+        self.assertNotIn("builtin-param-by-name", rules('p = el.LookupParameter("Fire Rating")\n', "pyrevit"))
