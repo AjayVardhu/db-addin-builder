@@ -1,6 +1,6 @@
 # Card 2 - One action, one undo
 
-**Status:** From docs.
+**Status:** Ran in Revit 2024 (pyRevit, one transaction: one named Undo entry, one Ctrl+Z reverts all). TransactionGroup and C#: from docs; C# compiles 2021-2027.
 
 ## Symptom
 
@@ -54,26 +54,33 @@ using (var tg = new TransactionGroup(doc, "Place and tag rooms"))
 }
 ```
 
-pyRevit:
+pyRevit: open the transaction yourself, because the result matters. `with revit.Transaction(...)` commits on leaving the block but does not tell the script when Revit refuses the commit (checked in the pyRevit source up to 7.1.0), so a tool written that way reports changes Revit did not keep.
 
 ```python
-from pyrevit import revit
+from pyrevit import revit, DB, forms
 
-with revit.Transaction("Renumber doors"):
+doc = revit.doc
+t = DB.Transaction(doc, "Renumber doors")
+t.Start()
+try:
     for door in doors:
         pass  # writes
+    kept = t.Commit() == DB.TransactionStatus.Committed
+except Exception:
+    if t.HasStarted() and not t.HasEnded():
+        t.RollBack()
+    raise
 
-with revit.TransactionGroup("Place and tag rooms"):
-    with revit.Transaction("Place"):
-        pass
-    with revit.Transaction("Tag"):
-        pass
+if not kept:
+    forms.alert("Nothing was changed. Revit did not keep the change.")
 ```
+
+For several steps, use `DB.TransactionGroup` the same way and check that `Assimilate()` returns `TransactionStatus.Committed`.
 
 Rules that go with it:
 
 - Name the transaction with what the user did, in Revit terms: "Renumber doors", not "Transaction1" or the tool's name.
-- Check `t.Commit()` returns `TransactionStatus.Committed`. A failure dialog can roll it back.
+- Check `t.Commit()` returns `TransactionStatus.Committed`. A failure dialog can roll it back. Only then report what changed.
 - Do the reading and validation before `Start()`. Keep the transaction short.
 - Read-only commands open no transaction. In C#, mark them `[Transaction(TransactionMode.ReadOnly)]` when they never write.
 - If the user cancels mid-run, roll back. Offer "keep what was done" only as an explicit choice.

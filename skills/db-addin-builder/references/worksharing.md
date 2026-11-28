@@ -56,6 +56,10 @@ for eid in target_ids:
             info = DB.WorksharingUtils.GetWorksharingTooltipInfo(doc, eid)
             skipped.append((eid, "Owned by " + info.Owner))
             continue
+        updates = DB.WorksharingUtils.GetModelUpdatesStatus(doc, eid)
+        if updates in (DB.ModelUpdatesStatus.UpdatedInCentral, DB.ModelUpdatesStatus.DeletedInCentral):
+            skipped.append((eid, "Changed in central - Reload Latest first"))
+            continue
     editable.append(eid)
 ```
 

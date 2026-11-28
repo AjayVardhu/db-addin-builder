@@ -1,6 +1,6 @@
 # Card 3 - Project units, never internal feet
 
-**Status:** From docs. Same calls from Revit 2021 onward.
+**Status:** pyRevit: Ran in Revit 2024 (metric and imperial projects, typed input parsed by Revit). C#: Compiles 2021-2027, not run. Other years from docs. Same calls from Revit 2021 onward.
 
 ## Symptom
 
@@ -78,6 +78,7 @@ Do not call `float(user_text)` on what the user typed: it fails on `1,5` and on 
 
 Rules that go with it:
 
+- `Format(..., false)` applies the project's rounding, so it can differ from the value actually used. Seen in Revit 2024: 900 mm in a feet-and-inches project was reported as `2' - 11 1/2"` while the element moved `2' 11 111/256"`. When the result report states what was moved or set, say the figure is rounded as the project displays it.
 - Put the unit next to every numeric field: "Offset (mm)". Build that label from the project's unit, not a fixed string.
 - Parse numbers with the user's culture in mind. `1,5` is one and a half in many locales.
 - Fixed real-world values in code (a 50 mm tolerance) are converted once with `UnitTypeId.Millimeters`, never with a typed-in factor.

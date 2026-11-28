@@ -81,6 +81,12 @@ LINE_RULES = [
      r"(?<!int\()HOST_APP\.version\s*(?:[<>]=?|[!=]=)\s*\d|\d\s*(?:[<>]=?|[!=]=)\s*HOST_APP\.version\b",
      "HOST_APP.version is text and is compared with a number. In IronPython 2.7 the result is silently wrong.",
      "Use HOST_APP.is_newer_than(2023) / is_older_than(2024), or int(HOST_APP.version).", None),
+    ("pyrevit-unchecked-commit", "2 Transactions", "WARN", PYREVIT,
+     r"\brevit\.Transaction\s*\(",
+     "pyRevit's 'with revit.Transaction(...)' does not tell the script when Revit refuses the commit, "
+     "so the tool can report changes Revit did not keep.",
+     "Open DB.Transaction yourself and check Commit() returns TransactionStatus.Committed before reporting. "
+     "See references/transactions.md.", r"\.committed\b"),
     ("dynamo-pyrevit", "no-install", "ERROR", ("dynamo",),
      r"^\s*(?:import|from)\s+pyrevit\b",
      "pyrevit is imported in a Dynamo script. It does not exist inside Dynamo.",
