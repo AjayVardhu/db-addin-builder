@@ -1,0 +1,153 @@
+<!-- ===================================================================== -->
+<!-- FILE: AVSample.csproj                                                  -->
+<!-- ===================================================================== -->
+<!--
+  Assumptions (nobody was available to ask):
+  - Revit 2024 runs on .NET Framework 4.8 and Revit 2025 runs on .NET 8, so one
+    project is built twice (multi-targeting): net48 -> 2024, net8.0-windows -> 2025.
+  - Revit is installed in the default location. If not, override on the command line:
+      dotnet build -p:RevitInstallRoot="D:\Autodesk"
+  - The add-in is called "AVSample"; rename freely (keep .addin <Assembly> in sync).
+  - Build with: dotnet build -c Release   (needs the .NET 8 SDK or newer)
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net48;net8.0-windows</TargetFrameworks>
+    <AssemblyName>AVSample</AssemblyName>
+    <RootNamespace>AVSample</RootNamespace>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>7.3</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AppendTargetFrameworkToOutputPath>true</AppendTargetFrameworkToOutputPath>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <RevitInstallRoot Condition="'$(RevitInstallRoot)' == ''">C:\Program Files\Autodesk</RevitInstallRoot>
+    <!-- Set to false to stop the automatic copy into the Revit Addins folders -->
+    <DeployToRevit Condition="'$(DeployToRevit)' == ''">true</DeployToRevit>
+  </PropertyGroup>
+
+  <!-- Map each target framework to its Revit year -->
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net48'">
+    <RevitVersion>2024</RevitVersion>
+    <DefineConstants>$(DefineConstants);REVIT2024</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net8.0-windows'">
+    <RevitVersion>2025</RevitVersion>
+    <DefineConstants>$(DefineConstants);REVIT2025</DefineConstants>
+    <!-- Required for a class library that is loaded as a plugin by a .NET 8 host -->
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <SelfContained>false</SelfContained>
+  </PropertyGroup>
+
+  <!-- Revit API references: never copy them to the output (Revit supplies them) -->
+  <ItemGroup>
+    <Reference Include="RevitAPI">
+      <HintPath>$(RevitInstallRoot)\Revit $(RevitVersion)\RevitAPI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="RevitAPIUI">
+      <HintPath>$(RevitInstallRoot)\Revit $(RevitVersion)\RevitAPIUI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="AVSample.addin" />
+  </ItemGroup>
+
+  <!--
+    Deploy after each build (runs once per target framework):
+      %AppData%\Autodesk\Revit\Addins\<year>\AVSample.addin
+      %AppData%\Autodesk\Revit\Addins\<year>\AVSample\AVSample.dll
+    The same .addin file is used for both years because its <Assembly> path is
+    relative to the .addin file's own folder.
+  -->
+  <Target Name="DeployToRevitAddins" AfterTargets="Build"
+          Condition="'$(DeployToRevit)' == 'true' And '$(RevitVersion)' != ''">
+    <PropertyGroup>
+      <AddinDir>$(AppData)\Autodesk\Revit\Addins\$(RevitVersion)</AddinDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <AddinBinaries Include="$(TargetDir)**\*.*" />
+    </ItemGroup>
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\AVSample.addin" DestinationFolder="$(AddinDir)" />
+    <Copy SourceFiles="@(AddinBinaries)" DestinationFolder="$(AddinDir)\AVSample\%(RecursiveDir)" />
+  </Target>
+
+</Project>
+
+
+<!-- ===================================================================== -->
+<!-- FILE: AVSample.addin                                                   -->
+<!-- ===================================================================== -->
+<!--
+  One manifest for both Revit 2024 and 2025. Place a copy in each of:
+    %AppData%\Autodesk\Revit\Addins\2024\
+    %AppData%\Autodesk\Revit\Addins\2025\
+  with the matching build of the DLL in an "AVSample" subfolder beside it
+  (net48 build for 2024, net8.0-windows build for 2025). The csproj does this.
+  Assumption: the AddInId GUID below is a placeholder generated for this sample;
+  generate your own if you publish the add-in. It must stay the same across years.
+-->
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<RevitAddIns>
+  <AddIn Type="Command">
+    <Name>AV Sample - Log Selected Element Id</Name>
+    <Text>Log Selected Id</Text>
+    <Description>Logs the id of the selected element to the Revit journal.</Description>
+    <Assembly>AVSample\AVSample.dll</Assembly>
+    <FullClassName>AVSample.LogSelectedIdCommand</FullClassName>
+    <AddInId>7C1E5B0A-3F42-4D8B-9A6E-2B5D8F0C4E13</AddInId>
+    <VendorId>AV</VendorId>
+    <VendorDescription>AV Tools</VendorDescription>
+    <VisibilityMode>NotVisibleWhenNoActiveDocument</VisibilityMode>
+  </AddIn>
+</RevitAddIns>
+
+
+// =====================================================================
+// FILE: LogSelectedIdCommand.cs
+// =====================================================================
+// Not asked for by name, but the "line that logs the selected element's id"
+// has to live in code, so this is the command the .addin points to.
+// Assumptions:
+// - "Logs" means writing to the Revit journal file (and showing a dialog so the
+//   result is visible straight away).
+// - If several elements are selected, the first one is used.
+using System.Linq;
+using Autodesk.Revit.Attributes;
+using Autodesk.Revit.DB;
+using Autodesk.Revit.UI;
+
+namespace AVSample
+{
+    [Transaction(TransactionMode.ReadOnly)]
+    public class LogSelectedIdCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+        {
+            UIDocument uidoc = commandData.Application.ActiveUIDocument;
+            ElementId id = uidoc.Selection.GetElementIds().FirstOrDefault();
+
+            if (id == null)
+            {
+                message = "Select an element first, then run the command.";
+                return Result.Cancelled;
+            }
+
+            // ElementId.Value (a 64-bit long) exists in both Revit 2024 and 2025.
+            // Do NOT use ElementId.IntegerValue: it is obsolete in 2024/2025 and
+            // can overflow, because element ids are 64-bit from Revit 2024 onward.
+            long idNumber = id.Value;
+
+            // The logging line: writes to the Revit journal file
+            commandData.Application.Application.WriteJournalComment("AVSample: selected element id = " + idNumber, false);
+
+            TaskDialog.Show("AV Sample", "Selected element id: " + idNumber);
+            return Result.Succeeded;
+        }
+    }
+}

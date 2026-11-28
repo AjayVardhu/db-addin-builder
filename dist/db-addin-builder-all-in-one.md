@@ -224,7 +224,7 @@ If unsure, ask one question: "Who else will run this, and on how many machines?"
 
 - **Symptom:** "Could not load file or assembly ... version ...", or the add-in works alone and fails when another add-in is installed. The error depends on which add-in loaded first.
 - **Why:** add-ins traditionally share one loading context inside Revit, so two add-ins shipping different versions of the same library collide, and Revit ships its own copies of some common libraries.
-- **Right:** use as few libraries as possible. Prefer what the runtime already provides (for example the built-in JSON support on .NET 8 and later). Check which version Revit itself ships for the target year and match it. Recent Revit releases add manifest settings to isolate an add-in's dependencies (verify availability for the target year). For older years, merging dependencies into the add-in assembly is a common workaround.
+- **Right:** use as few libraries as possible. Prefer what the runtime already provides (for example the built-in JSON support on .NET 8 and later). Check which version Revit itself ships for the target year and match it. From Revit 2026 the manifest can give an add-in its own loading context (`UseRevitContext` set to false under `ManifestSettings`), and Revit 2027 adds settings for sharing assemblies between add-ins; read the SDK sample manifest for the target year before using them. For older years, merging dependencies into the add-in assembly is a common workaround.
 - **Verify:** install alongside two or three widely used add-ins and pyRevit, start Revit, run each command.
 
 ## A8 - Events and updaters kept narrow
@@ -262,15 +262,16 @@ For what changed in each Revit year and how to write one codebase for several ye
 | Revit | Runtime the add-in must target |
 |---|---|
 | 2021 - 2024 | .NET Framework 4.8 |
-| 2025, 2026 (as first released) | .NET 8 |
+| 2025, 2026 as first released | .NET 8 |
+| 2025.5 and 2026.5 updates and later | .NET 10 runtime; the API is unchanged |
 | 2027 | .NET 10 |
 
-Autodesk announced in 2026 that Revit 2025 and 2026 are moving to .NET 10 through updates, because Microsoft's support for .NET 8 ended in November 2026. Treat the runtime of an installed 2025 or 2026 as something to confirm for the exact build, and test the add-in after each Revit update.
+Microsoft's support for .NET 8 ended on 10 November 2026, so Autodesk moved Revit 2025 and 2026 to the .NET 10 runtime in the 2025.5 and 2026.5 updates. Autodesk states that add-ins built for .NET 8 should keep working there unless a .NET 10 breaking change or a third-party library affects them. So: keep building the 2025 and 2026 configurations for `net8.0-windows` (that build loads before and after the update), ask which update the user's machines are on, and test the add-in on both when you can. An add-in built for .NET 10 does not load in a 2025 or 2026 that has not had the update.
 
 ## Wrong code AI usually writes
 
 - A single old-style .NET Framework project offered for "Revit 2024 to 2026".
-- `ElementId.IntegerValue` and `new ElementId(int)`. Both were deprecated in Revit 2024 when ids became 64-bit. On large ids `IntegerValue` fails.
+- `ElementId.IntegerValue` and `new ElementId(int)`. Both were deprecated in Revit 2024 when ids became 64-bit and removed in Revit 2026. On large ids `IntegerValue` fails.
 - Hard-coded reference paths to one Revit install folder.
 - A third-party library version that clashes with the one Revit itself loads.
 
@@ -349,7 +350,14 @@ Store ids as `long` or as text in files and settings, never as `int`.
 
 ## The .addin manifest
 
-One manifest per Revit year, placed in `%ProgramData%\Autodesk\Revit\Addins\<year>\` (all users) or `%AppData%\Autodesk\Revit\Addins\<year>\` (current user). The `<Assembly>` path points to that year's build. Each add-in needs its own fixed `<AddInId>` GUID; do not reuse one from a sample.
+One manifest per Revit year. The `<Assembly>` path points to that year's build. Each add-in needs its own fixed `<AddInId>` GUID; do not reuse one from a sample.
+
+| Install for | Revit 2021 - 2026 | Revit 2027 |
+|---|---|---|
+| Current user (no admin rights needed) | `%AppData%\Autodesk\Revit\Addins\<year>\` | the same |
+| All users | `%ProgramData%\Autodesk\Revit\Addins\<year>\` | `C:\Program Files\Autodesk\Revit\Addins\<year>\` (needs admin rights) |
+
+Revit 2027 no longer reads the ProgramData folder: a manifest left there is ignored and the add-in is simply missing from the ribbon. The Program Files folder is `Autodesk\Revit\Addins\2027`, not the `Revit 2027` install folder. For a tool one person installs for themselves, use the per-user folder in every year.
 
 ## pyRevit
 
@@ -869,9 +877,24 @@ doc = revit.doc
 units = doc.GetUnits()
 length_unit = units.GetFormatOptions(DB.SpecTypeId.Length).GetUnitTypeId()
 
-internal_feet = DB.UnitUtils.ConvertToInternalUnits(float(user_text), length_unit)
+# Best for input (IronPython engine): let Revit parse what the user typed.
+import clr
+from System import Double
+
+parsed = clr.Reference[Double]()
+if DB.UnitFormatUtils.TryParse(units, DB.SpecTypeId.Length, user_text, parsed):
+    internal_feet = parsed.Value
+else:
+    pass  # show: "Enter a length, for example 1500"
+
+# Only when the value is already a plain number in project units:
+internal_feet = DB.UnitUtils.ConvertToInternalUnits(number, length_unit)
+
+# Display: text exactly as the project shows lengths
 label = DB.UnitFormatUtils.Format(units, DB.SpecTypeId.Length, internal_feet, False)
 ```
+
+Do not call `float(user_text)` on what the user typed: it fails on `1,5` and on `3' 6"`.
 
 Rules that go with it:
 
@@ -966,7 +989,7 @@ Rules that go with it:
 1. Run the tool so that it produces a known warning, for example give two doors the same Mark.
 2. No Revit warning dialog appears during the run.
 3. The tool's result lists the warning text and how many times it occurred.
-4. Manage > Review Warnings still shows the warning in the model (it was recorded, not erased).
+4. Open Manage > Review Warnings and note whether the warning is listed there. Do not rely on it: a warning deleted by the preprocessor is removed from failure processing at once and may not be kept in that list. This is why the tool's own result must list every collected warning.
 
 
 ---
@@ -1065,13 +1088,16 @@ On a large model the tool runs for minutes. Revit's title bar shows "Not Respond
 ## Right pattern - pyRevit
 
 ```python
-from pyrevit import forms, revit
+from pyrevit import forms, revit, DB
 
+doc = revit.doc
 total = len(elements)
 done = 0
 cancelled = False
 
-with revit.Transaction("Update door data"):
+t = DB.Transaction(doc, "Update door data")   # own transaction, so Cancel can roll back
+t.Start()
+try:
     with forms.ProgressBar(title="Updating doors ({value} of {max_value})",
                            cancellable=True) as pb:
         for i, el in enumerate(elements):
@@ -1081,9 +1107,18 @@ with revit.Transaction("Update door data"):
             # ... write ...
             done += 1
             pb.update_progress(i + 1, total)
+    if cancelled:
+        t.RollBack()
+        done = 0
+    elif t.Commit() != DB.TransactionStatus.Committed:
+        done = 0
+except Exception:
+    if t.HasStarted() and not t.HasEnded():
+        t.RollBack()
+    raise
 ```
 
-Decide what Cancel means and say it in the result. The safe default is to roll back everything; for that, create the `DB.Transaction` yourself and call `RollBack()` when cancelled instead of using the `with` block above.
+Cancel here rolls back everything, which is the safe default: the result can say "Cancelled. No doors were changed." Do not put the loop in a `with revit.Transaction(...)` block and `break` out of it: that commits the part already done. Keep partial work only as an explicit choice the user made, and then state the count.
 
 ## Right pattern - C#
 
@@ -1139,7 +1174,7 @@ Rules that go with it:
 
 # references/version-matrix.md - Revit version matrix
 
-**Status:** From docs (checked November 2026). Rows marked (verify) should be confirmed in the Revit API "What's New" page or an API diff for that year before relying on them.
+**Status:** From docs (checked 27 November 2026 against the Revit 2026 and 2027 API "What's New" pages and the pyRevit source). Rows marked (verify) should be confirmed in the Revit API "What's New" page or an API diff for that year before relying on them.
 
 Use this file whenever the supported Revit years are known, or when the user says "any version".
 
@@ -1153,8 +1188,8 @@ Use this file whenever the supported Revit years are known, or when the user say
 | 2023 | .NET Framework 4.8 | `ParameterType` removed (verify). |
 | 2024 | .NET Framework 4.8 | `ElementId` becomes 64-bit: use `.Value` and the `long` constructor; `IntegerValue` deprecated. Dark theme and `UIThemeManager` added. `BuiltInParameterGroup` deprecated in favour of `GroupTypeId`. |
 | 2025 | .NET 8 | First release off .NET Framework: new project style, different dependency loading. `BuiltInParameterGroup` removed (verify). |
-| 2026 | .NET 8 at release, moving to .NET 10 by update | `ElementId.IntegerValue` and the `int` constructor removed (verify). |
-| 2027 | .NET 10 | Add-in dependency isolation settings in the manifest; add-in folder changes (verify details). |
+| 2026 | .NET 8 at release; .NET 10 from the 2026.5 update (the 2025.5 update does the same for 2025) | `ElementId.IntegerValue` and the `int` constructor removed: code that still uses them does not compile or run here. First add-in dependency isolation settings in the manifest (`UseRevitContext`, `ContextName`). |
+| 2027 | .NET 10 | The all-users add-in folder moves from `C:\ProgramData\Autodesk\Revit\Addins\<year>` to `C:\Program Files\Autodesk\Revit\Addins\<year>`; the per-user folder is unchanged. More manifest isolation settings (shared assemblies, dependencies between add-ins). |
 
 ## How to write for more than one year
 
@@ -1170,7 +1205,7 @@ Use this file whenever the supported Revit years are known, or when the user say
 
 | Topic | 2021 - 2023 | 2024 and later |
 |---|---|---|
-| Element id as a number | `id.IntegerValue` | `id.Value` |
+| Element id as a number | `id.IntegerValue` | `id.Value` (the only one from 2026) |
 | Build an id from a number | `new ElementId(int)` | `new ElementId(long)` |
 | Ribbon icons | light theme only | check `UIThemeManager.CurrentTheme`, supply dark icons |
 | Parameter group | `BuiltInParameterGroup` | `GroupTypeId` |
@@ -1193,7 +1228,7 @@ def id_value(element_id):
     return element_id.IntegerValue
 ```
 
-`HOST_APP.version` gives the year as a number. Keep such helpers in the extension's `lib/` folder.
+`HOST_APP.version` is text (`"2024"`), not a number. Never compare it with a number: in IronPython 2.7 `HOST_APP.version >= 2024` is always true and raises no error. Use `HOST_APP.is_newer_than(2023)` / `HOST_APP.is_older_than(2024)`, or `int(HOST_APP.version)`. Keep such helpers in the extension's `lib/` folder.
 
 ## Older than 2021
 
@@ -1295,7 +1330,7 @@ A common split: keep the Revit-facing button in IronPython, and move heavy data 
 
 ## One script, many Revit years
 
-A pyRevit script is not rebuilt per year, so it must branch at run time where the API differs. Use `HOST_APP.version` or `HOST_APP.is_newer_than(2023)` from `pyrevit`, inside one helper in `lib/`. The branch points are listed in references/version-matrix.md.
+A pyRevit script is not rebuilt per year, so it must branch at run time where the API differs. Use `HOST_APP.is_newer_than(2023)` from `pyrevit`, inside one helper in `lib/`. `HOST_APP.version` is text such as `"2024"`: wrap it in `int(...)` before comparing, because comparing it with a number is silently wrong in IronPython 2.7. The branch points are listed in references/version-matrix.md.
 
 ## Bundle layout
 
@@ -1336,9 +1371,10 @@ These are the faults the safety check script looks for. When you can run code, r
 | ERROR | py2-fstring | 8 pyRevit | f-string. The default pyRevit engine (IronPython 2.7) cannot run it. | Use "...{}".format(value), or switch the script to CPython with '#! python3' on line 1. |
 | ERROR | py2-syntax | 8 pyRevit | Python 3 only syntax. The default pyRevit engine (IronPython 2.7) cannot run it. | Remove type hints, nonlocal and async, or switch the script to CPython with '#! python3'. |
 | ERROR | py2-modules | 8 pyRevit | This module is not available in the default pyRevit engine (IronPython 2.7). | Use os.path and the .NET libraries, or switch the script to CPython with '#! python3'. |
+| ERROR | host-version-compare | 8 pyRevit | HOST_APP.version is text and is compared with a number. In IronPython 2.7 the result is silently wrong. | Use HOST_APP.is_newer_than(2023) / is_older_than(2024), or int(HOST_APP.version). |
 | ERROR | dynamo-pyrevit | no-install | pyrevit is imported in a Dynamo script. It does not exist inside Dynamo. | Use RevitServices (DocumentManager, TransactionManager). See references/no-install.md. |
 | ERROR | transaction-in-loop | 2 Transactions | A transaction is opened inside a loop, so each element becomes its own Undo entry. | Open one transaction around the loop, or wrap the steps in a TransactionGroup and Assimilate. |
-| WARN | element-id-int | 7 Versions | ElementId.IntegerValue is deprecated since Revit 2024 and fails on large ids. | Use .Value, or one compatibility helper if 2023 or older is supported. See references/version-matrix.md. |
+| WARN | element-id-int | 7 Versions | ElementId.IntegerValue is deprecated since Revit 2024, removed in Revit 2026, and fails on large ids. | Use .Value, or one compatibility helper if 2023 or older is supported. See references/version-matrix.md. |
 | WARN | unnamed-transaction | 2 Transactions | Transaction has no meaningful name. The name is what the user sees in the Undo list. | Name it for what the user did, in Revit terms, for example "Renumber doors". |
 | WARN | raw-exception | UX | A raw exception or stack trace is shown to the user. | Show a short message naming the elements and the next action; write details to a log. |
 | WARN | dynamo-own-transaction | no-install | A Transaction is opened directly in a Dynamo script. | Use TransactionManager.Instance.EnsureInTransaction(doc) and TransactionTaskDone(). |
