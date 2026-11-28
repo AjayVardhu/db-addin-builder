@@ -451,6 +451,23 @@ ERRORS = [
                   "'Autodesk.Revit.UI.TextBox'",
     },
     {
+        "id": "msb3277-revit-desktop",
+        "title": "Build warning about conflicting versions of System.Drawing or Microsoft.VisualBasic",
+        "patterns": [r"MSB3277[\s\S]{0,300}(System\.Drawing|Microsoft\.VisualBasic)",
+                     r"conflicts between different versions of \"(System\.Drawing|Microsoft\.VisualBasic)\""],
+        "where": "C# build for Revit 2025 or later (.NET 8 or 10), with RevitAPI.dll referenced from the Revit folder",
+        "cause": "Revit's API files use Windows Forms as well as WPF. A project that turns on only WPF gets an "
+                 "older stand-in for those two libraries, and the build reports the mismatch.",
+        "fix": "Add <UseWindowsForms>true</UseWindowsForms> beside <UseWPF>true</UseWPF> in the project file. "
+               "The starter project has it.",
+        "card": "references/debugging.md",
+        "check": "The build for that year finishes with 0 warnings.",
+        "source": "https://github.com/AjayVardhu/db-addin-builder/blob/main/TESTING.md",
+        "evidence": "Reproduced in a build",
+        "sample": "warning MSB3277: Found conflicts between different versions of \"System.Drawing\" that could not "
+                  "be resolved.",
+    },
+    {
         "id": "collector-no-filter",
         "title": "A FilteredElementCollector was read before any filter was applied",
         "patterns": [r"collector does not have a filter applied",

@@ -262,6 +262,7 @@ Evidence: `From docs` = in Autodesk or pyRevit documentation or source. `From fo
 | Autodesk.Revit.Exceptions.OperationCanceledException | The user pressed Esc while the tool was waiting for a pick | references/picking.md (card 9) | From docs |
 | 'OperationCanceledException' is an ambiguous reference between 'Autodesk.Revit.Exceptio... | Two different OperationCanceledException types are in scope (C# build error) | references/picking.md (card 9) | From docs |
 | 'TextBox' is an ambiguous reference between 'System.Windows.Controls.TextBox' and 'Auto... | A WPF class and a Revit class have the same name (C# build error) | references/debugging.md | Reproduced in a build |
+| Found conflicts between different versions of "System.Drawing" that could not be resolved. | Build warning about conflicting versions of System.Drawing or Microsoft.VisualBasic | references/debugging.md | Reproduced in a build |
 | The collector does not have a filter applied. Extraction or iteration of elements is no... | A FilteredElementCollector was read before any filter was applied | references/speed.md (card 10) | From docs |
 | ordinal not in range(128) | Text with accents or non-Latin letters written to a file opened the Python 2 way | references/data-exchange.md | Ran in IronPython 2.7.12 |
 
@@ -488,6 +489,15 @@ Evidence: `From docs` = in Autodesk or pyRevit documentation or source. `From fo
 - **Fix:** At the top of that file say which one you mean, for example using TextBox = System.Windows.Controls.TextBox; or write the full name where it is used. Do not remove a using to make the error go away; other lines need it.
 - **Card:** references/debugging.md
 - **Check in Revit:** The build succeeds, and the window still shows the control.
+- **Source:** https://github.com/AjayVardhu/db-addin-builder/blob/main/TESTING.md (Reproduced in a build)
+
+## Build warning about conflicting versions of System.Drawing or Microsoft.VisualBasic (`msb3277-revit-desktop`)
+
+- **Where:** C# build for Revit 2025 or later (.NET 8 or 10), with RevitAPI.dll referenced from the Revit folder
+- **Cause:** Revit's API files use Windows Forms as well as WPF. A project that turns on only WPF gets an older stand-in for those two libraries, and the build reports the mismatch.
+- **Fix:** Add <UseWindowsForms>true</UseWindowsForms> beside <UseWPF>true</UseWPF> in the project file. The starter project has it.
+- **Card:** references/debugging.md
+- **Check in Revit:** The build for that year finishes with 0 warnings.
 - **Source:** https://github.com/AjayVardhu/db-addin-builder/blob/main/TESTING.md (Reproduced in a build)
 
 ## A FilteredElementCollector was read before any filter was applied (`collector-no-filter`)
@@ -2392,6 +2402,7 @@ Work down this list. Each line is a separate cause.
 | Revit was restarted after the build | Revit loads the DLL once, at start |
 | Revit is running the DLL you just built | A breakpoint shown hollow with a warning sign means Visual Studio has no matching build loaded. Compare the path in the `.addin` file with the build's output folder |
 | The build stopped with "Revit <year> is not installed on this computer" | The project looks for that year's API files in `C:\Program Files\Autodesk\Revit <year>`. Choose an installed year or add `-p:RevitApiFromNuGet=true` |
+| The build warns MSB3277 about `System.Drawing` or `Microsoft.VisualBasic` (Revit 2025 and later) | The project lacks `<UseWindowsForms>true</UseWindowsForms>`. The starter has it. Seen in this project's own build |
 | The build stopped with CS0104 | A WPF class and a Revit class share a name (`TextBox` here; other shared names behave the same). Add `using TextBox = System.Windows.Controls.TextBox;` at the top of that file. Seen in this project's own build |
 
 For any error text, decode it first: `python scripts/db_decode.py -`.

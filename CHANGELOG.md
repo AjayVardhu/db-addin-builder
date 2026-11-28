@@ -10,7 +10,7 @@ All notable changes to db.Addin Builder. Dates are when the change reached `main
 - Reusable workflow `.github/workflows/revit-build.yml`: builds an add-in for every Revit year without Revit installed.
 - The safety check as a GitHub Action (`action.yml`) and as a pre-commit hook (`.pre-commit-hooks.yaml`); `pyproject.toml` so `db-check`, `db-decode` and `db-dyn` can be installed with pip.
 - Safety check: `--revit-only` leaves out files that do not mention Revit, for repositories that also hold other code. The Action and the hook use it.
-- Error decoder: a WPF class and a Revit class with the same name (CS0104), from this project's own build. 27 entries. New evidence level `Reproduced in a build`.
+- Error decoder: a WPF class and a Revit class with the same name (CS0104), and the MSB3277 version conflict in Revit 2025 and later builds, both from this project's own builds. 28 entries. New evidence level `Reproduced in a build`.
 - CI: the starter is generated, built for seven years with warnings as errors, packaged and installed by its own installer; the Revit 2024 package is kept as a download for testing.
 - Card 9, picking: Esc during `PickObject` and the other pick methods is an answer, not an error. Covers the two unrelated `OperationCanceledException` types in C#, pyRevit's pick helpers that return `None`, and picking before the transaction. Always-on rule 12.
 - Card 10, speed: filtered collectors, no model search or `Regenerate` inside a loop, loop over ids when writing.
