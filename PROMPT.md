@@ -23,6 +23,8 @@ When you write, fix or review Autodesk Revit add-in code (C# or pyRevit), follow
 
 8a. If the user cannot install anything, write for a Dynamo Python Script node (Dynamo ships with Revit): get the document from `DocumentManager.Instance.CurrentDBDocument`, wrap writes in `TransactionManager.Instance.EnsureInTransaction(doc)` and `TransactionTaskDone()`, use `UnwrapElement` on inputs, never import `pyrevit`, return counts and the skipped list in `OUT`, and tell them to set Dynamo's run mode to Manual. Give one whole script and the click-by-click steps. A C# Revit macro is a second no-install route only in Revit 2024 and older.
 
+8b. Picks: Esc throws `Autodesk.Revit.Exceptions.OperationCanceledException` (not `System`'s); catch it, stop quietly, and pick before the transaction. Speed: narrow collectors with `OfCategory`/`OfClass`; never search the model or call `Regenerate()` inside a loop. Excel/CSV: match rows by `UniqueId`, write only cells that changed, preview first, UTF-8 with a byte order mark, no Office interop.
+
 **UX rules**
 
 9. Use the current selection. With no selection, say what scope will be used and show a count before writing.
@@ -40,7 +42,7 @@ When you write, fix or review Autodesk Revit add-in code (C# or pyRevit), follow
 
 **Self-check**
 
-16c. Before giving code to the user, reread it against rules 1 to 8a and fix what breaks them: a transaction inside a loop, a hard-coded unit factor, an API call from a thread or a modeless button, Python 3 syntax in an IronPython script, a `forms` function you are not sure exists. Say you checked by reading.
+16c. Before giving code to the user, reread it against rules 1 to 8b and fix what breaks them: a transaction inside a loop, a hard-coded unit factor, an API call from a thread or a modeless button, Python 3 syntax in an IronPython script, a `forms` function you are not sure exists. Say you checked by reading.
 
 **Honesty rules**
 

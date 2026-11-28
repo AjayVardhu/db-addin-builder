@@ -239,4 +239,150 @@ namespace Db.CompileCheck
                 new Action(delegate { }));
         }
     }
+
+    // ---- Card 9: Esc during a pick is an answer, not an error ----------------
+    public class WallPickFilter : Autodesk.Revit.UI.Selection.ISelectionFilter
+    {
+        public bool AllowElement(Element element) { return element is Wall; }
+        public bool AllowReference(Reference reference, XYZ position) { return false; }
+    }
+
+    [Transaction(TransactionMode.Manual)]
+    public class PickCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+        {
+            UIDocument uidoc = commandData.Application.ActiveUIDocument;
+            Document doc = uidoc.Document;
+
+            Reference picked;
+            try
+            {
+                picked = uidoc.Selection.PickObject(
+                    Autodesk.Revit.UI.Selection.ObjectType.Element,
+                    new WallPickFilter(),
+                    "Pick a wall (Esc to cancel)");
+            }
+            catch (Autodesk.Revit.Exceptions.OperationCanceledException)
+            {
+                return Result.Cancelled;
+            }
+
+            Element wall = doc.GetElement(picked);
+            return wall == null ? Result.Cancelled : Result.Succeeded;
+        }
+    }
+
+    // ---- Card 10: ask Revit for less ------------------------------------------
+    public static class Speed
+    {
+        public static int ResetDoorSills(Document doc)
+        {
+            FilteredElementCollector doors = new FilteredElementCollector(doc)
+                .OfCategory(BuiltInCategory.OST_Doors)
+                .WhereElementIsNotElementType();
+
+            var levels = new Dictionary<ElementId, Level>();
+            foreach (Element e in new FilteredElementCollector(doc).OfClass(typeof(Level)))
+                levels[e.Id] = (Level)e;
+
+            ICollection<ElementId> doorIds = doors.ToElementIds();
+            int changed = 0;
+
+            using (var t = new Transaction(doc, "Reset door sill heights"))
+            {
+                t.Start();
+                foreach (ElementId id in doorIds)
+                {
+                    Element door = doc.GetElement(id);
+                    if (!levels.ContainsKey(door.LevelId)) continue;
+                    Parameter sill = door.get_Parameter(BuiltInParameter.INSTANCE_SILL_HEIGHT_PARAM);
+                    if (sill != null && !sill.IsReadOnly && sill.Set(0.0)) changed++;
+                }
+                if (t.Commit() != TransactionStatus.Committed) changed = 0;
+            }
+            return changed;
+        }
+
+        public static int CountInView(Document doc, View view)
+        {
+            Element first = new FilteredElementCollector(doc, view.Id)
+                .OfCategory(BuiltInCategory.OST_Doors)
+                .WhereElementIsNotElementType()
+                .FirstElement();
+            return first == null ? 0 : new FilteredElementCollector(doc, view.Id)
+                .OfCategory(BuiltInCategory.OST_Doors)
+                .WhereElementIsNotElementType()
+                .GetElementCount();
+        }
+    }
+
+    // ---- Data exchange: export and import by UniqueId, only changed cells -----
+    public static class DataExchange
+    {
+        public static string UnitHeader(string name, Parameter parameter)
+        {
+            try { return name + " [" + LabelUtils.GetLabelForUnit(parameter.GetUnitTypeId()) + "]"; }
+            catch (Autodesk.Revit.Exceptions.InvalidOperationException) { return name; }
+        }
+
+        public static bool TryParseValue(Document doc, Parameter parameter, string text, out double value)
+        {
+#if PRE2022
+            value = 0;
+            return false;       // Definition.GetDataType() needs Revit 2022; see the version matrix
+#else
+            return UnitFormatUtils.TryParse(doc.GetUnits(), parameter.Definition.GetDataType(), text, out value);
+#endif
+        }
+
+        public static void ExportDoors(Document doc, string path)
+        {
+            var rows = new List<IList<string>> { new[] { "UniqueId", "Mark", "Comments" } };
+            foreach (Element door in new FilteredElementCollector(doc)
+                         .OfCategory(BuiltInCategory.OST_Doors).WhereElementIsNotElementType())
+            {
+                rows.Add(new[]
+                {
+                    door.UniqueId,
+                    door.get_Parameter(BuiltInParameter.ALL_MODEL_MARK)?.AsString() ?? "",
+                    door.get_Parameter(BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS)?.AsString() ?? "",
+                });
+            }
+            Db.DbCsv.Write(path, rows);
+        }
+
+        public static int ImportMarks(Document doc, string path)
+        {
+            List<string[]> read = Db.DbCsv.Read(path);
+            if (read.Count < 2) return 0;
+            var skipped = new List<string>();
+            Dictionary<string, int> columns = Db.DbCsv.ColumnMap(read[0]);
+            if (!columns.ContainsKey("UniqueId") || !columns.ContainsKey("Mark")) return 0;
+
+            var planned = new List<KeyValuePair<Parameter, string>>();
+            for (int i = 1; i < read.Count; i++)
+            {
+                string uniqueId = (Db.DbCsv.Cell(read[i], columns["UniqueId"]) ?? "").Trim();
+                Element element = uniqueId.Length == 0 ? null : doc.GetElement(uniqueId);
+                if (element == null) { skipped.Add("Row " + (i + 1) + ": not in this model"); continue; }
+                Parameter mark = element.get_Parameter(BuiltInParameter.ALL_MODEL_MARK);
+                string newText = Db.DbCsv.Cell(read[i], columns["Mark"]);
+                if (mark == null || newText == null || newText == (mark.AsString() ?? "")) continue;
+                if (mark.IsReadOnly) { skipped.Add(element.Id + ": Mark is read-only"); continue; }
+                planned.Add(new KeyValuePair<Parameter, string>(mark, newText));
+            }
+            if (planned.Count == 0) return 0;
+
+            int changed = 0;
+            using (var t = new Transaction(doc, "Update door marks from CSV"))
+            {
+                t.Start();
+                foreach (KeyValuePair<Parameter, string> item in planned)
+                    if (item.Key.Set(item.Value)) changed++;
+                if (t.Commit() != TransactionStatus.Committed) changed = 0;
+            }
+            return changed;
+        }
+    }
 }
