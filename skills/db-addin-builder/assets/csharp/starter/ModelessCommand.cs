@@ -9,6 +9,9 @@ using System.Windows.Interop;
 using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
+// WPF and the Revit API both have a class called TextBox. Say which one this file means,
+// or the build stops with error CS0104 (ambiguous reference).
+using TextBox = System.Windows.Controls.TextBox;
 
 namespace DbStarter
 {

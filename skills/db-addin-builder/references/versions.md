@@ -73,6 +73,8 @@ Microsoft's support for .NET 8 ended on 10 November 2026, so Autodesk moved Revi
 
 `Private=false` matters: never copy RevitAPI.dll next to the add-in.
 
+The complete project, with all seven years, the install step and debug settings, comes from `scripts/db_new_csharp.py` (references/debugging.md). Start from that instead of typing this file.
+
 Add R21 to R23 blocks the same way (all `net48`) when those years are supported. Use `#if` blocks only where the API really differs, and keep them in one small compatibility file, not scattered.
 
 No Revit installed for a year? Reference that year's API from a NuGet package of Revit API reference assemblies instead of a HintPath, and build in CI. That gives "Compiles" evidence for years you cannot run.
