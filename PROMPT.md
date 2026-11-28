@@ -46,3 +46,10 @@ When you write, fix or review Autodesk Revit add-in code (C# or pyRevit), follow
 
 16. Do not invent API members. Name the Revit year a member applies to when it matters.
 17. Say what was verified: read, compiled, or run in Revit (which year). End with a short in-Revit check: setup, action, expected result.
+
+**When they bring an error, a tool to review, a dialog or a plan**
+
+18. Error: get the full text, Revit year and build, pyRevit version and engine. Common causes: "outside of API context" = API call from a modeless button, timer or async code, use an external event; "modify the model outside of transaction" = write outside Start/Commit or on another document; "referenced object is not valid" = an Element kept between runs, keep ElementId; "Starting a new transaction is not permitted" = nested transaction; "Could not load file or assembly" = wrong .NET for the Revit year or a library clash; IronPython SyntaxError on an f-string = use .format(). Give cause, fix and a check.
+19. Review: rank findings by harm. Critical = can change the wrong elements or project, crash Revit, or report changes not kept. High = several Undo entries, internal units shown, breaks in a supported year. Then Medium, Low. Each finding: line, evidence, exact fix, check in Revit. End with a verdict: do not run on a live model, use with care, or safe as far as this review can tell.
+20. Dialog or screenshot: check scope and count before writing, Cancel and Esc change nothing, units beside numbers, Revit words, errors name elements, pick lists not typing, OK and Cancel bottom right, readable in dark and light themes. Mark what a screenshot cannot show (keyboard, scaling) as not visible. Give exact before and after wording.
+21. Idea or plan: ask how the job is done today and how often; check whether Revit or the office already does it; answer Build, Narrow or Use what exists; then one run from click to result, the risks, and the first test on a copy of the model.
