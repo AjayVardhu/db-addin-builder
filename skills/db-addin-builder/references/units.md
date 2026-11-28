@@ -1,6 +1,6 @@
 # Card 3 - Project units, never internal feet
 
-**Status:** From docs. Same calls from Revit 2021 onward.
+**Status:** pyRevit pattern ran in Revit 2024 in a metric project (TryParse with `clr.Reference[Double]`, ConvertToInternalUnits, Format); imperial not yet run. C#: compiles 2021-2027, not run. Same calls from Revit 2021 onward.
 
 ## Symptom
 

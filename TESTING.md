@@ -29,7 +29,7 @@ Write PASS or FAIL with date, Revit build and who ran it. Blank means not run.
 | 2 Transactions | C# | | | | | | | |
 | 2 Transactions | pyRevit | | | | PASS 28 Nov 2026, 2024.3, Ajay | | | |
 | 3 Units | C# | | | | | | | |
-| 3 Units | pyRevit | | | | | | | |
+| 3 Units | pyRevit | | | | PASS 28 Nov 2026, 2024.3, Ajay (metric only, see log) | | | |
 | 4 Failures | C# | | | | | | | |
 | 4 Failures | pyRevit | | | | | | | |
 | 5 Worksharing | C# | | | | | | | |
@@ -70,6 +70,19 @@ Each entry: date, who, Revit build, pyRevit version and engine, button and the c
 - One Ctrl+Z: Comments empty on all 13. PASS.
 - Redo, run again on the same 13: "Nothing to change. 13 element(s) checked; the reasons are in the output window." PASS. Output window: "Nothing was changed" and a table of all 13 doors, each "Already 'CHECKED'", with working id links.
 - Not covered: the "Nothing was changed" path when Revit refuses the commit; worksharing skips (model not workshared); the no-selection "active view" prompt.
+
+### 28 Nov 2026 - Move Up (card 3, units) - PASS in a metric project
+
+- Ran by: Ajay. Same Revit build and pyRevit as above.
+- Button: `revit-tests/move_up_script.py` with `lib/dbcompat.py`, branch `review-before-revit-tests`.
+- Model: one floor on Level 1, Height Offset From Level 0. Project length unit: millimetres.
+- Prompt showed "Move 1 element(s) up by (Millimeters):", built from the project unit with `LabelUtils.GetLabelForUnit`. PASS.
+- Typed `1000`: "Moved up 1000: 1 | Skipped: 0", internal value 3.280840 ft, Height Offset 1000.0. PASS.
+- One Ctrl+Z: Height Offset 0.0. PASS.
+- Typed `1.5m`: read as 1500, internal value 4.921260 ft, Height Offset 1500.0. PASS.
+- Typed `abc`: "'abc' is not a length. Enter a length, for example 1000." Nothing moved. PASS.
+- Settles an open question: `clr.Reference[Double]` with `UnitFormatUtils.TryParse` works in pyRevit 6.5.4 / IronPython 2.7.12 (`dbcompat.parse_length`).
+- Not yet covered: an imperial project (card 3 Verify step 2).
 
 ## Author's plan with Revit 2024 only
 
