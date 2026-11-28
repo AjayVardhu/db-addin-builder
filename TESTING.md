@@ -37,11 +37,27 @@ Write PASS or FAIL with date, Revit build and who ran it. Blank means not run.
 | 6 Progress | C# | | | | | | | |
 | 6 Progress | pyRevit | | | | | | | |
 | 7 Versions: build and load | C# | | | | | | | |
-| 8 Engine and forms | pyRevit | | | | | | | |
+| 8 Engine and forms | pyRevit | | | | PASS 28 Nov 2026, 2024.3, Ajay (partial, see log) | | | |
 | UX: dark-theme icon | C# | n/a | n/a | n/a | | | | |
 | UX: dark-theme icon | pyRevit | n/a | n/a | n/a | | | | |
 
 For pyRevit rows also note the pyRevit version and engine.
+
+## 3. Run log (Revit 2024)
+
+Each entry: date, who, Revit build, pyRevit version and engine, button and the commit it was built from, steps and result.
+
+### 28 Nov 2026 - Doors Without Mark (read starter) - PASS
+
+- Ran by: Ajay. Revit 2024.3 (24.3.40.26, 20250918_1515). pyRevit 6.5.4.26228+1146, IronPython 2.7.12, Rocket mode on.
+- Button: `read_script.py` generated with `db_new_pyrevit.py` from branch `review-before-revit-tests` (read starter unchanged from `benchmark-first-run`).
+- Model: disposable, one wall, 3 doors, Mark cleared on one.
+- Whole model, nothing selected: "Checked: 3 (whole model) | Empty 'Mark': 1", one row with a working id link. PASS.
+- "Select them in Revit?" Yes: exactly that door selected. PASS.
+- Two marked doors selected: "Checked: 2 (selection) | Empty 'Mark': 0", "Nothing to fix." PASS.
+- Undo list after the runs: no entry from the tool (read-only opens no transaction). PASS.
+- What this proves for card 8: the IronPython 2.7 script runs, and `forms.alert` (yes/no), `output.print_md`, `output.print_table`, `output.linkify`, `revit.get_selection()` and `.set_to()` work in this pyRevit version. Other `forms` members in card 8's table remain From docs.
+- Not covered: `lib/dbcompat.py` (the read starter does not import it). Dark-theme icon: the dark icon showed in the dark theme; the light theme was not checked, so the icon row stays blank.
 
 ## Author's plan with Revit 2024 only
 

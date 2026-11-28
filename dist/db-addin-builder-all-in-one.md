@@ -1269,7 +1269,7 @@ Do not turn "compiles for 2027" into "works in 2027". When recommending code for
 
 # references/pyrevit.md - Card 8 - pyRevit: the engine decides what code is valid
 
-**Status:** From docs. Confirm against the pyRevit version installed.
+**Status:** Ran in Revit 2024 (pyRevit 6.5.4, IronPython 2.7.12) for the calls the read starter uses: `forms.alert`, `output.print_table`, `output.linkify`, `revit.get_selection()`. Other `forms` members and other years: from docs. Confirm against the pyRevit version installed.
 
 ## Symptom
 
