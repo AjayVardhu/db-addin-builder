@@ -29,7 +29,7 @@ Write PASS or FAIL with date, Revit build and who ran it. Blank means not run.
 | 2 Transactions | C# | | | | | | | |
 | 2 Transactions | pyRevit | | | | PASS 28 Nov 2026, 2024.3, Ajay | | | |
 | 3 Units | C# | | | | | | | |
-| 3 Units | pyRevit | | | | PASS 28 Nov 2026, 2024.3, Ajay (metric only, see log) | | | |
+| 3 Units | pyRevit | | | | PASS 28 Nov 2026, 2024.3, Ajay | | | |
 | 4 Failures | C# | | | | | | | |
 | 4 Failures | pyRevit | | | | | | | |
 | 5 Worksharing | C# | | | | | | | |
@@ -71,7 +71,7 @@ Each entry: date, who, Revit build, pyRevit version and engine, button and the c
 - Redo, run again on the same 13: "Nothing to change. 13 element(s) checked; the reasons are in the output window." PASS. Output window: "Nothing was changed" and a table of all 13 doors, each "Already 'CHECKED'", with working id links.
 - Not covered: the "Nothing was changed" path when Revit refuses the commit; worksharing skips (model not workshared); the no-selection "active view" prompt.
 
-### 28 Nov 2026 - Move Up (card 3, units) - PASS in a metric project
+### 28 Nov 2026 - Move Up (card 3, units) - PASS, metric and imperial
 
 - Ran by: Ajay. Same Revit build and pyRevit as above.
 - Button: `revit-tests/move_up_script.py` with `lib/dbcompat.py`, branch `review-before-revit-tests`.
@@ -82,7 +82,12 @@ Each entry: date, who, Revit build, pyRevit version and engine, button and the c
 - Typed `1.5m`: read as 1500, internal value 4.921260 ft, Height Offset 1500.0. PASS.
 - Typed `abc`: "'abc' is not a length. Enter a length, for example 1000." Nothing moved. PASS.
 - Settles an open question: `clr.Reference[Double]` with `UnitFormatUtils.TryParse` works in pyRevit 6.5.4 / IronPython 2.7.12 (`dbcompat.parse_length`).
-- Not yet covered: an imperial project (card 3 Verify step 2).
+- Imperial run, same floor, Project Units > Length set to Feet and fractional inches:
+  - Prompt showed "(Feet and fractional inches)" with no code change. PASS.
+  - Typed `3' 0"`: Height Offset 3' 0", internal value 3.000000 ft. PASS.
+  - Typed `900mm`: internal value 2.952756 ft (exactly 900 mm). PASS.
+  - Finding: the output's `format_length` (`UnitFormatUtils.Format(..., False)`) applies the project's rounding. It showed `2' - 11 1/2"` while Properties showed the actual `2' 11 111/256"`. The move was exact; the reported figure was rounded. Card 3 now says so. It also writes `3' - 0"` where Properties writes `3' 0"`.
+
 
 ## Author's plan with Revit 2024 only
 
