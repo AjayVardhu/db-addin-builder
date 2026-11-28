@@ -50,7 +50,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - run: python skills/db-addin-builder/scripts/db_new_csharp.py --out out --name "Db Test Addin"
+      - run: python skills/db-addin-builder/scripts/db_new_csharp.py --out out --name "Db Test Addin" --addin-id 6f0c1d5e-2b7a-4c59-9d3e-8a41f7b2c960
       - run: dotnet build out/DbTestAddin/DbTestAddin.csproj -c ${{ matrix.revit }} -p:RevitApiFromNuGet=true -warnaserror "-t:Build;Package"
       - name: The Revit API must not be copied next to the add-in
         shell: bash

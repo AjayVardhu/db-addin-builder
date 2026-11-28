@@ -17,6 +17,7 @@ Result of the GitHub run on 28 Nov 2026 (pull request #7): every year built. Thi
 |---|---|---|---|---|---|---|---|
 | compile-check/Cards.cs | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
 | assets/csharp/DbCsv.cs | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| C# starter (generated project) | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
 
 A red year is useful: it shows exactly which member is missing there. Fix the card, not the check.
 
@@ -144,13 +145,29 @@ Checked with the C# compiler and stand-in classes shaped like the documented Rev
 - A fresh reviewer with no context read the whole of Phase 2 on 28 Nov 2026 and broke the first version of the new safety check rules and both CSV helpers in several ways; each case is now a test (`ReviewFindings` in `tests/test_tools.py`).
 - Not covered: a graph with Revit nodes, package nodes or Dynamo Player inputs saved by a real Dynamo for Revit. The tests use a hand-written graph in the same format for those. Run it on one of Ajay's own graphs before relying on those parts.
 
-## Revit tests waiting for a session (Phase 2)
+### 28 Nov 2026 - C# starter, `scripts/db_new_csharp.py` (GitHub, Windows, pull request #8)
+
+- The generator made a project named "Db Test Addin". It built for Revit 2021 to 2027 with warnings treated as errors: 0 warnings, 0 errors in every year. This is Compiles evidence for the starter's commands (cards 1, 2, 5, 9 and the ribbon and theme code).
+- `RevitAPI.dll` and `RevitAPIUI.dll` were not copied into the build output or the package. PASS.
+- Revit 2024 build: the `Package` target made the hand-over folder; `Install.cmd` ran on the build machine, copied the add-in to the per-user add-ins folder and wrote the manifest with the full path of the DLL. PASS.
+- Revit 2025 build: the build-and-install step used by Visual Studio (`DeployToRevit`) wrote the manifest with the full path. PASS.
+- First build attempt failed with CS0104: `TextBox` exists in both WPF and `Autodesk.Revit.UI`. Fixed with a `using` alias; the message is now decoder entry `ambiguous-wpf-revit`.
+- Not covered: loading the add-in in Revit, the unsigned add-in question, the four commands, F5 in Visual Studio. The package `DbTestAddin-Revit2024` from the build is what Ajay installs to test them.
+
+### 28 Nov 2026 - safety check as an Action and a pre-commit hook
+
+- `pre-commit try-repo` installed the hook from this repository and ran it: a clean pyRevit file passed, a file with a transaction in a loop stopped the commit. Run locally (Linux) and on GitHub. PASS.
+- The GitHub Action ran on the skill's own starter files in strict mode. PASS.
+- Not covered: the annotations as they appear on a pull request in another repository; the hook on Windows.
+
+## Revit tests waiting for a session (Phase 2 and 3)
 
 | Test | Files | What it settles |
 |---|---|---|
 | Card 9, Esc during a pick | `revit-tests/pick_esc_script.py` (tests A, B, C) | The exception type and message text Revit gives on Esc; that the handled pattern and `revit.pick_element` end quietly |
 | Data exchange | `revit-tests/csv_exchange/export_script.py`, `import_script.py` | The whole round trip through a real Excel: accents, `001`, sorted rows, the preview, only changed cells written, one Undo entry, a file open in Excel |
 | Card 10, speed | none yet | Needs a large model and timings before and after |
+| C# starter | the `DbTestAddin-Revit2024` package built by GitHub | The add-in loads in Revit 2024; the four commands behave as the Verify list in `references/debugging.md` says (cards 1, 2, 9 in C#) |
 
 ## Author's plan with Revit 2024 only
 

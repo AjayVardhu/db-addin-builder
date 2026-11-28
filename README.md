@@ -44,11 +44,12 @@ Rules alone depend on the assistant remembering them. These scripts do not.
 | Tool | What it does |
 |---|---|
 | `scripts/db_check.py` | Scans `.py`, `.cs`, `.csproj` and Dynamo `.dyn` files, or pasted code, for the rule-card faults: transactions in loops, hard-coded units, work on another thread, invented `pyrevit.forms` functions, Python 3 syntax in IronPython scripts, static documents and more. The assistant runs it on its own code before you see it. |
-| `scripts/db_decode.py` | Paste an error from Revit, pyRevit, Visual Studio or a build log and get the likely cause, the fix, the card to read, a check in Revit and a source. 26 common messages, each with a source link and an evidence level. None has been reproduced in Revit by this project yet. |
+| `scripts/db_decode.py` | Paste an error from Revit, pyRevit, Visual Studio or a build log and get the likely cause, the fix, the card to read, a check in Revit and a source. 27 common messages, each with a source link and an evidence level. None has been reproduced in Revit by this project yet. |
 | `scripts/db_dyn.py` | Reads a Dynamo `.dyn` graph and lists what is in it before it is moved to pyRevit, C# or a newer Revit year: the Dynamo version, run mode, inputs, every Python node with its engine and safety check result, the Revit nodes, and the packages it cannot run without. |
+| `scripts/db_new_csharp.py` | Creates a complete C# add-in project from starter files: one project that builds for Revit 2021 to 2027, a new AddInId, ribbon buttons with light and dark icons, four commands that follow the cards, an installer and Visual Studio debug settings. GitHub builds it for all seven years on every push; it has not been loaded in Revit yet. |
 | `scripts/db_new_pyrevit.py` | Creates a complete pyRevit button from starter files (both starters have run in Revit 2024; see [TESTING.md](TESTING.md)): selection scope, one undo step, worksharing skips, result report, light and dark icons. |
 
-All four use only Python's standard library and are covered by the tests in `tests/`. You can also run them yourself, without an assistant:
+All five use only Python's standard library and are covered by the tests in `tests/`. You can also run them yourself, without an assistant:
 
     python skills/db-addin-builder/scripts/db_check.py path/to/your/extension
     python skills/db-addin-builder/scripts/db_decode.py error.txt
@@ -59,6 +60,8 @@ They need an assistant that can run code. In a plain chat the assistant applies 
 **Architecture checks** scale with the tool (script, team tool, product): logic separated from the API, nothing heavy at Revit startup, no static documents, a deliberate home for data, writable settings and logs, one codebase for all years, library clashes, narrow events, and a real install and update path.
 
 **Beginner mode** is for architects and BIM coordinators building a first tool with AI: whole files with exact folder paths, one step at a time, plain words, safety rules for trying a tool on a model, and what to copy when something fails.
+
+**For developers: checks in your own repository.** The safety check runs as a GitHub Action (`uses: AjayVardhu/db-addin-builder@main`, findings appear on the changed lines of a pull request) and as a [pre-commit](https://pre-commit.com) hook (`id: db-check`). A reusable workflow builds any add-in that follows the starter's layout for every Revit year without Revit installed: `uses: AjayVardhu/db-addin-builder/.github/workflows/revit-build.yml@main`. `pip install git+https://github.com/AjayVardhu/db-addin-builder` gives the commands `db-check`, `db-decode` and `db-dyn`.
 
 **Excel and CSV.** Export a list, edit it in Excel, import it back: rows matched by `UniqueId`, only changed cells written, a preview before writing. Two small helpers ship with the skill, `dbcsv.py` for pyRevit and `DbCsv.cs` for C#. They need no Excel and no packages, and they avoid three faults found in IronPython 2.7 while testing (see [data-exchange.md](skills/db-addin-builder/references/data-exchange.md)).
 
@@ -78,7 +81,7 @@ Ran in Revit so far (Revit 2024.3, pyRevit 6.5.4, IronPython 2.7.12, 28 Nov 2026
 | Card 2, pyRevit: 13 doors changed as one named Undo entry, one Ctrl+Z reverts all | Passed |
 | Card 3, pyRevit: typed lengths read by Revit in metric and imperial projects (`1000`, `1.5m`, `3' 0"`, `900mm`), bad input rejected | Passed |
 
-Everything else, including all C# and Dynamo code and every other Revit year, is not yet run in Revit. The C# patterns of cards 1 to 7, 9 and 10 and the data exchange page compile against the API of every year from 2021 to 2027. The two CSV helpers have run outside Revit: `dbcsv.py` in IronPython 2.7.12 and CPython 3, `DbCsv.cs` on .NET Framework 4.8 and .NET 8. The full log is in [TESTING.md](TESTING.md). Treat the rest as drafts until that table fills in.
+Everything else, including all C# and Dynamo code and every other Revit year, is not yet run in Revit. The C# patterns of cards 1 to 7, 9 and 10 and the data exchange page compile against the API of every year from 2021 to 2027. The C# starter project builds for the same seven years and its installer runs on GitHub's Windows machines; it has not been loaded in Revit. The two CSV helpers have run outside Revit: `dbcsv.py` in IronPython 2.7.12 and CPython 3, `DbCsv.cs` on .NET Framework 4.8 and .NET 8. The full log is in [TESTING.md](TESTING.md). Treat the rest as drafts until that table fills in.
 
 ## Revit versions
 
@@ -86,7 +89,7 @@ The skill targets Revit 2021 to 2027 and tells the assistant how to write one co
 
 ## Security and privacy
 
-- **The scripts are local and read-only by default.** `db_check.py`, `db_decode.py` and `db_dyn.py` only read the files you name and print a report. `db_new_pyrevit.py` writes only into the folder you give it with `--out`. All four use Python's standard library only: no packages to install, no network calls, no telemetry. Read them; they are short.
+- **The scripts are local and read-only by default.** `db_check.py`, `db_decode.py` and `db_dyn.py` only read the files you name and print a report. `db_new_pyrevit.py` and `db_new_csharp.py` write only into the folder you give them with `--out`. All five use Python's standard library only: no packages to install, no network calls, no telemetry. Read them; they are short.
 - **The skill itself is text.** It tells an assistant how to write Revit code; it does not run anything inside Revit. Code an assistant writes with it still needs your review and a test on a copy of the model.
 - **What you paste into an AI is your responsibility.** Do not paste client names, model files or contract details; follow your company's AI policy. The skill reminds beginners of this (see `references/beginner.md`).
 
@@ -122,7 +125,7 @@ Then just ask for a Revit tool as usual. The skill loads when the request matche
 
 ## Roadmap
 
-One skill covers every stage. Next, in order: a C# starter with a multi-year build, then running the remaining cards in Revit 2024 (cards 1, 4, 5, 6, 7, 9, 10 and the data exchange buttons), the benchmark answers, and the decoder's most common errors.
+One skill covers every stage. Next, in order: loading the C# starter in Revit 2024, running the remaining cards there (cards 1, 4, 5, 6, 7, 9, 10 and the data exchange buttons), migration notes per year and a release page, then the benchmark answers and the decoder's most common errors.
 
 ## License
 
