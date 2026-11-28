@@ -113,8 +113,17 @@ class EditorWindow(forms.WPFWindow):
 
         def work(uiapp):
             doc = uiapp.ActiveUIDocument.Document
-            with revit.Transaction("Set Mark", doc=doc):
+            t = DB.Transaction(doc, "Set Mark")   # own transaction: see card 2
+            t.Start()
+            try:
                 pass  # write here
+                kept = t.Commit() == DB.TransactionStatus.Committed
+            except Exception:
+                if t.HasStarted() and not t.HasEnded():
+                    t.RollBack()
+                raise
+            if not kept:
+                forms.alert("Revit did not keep the change.")
 
         self.handler.work = work
         self.ex_event.Raise()
