@@ -116,3 +116,19 @@ jobs:
           if pre-commit try-repo . db-check --files bad_example.py; then echo "hook did not stop a faulty file"; exit 1; fi
           git rm -q --cached bad_example.py && rm bad_example.py
 
+  # Builds the pyRevit test extension for the Revit test sessions and keeps it as a download.
+  test-extension:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python tools/make_test_extension.py --out ext
+      - run: python skills/db-addin-builder/scripts/db_check.py ext
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MyTools-pyRevit-tests
+          path: ext/
+          if-no-files-found: error
+
