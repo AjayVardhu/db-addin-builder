@@ -256,7 +256,7 @@ class ErrorDecoder(unittest.TestCase):
         for e in self.d.ERRORS:
             for key in self.d.REQUIRED:
                 self.assertTrue(e.get(key), "{} missing {}".format(e.get("id"), key))
-            self.assertIn(e["evidence"], ("From docs", "From forum", "Ran in IronPython 2.7.12"), e["id"])
+            self.assertIn(e["evidence"], ("From docs", "From forum", "Ran in IronPython 2.7.12", "Reproduced in a build"), e["id"])
             self.assertTrue(e["source"].startswith("https://"), e["id"])
             for path in re.findall(r"(?:references|assets|scripts)/[\w./-]+\.(?:md|py)", e["card"]):
                 self.assertTrue((SKILL / path).exists(), "{}: {}".format(e["id"], path))
@@ -572,7 +572,9 @@ class ReviewFindings(unittest.TestCase):
         import db_decode
         line = ("error CS0104: 'Line' is an ambiguous reference between 'Autodesk.Revit.DB.Line' and "
                 "'System.Windows.Shapes.Line'")
-        self.assertEqual(db_decode.decode(line), [])
+        self.assertEqual(db_decode.decode(line)[0][1]["id"], "ambiguous-wpf-revit")
+        self.assertEqual(db_decode.decode("error CS0104: 'Timer' is an ambiguous reference between "
+                                          "'System.Threading.Timer' and 'System.Timers.Timer'"), [])
         self.assertEqual(db_decode.decode("UnicodeEncodeError: 'charmap' codec can't encode character"), [])
 
     def test_csv_edge_cases(self):
@@ -597,4 +599,87 @@ class ReviewFindings(unittest.TestCase):
         for text in ('{"Nodes": [], "View": []}', '{"Nodes": [], "View": {"Dynamo": "x", "NodeViews": 3}}',
                      '{"Nodes": [5], "NodeLibraryDependencies": {"a": 1}}'):
             self.assertEqual(db_dyn.inventory(text)["python_nodes"], [])
+
+
+class CSharpStarter(unittest.TestCase):
+    def test_generator_makes_a_complete_renamed_project(self):
+        import db_new_csharp
+        with tempfile.TemporaryDirectory() as tmp:
+            out = io.StringIO()
+            old, sys.stdout = sys.stdout, out
+            try:
+                db_new_csharp.main(["--out", tmp, "--name", "Door Tools", "--vendor", "A & V <Studio>", "--panel", "QA"])
+            finally:
+                sys.stdout = old
+            project = Path(tmp) / "DoorTools"
+            for name in ("DoorTools.csproj", "DoorTools.addin", "App.cs", "Compat.cs", "Tools.cs", "ReportCommand.cs",
+                         "WriteCommand.cs", "PickCommand.cs", "ModelessCommand.cs", "Install.cmd",
+                         "Properties/launchSettings.json", "Resources/icon32.png", "Resources/icon16.dark.png"):
+                self.assertTrue((project / name).is_file(), name)
+            for path in project.rglob("*"):
+                if path.is_file() and path.suffix != ".png":
+                    self.assertNotIn("DbStarter", path.read_text(encoding="utf-8"), path.name)
+            import xml.dom.minidom
+            xml.dom.minidom.parse(str(project / "DoorTools.csproj"))
+            manifest = xml.dom.minidom.parse(str(project / "DoorTools.addin"))
+            addin_id = manifest.getElementsByTagName("AddInId")[0].firstChild.data
+            self.assertNotEqual(addin_id, "00000000-0000-0000-0000-000000000000")
+            self.assertIn(addin_id, out.getvalue())
+            self.assertEqual(manifest.getElementsByTagName("VendorDescription")[0].firstChild.data, "A & V <Studio>")
+            self.assertEqual(manifest.getElementsByTagName("FullClassName")[0].firstChild.data, "DoorTools.App")
+            json.loads((project / "Properties" / "launchSettings.json").read_text(encoding="utf-8"))
+            app = (project / "App.cs").read_text(encoding="utf-8")
+            self.assertIn('TabName = "Door Tools"', app)
+            self.assertIn('PanelName = "QA"', app)
+            self.assertIn(b"\r\n", (project / "Install.cmd").read_bytes())
+            self.assertEqual(db_check.main([tmp, "--strict"]), 0)
+            with self.assertRaises(SystemExit):
+                db_new_csharp.main(["--out", tmp, "--name", "Door Tools"])
+
+    def test_names_become_safe_identifiers(self):
+        import db_new_csharp
+        self.assertEqual(db_new_csharp.identifier("door tools 2"), "DoorTools2")
+        self.assertEqual(db_new_csharp.identifier("3D helper"), "Addin3DHelper")
+        self.assertEqual(db_new_csharp.identifier("class"), "ClassAddin")
+        self.assertEqual(db_new_csharp.identifier("tools"), "ToolsAddin")
+        for bad in ("!!!", "x", "\u95e8 \u5de5\u5177"):
+            with self.assertRaises(SystemExit):
+                db_new_csharp.identifier(bad)
+        # A namespace named like a class the starter uses would hide that class and break the build.
+        for name, expected in (("Element", "ElementAddin"), ("Text Box", "TextBoxAddin"), ("Window", "WindowAddin"),
+                               ("Task Dialog", "TaskDialogAddin"), ("con", "ConAddin"),
+                               ("T\u00fcr\u00f6ffner", "Turoffner")):
+            self.assertEqual(db_new_csharp.identifier(name), expected)
+
+    def test_installer_has_no_blocks_that_break_on_special_characters(self):
+        text = (SKILL / "assets" / "csharp" / "starter" / "Install.cmd").read_text(encoding="ascii")
+        self.assertNotRegex(text, r"(?m)^\s*if .*\($", "paths inside ( ) blocks break on a ) in a user name")
+        self.assertNotRegex(text, r"-Command \"[^\"]*'%", "paths must reach PowerShell as $env: variables")
+
+    def test_revit_only_leaves_other_code_alone(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "plain.py").write_text('import dataclasses\nx = f"{1}"\n', encoding="utf-8")
+            (Path(tmp) / "console.cs").write_text("class P { void M() { Task.Run(() => 1); } }\n", encoding="utf-8")
+            (Path(tmp) / "tool.py").write_text('from pyrevit import revit\nx = f"{1}"\n', encoding="utf-8")
+            self.assertEqual(db_check.main([tmp]), 1)
+            out = io.StringIO()
+            old, sys.stdout = sys.stdout, out
+            try:
+                code = db_check.main([tmp, "--revit-only", "--json"])
+            finally:
+                sys.stdout = old
+            files = [entry["file"] for entry in json.loads(out.getvalue())["files"]]
+            self.assertEqual(code, 1)
+            self.assertEqual([Path(f).name for f in files], ["tool.py"])
+
+    def test_starter_sources_follow_the_cards(self):
+        starter = SKILL / "assets" / "csharp" / "starter"
+        for path in starter.glob("*.cs"):
+            with self.subTest(file=path.name):
+                found = [f["rule"] for f in db_check.check_text(path.read_text(encoding="utf-8"), "cs")]
+                self.assertEqual(found, [])
+        project = (starter / "DbStarter.csproj").read_text(encoding="utf-8")
+        for year, framework in (("2024", "net48"), ("2025", "net8.0-windows"), ("2027", "net10.0-windows")):
+            self.assertRegex(project, r"<RevitVersion>%s</RevitVersion><TargetFramework>%s<" % (year, re.escape(framework)))
+        self.assertNotIn("--", re.sub(r"<!--|-->", "", project), "a double dash inside an XML comment breaks the file")
 
