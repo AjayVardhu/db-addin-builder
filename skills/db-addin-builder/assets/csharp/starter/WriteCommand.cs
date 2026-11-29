@@ -75,7 +75,7 @@ namespace DbStarter
                 catch (Exception ex)
                 {
                     if (t.HasStarted() && !t.HasEnded()) t.RollBack();
-                    TaskDialog.Show(Title, "Nothing was changed. Revit reported:\n\n" + ex.Message);
+                    message = "Nothing was changed. Revit reported: " + ex.Message;     // Revit shows this text
                     return Result.Failed;
                 }
             }
@@ -84,7 +84,7 @@ namespace DbStarter
             {
                 TaskDialog.Show(Title, "Nothing was changed. Revit did not keep the change; " +
                                        "the warning or error it showed explains why.");
-                return Result.Failed;
+                return Result.Cancelled;        // already explained above; Cancelled shows no second dialog
             }
 
             if (Tools.Report(Title, "Changed: " + changed + "   Skipped: " + skipped.Count + "   Scope: " + scope +
