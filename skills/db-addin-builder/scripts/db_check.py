@@ -9,6 +9,7 @@ Standard library only. Python 3.8 or later.
   python db_check.py - --lang pyrevit < pasted.py      check pasted code from standard input
   python db_check.py <path> --json                     machine-readable output
   python db_check.py <path> --github                   GitHub Actions annotations on the changed lines
+  python db_check.py <path> --revit-only               leave out files that do not mention Revit at all
   python db_check.py --rules-md                        print the rules as a Markdown checklist
 
 Languages for --lang: pyrevit, pyrevit-cpython, dynamo, cs
@@ -166,6 +167,10 @@ FILE_RULE = {r[0]: r for r in FILE_RULES_DOC}
 
 TXN = r"(?<![A-Za-z])Transaction\s*\("
 WRITES = r"\.Set\s*\(|\.Delete\s*\(|\bCreate\.\w+\s*\(|ElementTransformUtils\.\w+\s*\("
+
+
+# What marks a file as Revit code, for --revit-only.
+REVIT_CODE = r"Autodesk\.Revit|\bpyrevit\b|RevitServices|RevitAPI|__revit__|\bRevitNodes\b"
 
 
 def detect(path, text):
@@ -427,7 +432,7 @@ def check_text(text, lang, suppressed=None):
             results.append(file_finding("heavy-startup"))
 
     if re.search(WRITES, code) and re.search(r"\b(for|foreach|while)\b", code) \
-            and not re.search(r"IsWorkshared|GetCheckoutStatus", code):
+            and not re.search(r"IsWorkshared|GetCheckoutStatus|[Ww]orkshar\w*\s*\(", code):
         results.append(file_finding("workshared-unchecked"))
 
     results, hidden = apply_ignores(text, results)
@@ -492,6 +497,9 @@ def main(argv=None):
     parser.add_argument("--json", action="store_true", help="print JSON")
     parser.add_argument("--github", action="store_true", help="print GitHub Actions annotations")
     parser.add_argument("--strict", action="store_true", help="warnings also fail")
+    parser.add_argument("--revit-only", action="store_true",
+                        help="leave out files that do not mention Revit, pyRevit or Dynamo's Revit services "
+                             "(for repositories that also hold other code)")
     parser.add_argument("--rules-md", action="store_true", help="print the rules as Markdown")
     args = parser.parse_args(argv)
 
@@ -502,7 +510,7 @@ def main(argv=None):
         parser.print_help()
         return 2
 
-    report = []
+    report, not_revit = [], []
     if args.paths == ["-"]:
         text = sys.stdin.read()
         lang = args.lang or detect(None, text)
@@ -520,6 +528,9 @@ def main(argv=None):
                 continue
             if re.search(r"db-check:\s*skip-file", text):
                 report.append({"file": str(path), "language": None, "findings": [], "suppressed": [], "skipped": True})
+                continue
+            if args.revit_only and not re.search(REVIT_CODE, text):
+                not_revit.append(str(path))
                 continue
             lang = detect(path, text)
             hidden = []
@@ -568,7 +579,9 @@ def main(argv=None):
                 for item in entry["suppressed"]:
                     print("  %s %s  [%s]" % (entry["file"], "line %d" % item["line"] if item["line"] else "file",
                                              item["rule"]))
-        if not report:
+        if not_revit:
+            print("Left out, no Revit code in them (--revit-only): %d file(s)." % len(not_revit))
+        if not report and not not_revit:
             print("No .py, .cs, .csproj or .dyn files found.")
         print("A clean result means none of these known faults were found. It does not prove the tool works in Revit.")
 

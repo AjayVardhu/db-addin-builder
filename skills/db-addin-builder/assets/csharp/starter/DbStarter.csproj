@@ -1,0 +1,124 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    One project, one build per Revit year. From db.Addin Builder.
+
+      dotnet build -c R24                      build for Revit 2024 (needs Revit 2024 installed)
+      dotnet build -c R24 -p:DeployToRevit=true    build, then install for the current user (close Revit first)
+      dotnet build -c R27 -p:RevitApiFromNuGet=true    build for a year that is not installed
+
+    In Visual Studio: pick R24 (or another year) in the configuration box, press F5.
+    The build installs the add-in for the current user and Revit starts under the debugger.
+  -->
+
+  <PropertyGroup>
+    <Configurations>R21;R22;R23;R24;R25;R26;R27</Configurations>
+    <AssemblyName>DbStarter</AssemblyName>
+    <RootNamespace>DbStarter</RootNamespace>
+    <Version>0.1.0</Version>
+    <OutputType>Library</OutputType>
+    <UseWPF>true</UseWPF>
+    <!-- Revit's own API files use Windows Forms as well as WPF. Without this line the builds for
+         Revit 2025 and later warn about conflicting versions of System.Drawing (MSB3277). -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <PlatformTarget>x64</PlatformTarget>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>portable</DebugType>
+    <Optimize>false</Optimize>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <!-- Libraries added later from NuGet are copied next to the add-in in every year, not only up to 2024. -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <!-- Revit year and runtime for each configuration. This is the only place years are listed. -->
+  <PropertyGroup Condition="'$(Configuration)'=='R21'"><RevitVersion>2021</RevitVersion><TargetFramework>net48</TargetFramework></PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='R22'"><RevitVersion>2022</RevitVersion><TargetFramework>net48</TargetFramework></PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='R23'"><RevitVersion>2023</RevitVersion><TargetFramework>net48</TargetFramework></PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='R24'"><RevitVersion>2024</RevitVersion><TargetFramework>net48</TargetFramework></PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='R25'"><RevitVersion>2025</RevitVersion><TargetFramework>net8.0-windows</TargetFramework></PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='R26'"><RevitVersion>2026</RevitVersion><TargetFramework>net8.0-windows</TargetFramework></PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='R27'"><RevitVersion>2027</RevitVersion><TargetFramework>net10.0-windows</TargetFramework></PropertyGroup>
+  <!-- No configuration given (plain "dotnet build", or Debug/Release): build for Revit 2024. -->
+  <PropertyGroup Condition="'$(RevitVersion)'==''"><RevitVersion>2024</RevitVersion><TargetFramework>net48</TargetFramework></PropertyGroup>
+
+  <PropertyGroup>
+    <OutputPath>bin\$(RevitVersion)\</OutputPath>
+    <DefineConstants>$(DefineConstants);R$(RevitVersion)</DefineConstants>
+    <!-- PRE2022 and PRE2024 mark the years before an API change. Use them only in Compat.cs. -->
+    <DefineConstants Condition="'$(RevitVersion)'=='2021'">$(DefineConstants);PRE2022;PRE2024</DefineConstants>
+    <DefineConstants Condition="'$(RevitVersion)'=='2022' Or '$(RevitVersion)'=='2023'">$(DefineConstants);PRE2024</DefineConstants>
+    <!-- Pressing F5 in Visual Studio installs the build so Revit loads exactly what was built. -->
+    <DeployToRevit Condition="'$(DeployToRevit)'=='' And '$(BuildingInsideVisualStudio)'=='true'">true</DeployToRevit>
+    <RevitAddinsFolder>$(AppData)\Autodesk\Revit\Addins\$(RevitVersion)</RevitAddinsFolder>
+  </PropertyGroup>
+
+  <!-- The Revit API. Private=false: RevitAPI.dll must never be copied next to the add-in. -->
+  <ItemGroup Condition="'$(RevitApiFromNuGet)'!='true'">
+    <Reference Include="RevitAPI">
+      <HintPath>$(ProgramW6432)\Autodesk\Revit $(RevitVersion)\RevitAPI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="RevitAPIUI">
+      <HintPath>$(ProgramW6432)\Autodesk\Revit $(RevitVersion)\RevitAPIUI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+  <!-- For a Revit year that is not installed, and for builds on GitHub: the API from a NuGet package. -->
+  <ItemGroup Condition="'$(RevitApiFromNuGet)'=='true'">
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="$(RevitVersion).*" ExcludeAssets="runtime" />
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" Version="$(RevitVersion).*" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Resources\*.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="DbStarter.addin" />
+    <None Include="Install.cmd" />
+  </ItemGroup>
+
+  <!--
+    Install for the current user (no admin rights): the files go to
+    %AppData%\Autodesk\Revit\Addins\<year>\DbStarter\ and the manifest next to that folder,
+    with the full path of the DLL written into it. Close Revit first: Revit locks a loaded DLL.
+  -->
+  <Target Name="CheckRevitApi" BeforeTargets="ResolveAssemblyReferences" Condition="'$(RevitApiFromNuGet)'!='true' And !Exists('$(ProgramW6432)\Autodesk\Revit $(RevitVersion)\RevitAPI.dll')">
+    <Error Text="Revit $(RevitVersion) is not installed on this computer, so its API files are missing. Choose a year that is installed, or build with -p:RevitApiFromNuGet=true to take the API from a NuGet package." />
+  </Target>
+
+  <Target Name="DeployToRevitAddins" AfterTargets="Build" Condition="'$(DeployToRevit)'=='true' And '$(AppData)'!=''">
+    <ItemGroup>
+      <BuiltFiles Include="$(OutDir)**\*" />
+    </ItemGroup>
+    <PropertyGroup>
+      <InstalledDll>$(RevitAddinsFolder)\$(AssemblyName)\$(AssemblyName).dll</InstalledDll>
+      <!-- The path goes into an XML file, so the characters XML reserves are written as entities. -->
+      <InstalledDllXml>$(InstalledDll.Replace('&amp;', '&amp;amp;').Replace('&lt;', '&amp;lt;').Replace('&gt;', '&amp;gt;'))</InstalledDllXml>
+      <ManifestTemplate>$(MSBuildProjectDirectory)\DbStarter.addin</ManifestTemplate>
+      <ManifestText>$([System.IO.File]::ReadAllText($(ManifestTemplate)).Replace('ASSEMBLY_PATH', $(InstalledDllXml)))</ManifestText>
+    </PropertyGroup>
+    <Copy SourceFiles="@(BuiltFiles)" DestinationFolder="$(RevitAddinsFolder)\$(AssemblyName)\%(RecursiveDir)" />
+    <WriteLinesToFile File="$(RevitAddinsFolder)\$(AssemblyName).addin" Lines="$([MSBuild]::Escape($(ManifestText)))" Overwrite="true" Encoding="UTF-8" />
+    <Message Importance="high" Text="Installed for Revit $(RevitVersion): $(RevitAddinsFolder)\$(AssemblyName).addin" />
+  </Target>
+
+  <!--
+    A folder to hand to someone else:  dotnet build -c R24 "-t:Package"   (keep the quotes)
+    Makes dist\Revit 2024\ with the add-in folder, the manifest and Install.cmd. Zip that folder and send it.
+  -->
+  <Target Name="Package" DependsOnTargets="Build">
+    <ItemGroup>
+      <PackageFiles Include="$(OutDir)**\*" />
+    </ItemGroup>
+    <PropertyGroup>
+      <PackageFolder>$(MSBuildProjectDirectory)\dist\Revit $(RevitVersion)</PackageFolder>
+    </PropertyGroup>
+    <Copy SourceFiles="@(PackageFiles)" DestinationFolder="$(PackageFolder)\$(AssemblyName)\%(RecursiveDir)" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\DbStarter.addin;$(MSBuildProjectDirectory)\Install.cmd" DestinationFolder="$(PackageFolder)" />
+    <WriteLinesToFile File="$(PackageFolder)\revit-year.txt" Lines="$(RevitVersion)" Overwrite="true" />
+    <Message Importance="high" Text="Package ready: $(PackageFolder)" />
+  </Target>
+
+</Project>

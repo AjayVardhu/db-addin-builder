@@ -57,6 +57,7 @@ If a fact stays unknown, state the assumption in one line and continue.
 | Moving a Dynamo graph to pyRevit or C#, or an existing tool to a newer Revit year | references/upgrade.md |
 | More than one Revit year, "any version", or a member that may not exist in the target year | references/version-matrix.md |
 | A .csproj, .addin manifest, build per Revit year, ElementId numbers | references/versions.md |
+| Starting a C# add-in, building or installing it, an add-in that does not appear in Revit, breakpoints | references/debugging.md |
 | Any pyRevit script, bundle or form | references/pyrevit.md |
 | Any dialog, message, ribbon button or icon | references/ux-defaults.md |
 | A tool with several commands, a tool other people will use, stored data, settings, startup code, events, or a review of an add-in's structure | references/architecture.md |
@@ -94,13 +95,19 @@ Fix every ERROR before the user sees the code. Fix each WARN or say why it is ac
 
 To review an existing codebase, run the check on the whole folder first and read only the files it flags, then the entry points.
 
-## 5. Start new pyRevit tools from the starter
+## 5. Start new tools from the starters
 
-Do not write a new pyRevit button from scratch. When you can run code:
+Do not write a new pyRevit button or a new C# add-in project from scratch. When you can run code:
 
 `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind read|write`
 
 It creates the full extension folder, a script that already follows the cards (selection scope, one undo step, worksharing skips, result report), `bundle.yaml`, light and dark icons, and `lib/dbcompat.py` (year differences, units, parameters) and `lib/dbcsv.py` (CSV files Excel can read). Then edit the generated `script.py` for the user's job. Use `--kind read` for a first tool. When you cannot run code, copy the matching file from `assets/pyrevit/` instead.
+
+For a C# add-in:
+
+`python scripts/db_new_csharp.py --out <folder> --name "<Name>"`
+
+It creates one project that builds for Revit 2021 to 2027, with a new AddInId, ribbon buttons with light and dark icons, four commands that follow the cards (read only, write, pick, a window that stays open), an installer and Visual Studio debug settings. Then edit `WriteCommand.cs` or `ReportCommand.cs` for the user's job. Build, install and debug steps: references/debugging.md.
 
 ## 6. Finish honestly
 
