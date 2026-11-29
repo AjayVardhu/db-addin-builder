@@ -164,6 +164,9 @@ Checked with the C# compiler and stand-in classes shaped like the documented Rev
 
 ## Revit tests waiting for a session (Phase 2 and 3)
 
+The steps, with the expected result of each, are in `revit-tests/TEST-SESSION.md`. GitHub builds both downloads on every push: `MyTools-pyRevit-tests` (from `tools/make_test_extension.py`) and `DbTestAddin-Revit2024`.
+
+
 | Test | Files | What it settles |
 |---|---|---|
 | Card 9, Esc during a pick | `revit-tests/pick_esc_script.py` (tests A, B, C) | The exception type and message text Revit gives on Esc; that the handled pattern and `revit.pick_element` end quietly |
