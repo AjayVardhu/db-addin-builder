@@ -11,7 +11,9 @@ namespace DbStarter
         public bool AllowReference(Reference reference, XYZ position) { return false; }
     }
 
-    [Transaction(TransactionMode.ReadOnly)]
+    // Manual, with no transaction opened: this command reads only. (ReadOnly mode is stricter than
+    // needed and has not been tried with picking or selecting by this project.)
+    [Transaction(TransactionMode.Manual)]
     public class PickCommand : IExternalCommand
     {
         private const string Title = "Pick Wall";

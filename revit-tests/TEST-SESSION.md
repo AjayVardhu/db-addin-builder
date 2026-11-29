@@ -1,0 +1,188 @@
+# Revit test session - Phase 2 and Phase 3
+
+For Revit 2024 with pyRevit. Written so the session needs no planning: do one test, write down or screenshot the result, go to the next. Every test says what should happen. Anything different is a finding, not a failure on your side: note it and continue.
+
+**Use a copy of a model, never a live project.** A copy with at least 10 doors and a few walls is enough. Save the copy before you start.
+
+Time: about 60 minutes in total. The tests are independent; stop after any of them.
+
+## Setup (10 minutes)
+
+### S1. pyRevit test extension
+
+1. On GitHub, open the repository, the **Actions** tab, the newest run named **Checks** with a green tick, and scroll to **Artifacts** at the bottom.
+2. Download **MyTools-pyRevit-tests**. It is a zip.
+3. Close Revit.
+4. Delete the old folder `D:\pyRevit-Extensions\MyTools.extension`.
+5. Unzip the download so that `D:\pyRevit-Extensions\MyTools.extension` exists again.
+6. Start Revit 2024 and open the copy of the model.
+
+Expected: a **MyTools** tab with a **Tests** panel and 8 buttons: Doors Without Mark, Set Comments, Move Up, Pick Esc Test, Doors To CSV, Doors From CSV, Modeless A, Modeless B.
+
+If the tab is missing: pyRevit tab, Settings, Custom Extension Directories must list `D:\pyRevit-Extensions` (the parent folder), then Reload.
+
+### S2. C# test add-in
+
+1. From the same Artifacts list download **DbTestAddin-Revit2024**.
+2. Right-click the downloaded zip, **Properties**, tick **Unblock** if it is shown, OK.
+3. Unzip it anywhere, for example the Desktop.
+4. Close Revit.
+5. Open the folder **Revit 2024** inside it and double-click **Install.cmd**. If Windows asks whether to run it, choose Run (More info, Run anyway).
+
+Expected: a black window that says `Installed DbTestAddin for Revit 2024.` Press a key to close it.
+
+6. Start Revit 2024.
+
+Expected: Revit asks about an unsigned add-in named DbTestAddin. Choose **Always Load**. A **Db Test Addin** tab appears with 4 buttons: Doors Without Mark, Set Comments, Pick Wall, Comment Editor.
+
+Record for S2: the exact text of the unsigned add-in question (screenshot), and whether the buttons have icons.
+
+To remove the add-in later: delete the folder `DbTestAddin` and the file `DbTestAddin.addin` in `%AppData%\Autodesk\Revit\Addins\2024`.
+
+---
+
+## Part 1 - pyRevit (MyTools tab)
+
+### T1. Starters again (3 minutes)
+
+The two starters changed since they last passed (they now find parameters in any Revit language).
+
+1. Click **Doors Without Mark** with nothing selected.
+   Expected: a report with a count of doors checked and doors with an empty Mark. The model is not changed.
+2. Select 3 doors. Click **Set Comments**. Confirm.
+   Expected: a report "Changed: 3". Comments of the 3 doors is `CHECKED`.
+3. Press Ctrl+Z once.
+   Expected: all 3 are reverted by that one Ctrl+Z.
+4. Select one door or wall. Click **Move Up**, type `500` (in a metric project), OK.
+   Expected: it moves up 500 mm and the report states the distance in the project's units. One Ctrl+Z puts it back. (This passed on 28 Nov; the helper behind it was touched since.)
+
+### T2. Esc during a pick - card 9 (5 minutes)
+
+Click **Pick Esc Test**. A list of three tests appears. Run it three times, once for each.
+
+1. Choose **A - raw pick, not handled**. When Revit waits for a pick, press **Esc**.
+   Expected: the output window shows "A - what Revit raised on Esc" with a Type, "Is OperationCanceledException: True", and a Message.
+   **Record: screenshot of this window.** The message text goes into the error decoder.
+2. Choose **B - raw pick, handled**. Press **Esc**.
+   Expected: only a small message "B: Esc was handled...". No error window, no red text.
+3. Choose **C - pyRevit pick_element**. Press **Esc**.
+   Expected: a small message "C: revit.pick_element returned None on Esc. PASS."
+4. Open the Undo list (the arrow beside Undo).
+   Expected: nothing new was added by these three runs.
+
+### T3. Excel round trip - data exchange (15 minutes)
+
+Preparation: pick one door and set its **Mark** to `001` and its **Comments** to `Tür, links` (copy this text; it has an accented letter and a comma).
+
+1. Click **Doors To CSV** with nothing selected. Save as `Doors.csv` on the Desktop.
+   Expected: a report "Exported: N door(s) from the whole model | Model unchanged".
+2. Open `Doors.csv` in Excel.
+   Expected: one row per door. Columns: UniqueId, ElementId (read only), Level (read only), Mark, Comments, Sill Height with a unit in square brackets. `Tür, links` shows correctly, in one cell.
+   **Record: what the Mark cell `001` shows in Excel** (probably `1`; this is Excel's doing and the test wants to see it).
+3. In Excel: sort the rows by the Level column. Change **Comments** on two other doors to `TEST A` and `TEST B`. Change nothing else.
+4. File, Save As, type **CSV UTF-8 (Comma delimited)**, same name. Close Excel.
+5. Click **Doors From CSV** and pick the file.
+   Expected: a question listing the cells that differ, as `Comments: '' -> 'TEST A'`. It lists the 2 comments you changed. If Excel changed `001` to `1`, that Mark is listed too.
+   **Record: screenshot of this question.**
+6. Choose Yes.
+   Expected: a report "Changed: N cell(s)" with a table of Was and Now. The two doors you edited have the new Comments, although the rows were sorted.
+7. Press Ctrl+Z once.
+   Expected: every change from the import is reverted by that one Ctrl+Z.
+8. Click **Doors From CSV** again with the same file and choose Yes.
+   Then click it a third time with the same file.
+   Expected the third time: "Nothing was changed. No cell differs from the model." and nothing new in the Undo list.
+9. Open `Doors.csv` in Excel and leave it open. Click **Doors To CSV** and save over the same file.
+   Expected: a plain message that the file could not be written and to close it in Excel. **Record: screenshot**, whatever appears (a plain message or a red error both tell us something).
+10. In Excel: File, Save As, type **CSV (Comma delimited)** (not UTF-8), name `Doors-ansi.csv`. Close Excel. Click **Doors From CSV** and pick `Doors-ansi.csv`.
+    Expected: a message that the file is not saved as UTF-8 and how to save it. Nothing is changed.
+
+### T4. Window that stays open - card 1 (10 minutes)
+
+**Save the model first.** Test A may crash Revit; that is what it checks.
+
+1. Click **Modeless A**. A small window opens and stays open.
+2. With the window open, select 2 doors in Revit. Type `MODELESS A` in the window and click Apply.
+   Expected: Comments of the 2 doors becomes `MODELESS A`. Revit does not crash and shows no error.
+3. Select 2 other doors, click Apply again.
+   Expected: the same, for the new doors.
+4. Close the window. Press Ctrl+Z twice.
+   Expected: each Apply is one Undo entry.
+   **Record: what happened at steps 2 and 3**: worked, an error window (screenshot it), or a crash.
+5. If Revit crashed, restart it and reopen the copy. Then repeat steps 1 to 4 with **Modeless B**.
+   **Record the same for B.** The difference between A and B is the point of this test.
+
+---
+
+## Part 2 - C# add-in (Db Test Addin tab)
+
+### T5. The add-in loads (2 minutes)
+
+Already seen in setup S2. Record: tab present yes or no; icons present yes or no; hover over a button and note the tooltip (it ends with a version number).
+
+### T6. Doors Without Mark, read only (2 minutes)
+
+1. Nothing selected. Click **Doors Without Mark**.
+   Expected: a dialog "Checked: N (whole model) Empty Mark: M". If M is more than 0 it asks whether to select them.
+2. Choose Yes.
+   Expected: those doors are selected. The Undo list has nothing new.
+
+### T7. Set Comments, write (5 minutes)
+
+1. Select 3 doors. Click **Set Comments**.
+   Expected: a question "Set Comments to 'CHECKED' on 3 element(s) from the selection?"
+2. Choose Yes.
+   Expected: "Changed: 3 Skipped: 0 Scope: selection" and "One Ctrl+Z undoes this whole change."
+3. Open the Undo list.
+   Expected: exactly one new entry, "Set Comments on elements".
+4. Press Ctrl+Z once. Expected: all 3 reverted.
+5. Select the same 3 doors and click **Set Comments**, Yes. Then, with them still selected, click **Set Comments** again.
+   Expected the second time: "Nothing to change. 3 element(s) checked." with "Skipped: 3" and a link "Select the skipped elements". Show details lists each as "Already 'CHECKED'". No new Undo entry.
+6. Clear the selection (Esc). Click **Set Comments**.
+   Expected: "Nothing is selected. Use every element visible in the active view instead?" Choose **No**.
+   Expected: nothing happens, no error dialog.
+
+### T8. Pick Wall, Esc (3 minutes)
+
+1. Click **Pick Wall**. Look at the bottom-left status bar.
+   Expected: it reads "Pick a wall (Esc to cancel)". Moving over doors or floors does not highlight them; walls do.
+2. Press **Esc**.
+   Expected: nothing. No error dialog of any kind.
+   **Record: if any dialog appears, screenshot it.**
+3. Click **Pick Wall** again and click a wall.
+   Expected: a dialog with the wall type name and "Length:" in the project's units, as Properties shows it.
+
+### T9. Comment Editor, window that stays open (8 minutes)
+
+**Save the model first.**
+
+1. Click **Comment Editor**. A small window opens.
+   Expected: the cursor is already in the text box.
+2. Type `CSHARP` in the box.
+   **Record: does typing work normally?** (Letters going to Revit as shortcuts instead of into the box is a known risk.)
+3. Select 2 doors in Revit, click **Apply**.
+   Expected: the window shows "Changed: 2 Skipped: 0 in <model name>". Comments is `CSHARP`.
+4. Select 2 other doors, click Apply. Expected: the same for them.
+5. Click the **Comment Editor** ribbon button again while the window is open.
+   Expected: no second window; the first comes to the front.
+6. Clear the selection, click Apply.
+   Expected: "Nothing is selected. Nothing was changed."
+7. Close the project (not Revit) while the window is still open. Click Apply.
+   Expected: "No project is open. Nothing was changed." Revit does not crash.
+8. Close the window. Reopen the copy.
+
+### T10. Icons follow the theme (2 minutes, optional)
+
+File, Options, Colors, UI active theme: switch between Light and Dark.
+Expected: the 4 button icons change between dark rings and light rings without restarting Revit.
+
+---
+
+## What to send back
+
+For each test: PASS, or what was different, with a screenshot. The three screenshots that matter most even if everything passes:
+
+1. T2 step 1: the text Revit gives on Esc.
+2. T3 step 5: the import question.
+3. S2: the unsigned add-in question.
+
+Also tell: Revit build number (Help, About) and pyRevit version, if either changed since 28 Nov 2026.

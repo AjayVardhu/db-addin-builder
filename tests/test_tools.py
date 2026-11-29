@@ -683,3 +683,26 @@ class CSharpStarter(unittest.TestCase):
             self.assertRegex(project, r"<RevitVersion>%s</RevitVersion><TargetFramework>%s<" % (year, re.escape(framework)))
         self.assertNotIn("--", re.sub(r"<!--|-->", "", project), "a double dash inside an XML comment breaks the file")
 
+
+class TestExtension(unittest.TestCase):
+    def test_test_extension_builds_with_every_button(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = subprocess.run([sys.executable, str(ROOT / "tools" / "make_test_extension.py"), "--out", tmp],
+                                 capture_output=True, text=True)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            panel = Path(tmp) / "MyTools.extension" / "MyTools.tab" / "Tests.panel"
+            buttons = sorted(p.name for p in panel.iterdir())
+            self.assertEqual(len(buttons), 8, buttons)
+            a = (panel / "Modeless A.pushbutton" / "script.py").read_text(encoding="utf-8")
+            b = (panel / "Modeless B.pushbutton" / "script.py").read_text(encoding="utf-8")
+            self.assertNotIn("__persistentengine__ = True", a)
+            self.assertIn("__persistentengine__ = True", b)
+            self.assertTrue((panel / "Modeless B.pushbutton" / "ui.xaml").is_file())
+            self.assertIn("OperationCanceledException", (panel / "Pick Esc Test.pushbutton" / "script.py").read_text())
+            for helper in ("dbcompat.py", "dbcsv.py"):
+                self.assertTrue((Path(tmp) / "MyTools.extension" / "lib" / helper).is_file())
+            session = (Path(tmp) / "TEST-SESSION.md").read_text(encoding="utf-8")
+            for name in buttons:
+                self.assertIn(name.replace(".pushbutton", ""), session, "the test steps must cover every button")
+            self.assertEqual(db_check.main([tmp]), 0)
+
