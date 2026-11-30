@@ -55,3 +55,7 @@ if missing:
         revit.get_selection().set_to([el.Id for el in missing])
 else:
     output.print_md("Nothing to fix.")
+
+note = dbcompat.untested_note()      # says so when this Revit, pyRevit or engine was never tested
+if note:
+    output.print_md("*{}*".format(note))

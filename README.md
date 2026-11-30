@@ -143,6 +143,7 @@ You never have to follow every stage. Start wherever you are; the skill does tha
 
 | Stage | Use it to... |
 |---|---|
+| ❓ [**Ask first**](skills/db-addin-builder/references/ask-first.md) | Before planning or building, the assistant asks for the facts it would otherwise guess, one question at a time, tells you where in Revit to find the answer, and suggests one when you do not know |
 | 💡 [**Idea**](skills/db-addin-builder/references/plan-review.md) | Decide whether a tool is worth building, or whether Revit or your office already does the job |
 | 🧰 [**Common jobs**](skills/db-addin-builder/references/recipes.md) | Start from the nearest of 13 everyday jobs (renumber, set a parameter, sheets from a list, batch export...), with a one-message tool brief and the trap particular to each; examples for architecture, structure and MEP |
 | 🧭 [**Plan**](skills/db-addin-builder/references/plan-review.md) | Choose pyRevit, C#, Dynamo or a no-install route; one run from click to result; the risks and the first test |
@@ -156,6 +157,7 @@ You never have to follow every stage. Start wherever you are; the skill does tha
 | 📊 [**Excel and CSV**](skills/db-addin-builder/references/data-exchange.md) | Export a list, edit it in Excel and bring it back safely |
 | 🔁 [**Upgrade**](skills/db-addin-builder/references/upgrade.md) | Move a Dynamo graph to pyRevit or C#, or a tool to a newer Revit year |
 | 🚀 [**Release**](skills/db-addin-builder/references/versions.md) | Build for each Revit year, install for an office, and state which years have evidence |
+| 🧩 [**Tool versions**](skills/db-addin-builder/references/tool-versions.md) | Which pyRevit release, Python engine, Dynamo and Visual Studio go with which Revit year, each row with its source, and what to do when yours is not listed |
 | 🧱 [**Stuck**](skills/db-addin-builder/references/verify-and-resume.md) | Cross-check, test the likeliest causes, continue the safe parts and hand over cleanly |
 
 ## Rule cards
