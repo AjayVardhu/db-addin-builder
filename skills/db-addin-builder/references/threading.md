@@ -26,116 +26,116 @@ private void Apply_Click(object sender, RoutedEventArgs e)
 
 Also wrong: `Task.Run(() => ...Revit API...)`, `Dispatcher.BeginInvoke` into API calls, a `DispatcherTimer` that touches the document.
 
-## Right pattern - C#
+## Right pattern - C# (an edit to a previously shown Mark)
+
+In the launch command, create the handler and `ExternalEvent` in Revit's API context. Read the selected element and its Mark there and pass the opening `Document`, the element's `UniqueId` and the displayed value to the window. Set its owner to Revit's main window and call `Show()`. The dialog shows the target; it does not follow the active project. The following are excerpts for the handler and the window:
 
 ```csharp
-public class ApplyHandler : IExternalEventHandler
+public sealed class ApplyHandler : IExternalEventHandler
 {
-    public Action<UIApplication> Work { get; set; }
+    public Func<UIApplication, string> Work;
+    public Action<string> Done;
 
     public void Execute(UIApplication app)
     {
-        try { Work?.Invoke(app); }
-        catch (Exception ex) { TaskDialog.Show("db.", ex.Message); }
+        if (Work == null) return;
+        string result = "Could not apply. Check the model before retrying.";
+        try { result = Work(app); }
+        catch (Exception) { /* Log an approved diagnostic, not raw text in the UI. */ }
         finally { Work = null; }
+        Done?.Invoke(result);
     }
 
-    public string GetName() => "db. apply handler";
+    public string GetName() => "Apply Mark";
 }
 
-// Inside IExternalCommand.Execute (a valid API context):
-var handler = new ApplyHandler();
-var exEvent = ExternalEvent.Create(handler);      // must be created here, not in the window
-var win = new EditorWindow(exEvent, handler);
-new System.Windows.Interop.WindowInteropHelper(win).Owner =
-    commandData.Application.MainWindowHandle;     // keeps the window above Revit
-win.Show();
-return Result.Succeeded;
-
-// Inside the window:
+// Window fields _sourceDoc, _elementUid and _shownMark are initialized at launch.
+// Closed handler sets _closed and cancels queued work; see lifetime notes below.
 private void Apply_Click(object sender, RoutedEventArgs e)
 {
-    string mark = MarkBox.Text;                    // read UI values now
-    ElementId id = _selectedId;                    // ids, not Element objects
+    if (_closed || _handler.Work != null) return;
+    var proposed = MarkBox.Text;
+    var expected = _shownMark;
+    var source = _sourceDoc;
+    var uid = _elementUid;
+    ApplyButton.IsEnabled = false;
     _handler.Work = app =>
     {
-        Document doc = app.ActiveUIDocument.Document;   // re-fetch every time
-        Element el = doc.GetElement(id);
-        if (el == null) return;
+        if (_closed) return "The window closed. Nothing changed.";
+        var doc = app.ActiveUIDocument?.Document;
+        if (doc == null || !source.IsValidObject || !source.Equals(doc))
+            return "Return to the original model. Nothing changed.";
+        var element = doc.GetElement(uid);
+        var mark = element?.get_Parameter(BuiltInParameter.ALL_MODEL_MARK);
+        if (mark == null || mark.IsReadOnly || mark.StorageType != StorageType.String)
+            return "Mark is no longer editable. Nothing changed.";
+        if ((mark.AsString() ?? "") != expected)
+            return "Mark changed since preview. Refresh and review it again.";
+        if (proposed == expected) return "No change was needed.";
+
         using (var t = new Transaction(doc, "Set Mark"))
         {
-            t.Start();
-            el.get_Parameter(BuiltInParameter.ALL_MODEL_MARK)?.Set(mark);   // by id: works in any Revit language
-            t.Commit();
+            if (t.Start() != TransactionStatus.Started) return "Revit did not start the edit.";
+            if (!mark.Set(proposed))
+            {
+                t.RollBack();
+                return "Revit refused the change.";
+            }
+            var status = t.Commit();
+            if (status == TransactionStatus.Pending) return "Revit is resolving the edit. Recheck Mark.";
+            if (status != TransactionStatus.Committed) return "Revit did not keep the edit.";
+            _shownMark = proposed;  // refresh the known baseline only after commit
+            return "Mark updated.";
         }
     };
-    _exEvent.Raise();
+
+    try
+    {
+        if (_exEvent.Raise() == ExternalEventRequest.Accepted) return;
+    }
+    catch (Exception) { /* Re-enable retry; the request did not start. */ }
+    _handler.Work = null;
+    ApplyButton.IsEnabled = true;
+    StatusText.Text = "Revit could not accept Apply. Try again when it is ready.";
 }
 ```
 
-Rules that go with it:
-
-- `Raise()` returns at once; the work runs later. Disable Apply until the handler finishes, and update the window from the handler through the window's `Dispatcher`.
-- The user can switch or close documents while the window is open. Re-fetch the document and check it is the expected one.
-- Dispose the `ExternalEvent` when the window closes.
-- Allow one instance of the window; bring the existing one forward if the command runs again.
+Wire `Done` to show the result and re-enable Apply only if the window is open, marshaling to its Dispatcher if needed. On close, clear any queued payload before disposing the event. A late callback must not write or touch closed UI. Create one window instance per intended scope; bring an existing window forward rather than opening another. For workshared models follow card 5.
 
 ## Right pattern - pyRevit (IronPython engine)
 
-```python
-from pyrevit import forms, revit, DB, UI
+Declare persistence in the button's **bundle.yaml**, not only as a Python global. Bundles with YAML can cause an inline declaration to be ignored. For real modeless tools, verify that the running command resolved persistence; if unknown or off, do not start a modeless writer. Use a safe modal path instead if appropriate. T4 deliberately includes an off variant only for a disposable model.
 
-class ApplyHandler(UI.IExternalEventHandler):
-    def __init__(self):
-        self.work = None
-
-    def Execute(self, uiapp):
-        try:
-            if self.work:
-                self.work(uiapp)
-        except Exception as ex:
-            forms.alert(str(ex))
-        finally:
-            self.work = None
-
-    def GetName(self):
-        return "db. apply handler"
-
-
-class EditorWindow(forms.WPFWindow):
-    def __init__(self, xaml_file):
-        forms.WPFWindow.__init__(self, xaml_file)
-        self.handler = ApplyHandler()
-        self.ex_event = UI.ExternalEvent.Create(self.handler)
-
-    def apply_click(self, sender, args):
-        mark = self.mark_tb.Text
-
-        def work(uiapp):
-            doc = uiapp.ActiveUIDocument.Document
-            t = DB.Transaction(doc, "Set Mark")   # own transaction: see card 2
-            t.Start()
-            try:
-                pass  # write here
-                kept = t.Commit() == DB.TransactionStatus.Committed
-            except Exception:
-                if t.HasStarted() and not t.HasEnded():
-                    t.RollBack()
-                raise
-            if not kept:
-                forms.alert("Revit did not keep the change.")
-
-        self.handler.work = work
-        self.ex_event.Raise()
-
-
-EditorWindow("ui.xaml").show()   # .show() is modeless, .show_dialog() is modal
+```yaml
+engine:
+  persistent: true
 ```
 
-If the tool does not need the user to work in Revit while it is open, use `show_dialog()` and skip all of this. Modal is simpler and safer.
+Use the same one-in-flight pattern. This is the UI portion; create the ExternalEvent while handling the ribbon command and wire its handler to consume the captured payload once. `Execute` owns all Revit reads and writes, clears the slot in `finally`, and re-enables the button if the window is still open.
 
-## Verify (2 minutes)
+```python
+def apply_click(self, sender, args):
+    if self.closed or self.handler.pending is not None:
+        return
+    self.handler.pending = self.value_tb.Text
+    self.apply_btn.IsEnabled = False
+    try:
+        if self.ex_event.Raise() == UI.ExternalEventRequest.Accepted:
+            return
+    except Exception:
+        pass
+    self.handler.pending = None
+    self.apply_btn.IsEnabled = True
+    self.status_tb.Text = "Revit did not accept Apply. Try again."
+```
 
-1. Open the window, select a wall, click Apply. The value changes and Revit stays responsive.
-2. With the window open, switch to another open project and click Apply. No crash; the tool either acts on the active document or says it cannot.
-3. Close the document with the window open, click Apply. No crash.
+See `revit-tests/card1_modeless/script.py` and `tools/make_test_extension.py` for the executable comparison, including effective flag logging, built-in Comments and an opening-document guard. The comparison explicitly applies to the selection **when Revit starts Apply** in the original model. That is not the same contract as editing a previously displayed element. For a tool with a preview, freeze the preview's document, element IDs and relevant values and recheck them before the transaction, as in the C# excerpt. Never substitute the latest selection for an approved preview.
+
+If the user does not need to work in Revit while the window is open, use a modal dialog and avoid this event/engine machinery.
+
+## Verify on disposable models
+
+1. Open two saved synthetic models with overlapping element IDs. Preview A, then switch to B before Apply executes. Neither model changes and no Undo entry appears. Closing A or reopening it must also invalidate the old window.
+2. Return to A in a new window. Preview original value A, enter B, then change the model value to C before applying. C survives and the tool requests a fresh review.
+3. Queue FIRST, attempt SECOND while pending, and dispatch. FIRST alone can be committed. A rejected raise creates no edit and allows retry; closing a queued window cancels its work. One successful Apply adds one Undo entry.
+4. For the packaged pyRevit comparison follow T4 in `revit-tests/TEST-SESSION.md`. Record the resolved engine flag, not the declaration.

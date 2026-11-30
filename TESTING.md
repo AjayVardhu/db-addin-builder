@@ -174,6 +174,11 @@ The steps, with the expected result of each, are in `revit-tests/TEST-SESSION.md
 | Card 10, speed | none yet | Needs a large model and timings before and after |
 | C# starter | the `DbTestAddin-Revit2024` package built by GitHub | The add-in loads in Revit 2024; the four commands behave as the Verify list in `references/debugging.md` says (cards 1, 2, 9 in C#) |
 
+### Modeless safety follow-up
+
+- Outside Revit: the test extension generator packages identical T4 Python and XAML with opposite explicit YAML persistence settings. Mocked entry-point tests check the effective flag, double Apply, non-accepted Raise, model switch or close, no-op, and the built-in Comments target.
+- Not run in Revit: T4 on the target pyRevit loader, the effect of non-persistence, native Undo, and the two-document Card 1 walkthrough. Do not replace these results with a clean safety check.
+
 ## Author's plan with Revit 2024 only
 
 1. Fill the whole 2024 column. Suggested order: cards 2, 3, 8, 1, 9, data exchange, 4, 6, 7, 10, then 5 (needs two sessions on a workshared model).
