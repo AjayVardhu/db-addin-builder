@@ -48,7 +48,7 @@ The assistant should answer with one complete Python script for a Dynamo Python 
 ## Limits to know
 
 - A chat assistant cannot open your model, run the script or see the result. You run it and paste back any error text.
-- The short rules cover less than the full skill. Treat every tool as untested until you have checked it on a disposable synthetic model.
+- The short rules cover less than the full skill. Check every new tool on a test model before using it on project work.
 - No progress bar or Cancel exists in Dynamo. Try a small selection first.
 - Revit macros are a second no-install route, but only in Revit 2024 and older.
 - Check your company's rules for running scripts on project models before using a tool on live work.
