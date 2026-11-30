@@ -148,7 +148,7 @@ You never have to follow every stage. Start wherever you are; the skill does tha
 | 🧭 [**Plan**](skills/db-addin-builder/references/plan-review.md) | Choose pyRevit, C#, Dynamo or a no-install route; one run from click to result; the risks and the first test |
 | 🏗️ [**Architecture**](skills/db-addin-builder/references/architecture.md) | Structure a team tool or product: logic apart from Revit calls, startup, data, settings, events, one codebase for every Revit year |
 | 🎨 [**UI design**](skills/db-addin-builder/references/ux-patterns.md) | Design a dialog or window from a screen your users already know in Revit, start from a ready dialog with a preview, then improve it with their feedback ([rules](skills/db-addin-builder/references/ux-defaults.md)) |
-| 🖼️ [**UI review**](skills/db-addin-builder/references/ux-review.md) | Score a screenshot or XAML against 21 checks and get exact before-and-after changes |
+| 🖼️ [**UI review**](skills/db-addin-builder/references/ux-review.md) | Score a screenshot or XAML against 20 checks and get exact before-and-after changes |
 | 🛠️ [**Build**](skills/db-addin-builder/SKILL.md) | Get code from tested starters, checked by the safety script before you see it |
 | 🧩 [**Continue**](skills/db-addin-builder/SKILL.md#0-start-where-the-user-is) | Extend a half-built or existing tool without breaking what already works |
 | 🩺 [**Debug**](skills/db-addin-builder/references/errors.md) | Decode an error from Revit, pyRevit, Visual Studio or a build: cause, fix and a check |
