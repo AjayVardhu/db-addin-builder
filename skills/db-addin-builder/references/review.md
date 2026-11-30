@@ -10,8 +10,9 @@ Use this when someone asks to review, audit or check an existing tool, add-in, s
 2. **Size it.** Script, team tool or product (references/architecture.md step 1). Apply only the checks for that size.
 3. **Run the safety check on the whole folder:** `python scripts/db_check.py <folder>`. Without code execution, read the code against references/safety-check.md and say so in the report.
 4. **Read the entry points**, then every file the check flagged: each command, each window's button handlers, startup code and event handlers.
-   Trace every affected write to the final document, target identity, current value, transaction and reported outcome even when the checker is green. A target switching models or a value changing after preview must not silently redirect or overwrite the write.
-5. **Walk one real job** from click to result as a user would: what is selected, what the tool says before it writes, what it changes, what it reports, what one Ctrl+Z does.
+5. **Trace each affected write path**, even with a clean check: launch or preview, queued UI work if any, final document and element identity, changed values, transaction result, and what one Ctrl+Z restores. Walk one representative job for each distinct path. State whether the command targets an approved snapshot or the live selection and verify it does not silently switch models or broaden scope.
+   - Immediately before the write, recheck the approved model, targets and relevant current values. If preview proposes A → B but the live value became C, preserve C and report the conflict unless a separately approved policy applies. Check that changing or closing the model does not retarget a queued command.
+   - Check rejected Apply, cancellation, no-op, partial failure and Undo against the declared commit policy. Run host checks on disposable models only; distinguish source review, fixture test, compilation and observed in-Revit evidence.
 6. **Check the interface** with references/ux-review.md if the tool has a dialog, window or messages.
 7. **Write the report.**
 
@@ -34,7 +35,7 @@ Rank by severity, then by how many users hit it. A finding the safety check repo
 Reviewed: <files or commit>, <size: script / team tool / product>
 Runs in: <Revit years>, <engine/runtime>
 Safety check: <N errors, N warnings, N notes> (run / read by hand)
-Verdict: <Blocked | Ready for disposable pilot | Ready for the verified scope> - <evidence and limits>
+Verdict: <Do not use yet | Try on a test model only | Ready for the tested scope> - <the evidence, and its limits>
 
 ### Findings
 1. [Critical] <title in Revit terms>
@@ -53,7 +54,7 @@ Verdict: <Blocked | Ready for disposable pilot | Ready for the verified scope> -
 - <what was not run, which Revit years have no evidence, what needs a workshared model>
 ```
 
-Verdict rules: an unresolved Critical or High finding on an affected path blocks rollout. If the evidence is source, mock or build only, the best supported verdict is readiness for a disposable pilot, with prerequisites. Readiness for a verified scope requires observed host evidence for consequential behavior in that scope and a recovery path. Never infer host coverage from the absence of findings.
+Verdict rules: any open Critical or High finding on a path the user will run gives "Do not use yet". If the evidence is only reading, the safety check, tests outside Revit or a build, the best verdict is "Try on a test model only", with what to check first. "Ready for the tested scope" needs the important behaviour seen in Revit for that scope (year, model type, element count) and a way to undo. A review with no findings is not a test in Revit.
 
 ## Rules
 

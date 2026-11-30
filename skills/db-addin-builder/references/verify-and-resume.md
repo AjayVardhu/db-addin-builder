@@ -1,27 +1,37 @@
-# Verify, cross-check and resume
+# When stuck: cross-check, continue, hand over
 
-**Status:** Review protocol, not evidence that a model, add-in or AI was independently tested.
+**Status:** A way of working, not a test result. Following it does not mean a tool, a model or an assistant was tested independently.
 
-Use for a substantial design, a handoff, an unresolved Revit error or a second opinion. For a small task, report the one check that matters.
+Use this when the work stops on something new: an error no card or decoder entry explains, a fix that did not work, a Revit or pyRevit fact you are not sure of, or two sources that disagree. Also use it for a large plan, a second opinion, or a handover to another person or assistant. For a small task, just give the one check that matters.
 
-## When a new problem stops progress
+## The loop
 
-1. Capture the exact failed step, intended result, affected scope, Revit build, engine, and command or commit, using a redacted log or disposable synthetic model. Trace the first divergence, not just the final exception.
-2. List the leading explanation and a credible alternative. Check the installed project/SDK, version-matched Autodesk or pyRevit documentation, or a narrow fixture. Pick the smallest next test whose outcome would distinguish the two. Do not repeat an unchanged failed attempt.
-3. Use an available specialist for a specific question, such as Revit API availability, WPF interaction or a fresh design critique. Share only authorized, minimal inputs. Compare the result against project rules and host evidence. If there is no reviewer or tool, do the best supported self-check and say so. Do not imply that a second skill in the same model is independent validation.
-4. Continue clearly independent, reversible work. If the missing fact can change the target model, data or compatibility, keep the affected write or rollout blocked. Ask for one missing decision or provide an exact host check and what to capture. Do not bypass permissions, relax acceptance criteria, or mark an unobserved test as passed.
-5. Record the decision and restart point so a different person or assistant can continue. After a fix, repeat the same check and one adjacent regression.
+1. **Write down exactly where it stopped.** The step that failed, what should have happened, what happened instead, the Revit year and build, the engine (IronPython, CPython, .NET version) and the command or commit. Use the full error text. Find the first point where the behaviour left the intent, not only the last error shown.
+2. **Cross-check before changing anything.** Look the fact up for the exact Revit year: Autodesk's API documentation, the pyRevit source or documentation, the project's own `.csproj`, `.addin` or `bundle.yaml`. Do not answer from memory when the year or the engine matters. If sources disagree, say which one you trust and why.
+3. **Name two causes, then test.** The likeliest cause and the best other one. Pick the smallest test whose result tells them apart: a one-line print, a read-only button, a tiny model with three doors. Run it if you can; otherwise give the user the exact steps and what to send back. Never repeat an attempt that already failed without changing something.
+4. **Ask a specialist for a specific question**, if one is available: a Revit API reference skill, a pyRevit authoring skill, a WPF expert, a fresh reviewer. Send only what is needed and allowed (no client data). Check the answer against these cards and against what Revit actually did. A second skill running in the same assistant is a second source, not an independent review; say so.
+5. **Keep going with what is safe.** Continue the parts that do not depend on the answer (the read-only report, the dialog wording, the tests). Keep any write to the model, any change to more elements, and any rollout switched off until the doubt is settled. Never mark an unrun test as passed, never loosen the pass condition to get past it, and never work around a permission.
+6. **Record the restart point** with the report below, so the user, another assistant or you in a new chat can carry on without starting over. After a fix, run the same check again plus one nearby case that could have broken.
 
-## Handoff or review report
+## Handover or review report
 
-| Include | State |
-|---|---|
-| Scope and version | Artifact or commit, operator job, Revit build and engine/runtime |
-| Finding and effect | Evidence location, observation, inference, why it matters, and the smallest correction |
-| Checks | Setup, action, expected and observed result; label each as source review, static check, fixture/unit test, compilation or native Revit |
-| Verdict | What is ready, what is blocked, which cases remain unverified and how to recover or undo |
-| Next move | Exact next check, required input or decision and where to restart |
+```
+## Status: <tool>, <commit or file>, <date>
 
-A second reviewer should be free to disagree. Ask for counterexamples and reproducible checks rather than an endorsement. Label unknowns and partial coverage; a green lint report, a mock and a compilation are different from a Revit run.
+Job: <what the user wants to happen, from click to result>
+Runs in: <Revit year and build>, <engine or runtime>
 
-For a meaningful design review, trace one operator journey end to end. For a write, include no-op, cancellation or failure, document switch where relevant, and the conflicting edit case: the preview offers A → B; another command changes A to C; Apply preserves C unless an explicit and approved conflict policy says otherwise.
+Done and checked: <item> - <how it was checked: read, safety check, test outside Revit, build, ran in Revit (year)>
+Blocked: <item> - <the open question> - <what is switched off until it is answered>
+Not checked yet: <cases, Revit years, model types>
+
+Two likeliest causes (if something fails): <cause A> / <cause B>
+Next check: <setup> -> <action> -> <expected result> -> <what to send back>
+How to undo: <Ctrl+Z, backup, or what to restore>
+```
+
+## For a second opinion
+
+A second reviewer should be free to disagree. Ask it for counterexamples and checks someone can repeat, not for agreement. Give it the code and the evidence, not your conclusion. Keep "read", "safety check", "test outside Revit", "build" and "ran in Revit" apart in every answer; they are different levels of proof.
+
+For a review of a tool that writes, walk one real job from click to result and include: nothing selected, Cancel or Esc, a failure part way, switching to another model while a window is open, and a value someone else changed after the preview (the preview offered A to B, the value is now C: the tool keeps C and reports it, unless the user agreed to another rule).

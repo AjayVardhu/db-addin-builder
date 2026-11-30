@@ -16,7 +16,7 @@ Use this when someone has an idea ("a tool that renumbers doors"), a description
    - Read only or writes; to roughly how many elements.
    - One real run from click to result: what is selected, what the tool asks, what it shows before writing, what it changes, what it reports, what one Ctrl+Z does (references/ux-defaults.md).
    - The cards that will apply (SKILL.md section 2).
-5. **Risks and the first test.** The two or three things most likely to go wrong in Revit for this tool, and the smallest test that would show them on a disposable synthetic model.
+5. **Risks and the first test.** The two or three things most likely to go wrong in Revit for this tool, and the smallest test that would show them on a test model.
 
 ## Report format
 
@@ -37,7 +37,7 @@ Cards: <list>
 1. <risk> - <how the design avoids it>
 
 ### First test in Revit
-<setup on a disposable synthetic model> -> <action> -> <expected result>
+<setup on a test model> -> <action> -> <expected result>
 
 ### Open questions (at most two)
 - <only questions whose answer changes the design>
