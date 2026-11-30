@@ -2,7 +2,7 @@
 
 **Status:** Design principles are established; the Revit-specific mappings are the author's judgment. Theme and icon API notes: From docs.
 
-Each row takes a recognised usability principle and turns it into something concrete to build. Apply them by default when writing any dialog, message or ribbon button. This file is the minimum to build with; to judge or improve an existing interface, follow references/ux-review.md.
+Each row takes a recognised usability principle and turns it into something concrete to build. Apply them by default when writing any dialog, message or ribbon button. This file is the minimum to build with. For which familiar screen to copy, ready screens and wording, and improving a screen with users' feedback, follow references/ux-patterns.md; to judge or improve an existing interface, follow references/ux-review.md.
 
 ## Principles mapped to Revit
 
@@ -23,7 +23,7 @@ Each row takes a recognised usability principle and turns it into something conc
 ## Selection scope, in order
 
 1. If elements are selected, use them (filtered to the categories the tool handles) and say how many were ignored.
-2. If nothing is selected, offer: pick now, active view, or whole model. Default to the active view.
+2. If nothing is selected, offer: pick now, active view, or whole model, each with its count. Never fall back to the whole model silently. The starters do this (`dbui.choose_scope`, `Tools.Targets`).
 3. Whole-model scope always shows a count first.
 
 ## The result report

@@ -14,7 +14,7 @@ People arrive at any stage, with anything from a rough idea to a failing tool. D
 |---|---|---|
 | A problem or idea, no code | To know if and what to build | Follow references/plan-review.md: the job today, whether Revit or the office already does it, then Build, Narrow or Use what exists, in its report format. |
 | A described tool or a written plan, no code | A design, or a check of the plan | Follow references/plan-review.md steps 4 and 5: size, route, one real run from click to result, cards, risks, first test. Use references/ux-defaults.md for the run. |
-| A new window, dialog or ribbon layout to design | A screen that is clear and safe to use | Design it with references/ux-defaults.md (scope shown before writing, preview, units, Revit words, Cancel changes nothing), then score your own draft with the checklist in references/ux-review.md before showing it. |
+| A new window, dialog or ribbon layout to design | A screen that is clear and safe to use | Start from a screen the user already knows: references/ux-patterns.md (which Revit dialog to follow, four ready screens, the words, and how to improve it with users' feedback). Show the screen as text before coding. Apply references/ux-defaults.md (scope shown before writing, preview, units, Revit words, Cancel changes nothing), then score your own draft with the checklist in references/ux-review.md before showing it. |
 | A tool for a team or office, or a question about structure | An architecture that will last | Follow references/architecture.md: size the tool first, then only the checks for that size (logic apart from Revit calls, startup, stored data, settings, events, one codebase for all years, install and update). |
 | A tool half built, or an existing tool to extend | To continue without breaking what works | Follow the command from its button to every model change. Write down what it does today, keep the choices already made, and change the smallest part that does the job. For a tool other people use, also check its structure, Revit years and install with references/architecture.md. |
 | A clear request | Code | Sections 1 to 6 below. |
@@ -64,6 +64,7 @@ If a fact stays unknown, state the assumption in one line and continue.
 | Starting a C# add-in, building or installing it, an add-in that does not appear in Revit, breakpoints | references/debugging.md |
 | Any pyRevit script, bundle or form | references/pyrevit.md |
 | Any dialog, message, ribbon button or icon | references/ux-defaults.md |
+| Designing or building a dialog or window, choosing its layout or wording, a tool that needs input from the user, or feedback from users about a screen | references/ux-patterns.md |
 | A tool with several commands, a tool other people will use, stored data, settings, startup code, events, or a review of an add-in's structure | references/architecture.md |
 | The user is not a programmer, or asks where to put a file or how to run it | references/beginner.md |
 | The user cannot install anything, has only a chat assistant, or asks for Dynamo or a macro | references/no-install.md |
@@ -104,9 +105,9 @@ For a review, run the check on the whole folder first. Even when green, trace ev
 
 Do not write a new pyRevit button or a new C# add-in project from scratch. When you can run code:
 
-`python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind read|write`
+`python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind read|write|window`
 
-It creates the full extension folder, a script that already follows the cards (selection scope, one undo step, worksharing skips, result report), `bundle.yaml`, light and dark icons, and `lib/dbcompat.py` (year differences, units, parameters) and `lib/dbcsv.py` (CSV files Excel can read). Then edit the generated `script.py` for the user's job. Use `--kind read` for a first tool. When you cannot run code, copy the matching file from `assets/pyrevit/` instead.
+It creates the full extension folder, a script that already follows the cards (selection scope, one undo step, worksharing skips, result report), `bundle.yaml`, light and dark icons, and `lib/dbcompat.py` (year differences, units, parameters), `lib/dbui.py` (the scope question when nothing is selected, remembered values, grouped skip reasons) and `lib/dbcsv.py` (CSV files Excel can read). Then edit the generated `script.py` for the user's job. Use `--kind read` for a first tool, and `--kind window` when the tool needs input from the user: it adds a dialog (`ui.xaml`) laid out like Revit's own, with a preview, OK and Cancel. When you cannot run code, copy the matching file from `assets/pyrevit/` instead.
 
 For a C# add-in:
 
@@ -187,7 +188,7 @@ Cards: <list>
 
 **Status:** Design principles are established; the Revit-specific mappings are the author's judgment. Theme and icon API notes: From docs.
 
-Each row takes a recognised usability principle and turns it into something concrete to build. Apply them by default when writing any dialog, message or ribbon button. This file is the minimum to build with; to judge or improve an existing interface, follow references/ux-review.md.
+Each row takes a recognised usability principle and turns it into something concrete to build. Apply them by default when writing any dialog, message or ribbon button. This file is the minimum to build with. For which familiar screen to copy, ready screens and wording, and improving a screen with users' feedback, follow references/ux-patterns.md; to judge or improve an existing interface, follow references/ux-review.md.
 
 ## Principles mapped to Revit
 
@@ -208,7 +209,7 @@ Each row takes a recognised usability principle and turns it into something conc
 ## Selection scope, in order
 
 1. If elements are selected, use them (filtered to the categories the tool handles) and say how many were ignored.
-2. If nothing is selected, offer: pick now, active view, or whole model. Default to the active view.
+2. If nothing is selected, offer: pick now, active view, or whole model, each with its count. Never fall back to the whole model silently. The starters do this (`dbui.choose_scope`, `Tools.Targets`).
 3. Whole-model scope always shows a count first.
 
 ## The result report
@@ -227,6 +228,148 @@ Every writing command ends with the same shape: changed N, skipped N (with reaso
 - Owner is Revit's main window, so the dialog never hides behind Revit.
 - Resizable when it contains a list; remember size and position.
 - Check at 125% and 150% Windows display scaling; fixed pixel layouts clip text.
+
+
+---
+
+# references/ux-patterns.md - Interface patterns: start from what the user already uses
+
+**Status:** The method and the screens are the author's judgment. The Revit dialogs named in the table are described from Autodesk's Revit help (Print, Purge Unused, Transfer Project Standards, Review Warnings); check the one you copy in the user's Revit year. The `--kind window` starter: ran outside Revit with stand-ins and the safety check; **not run in Revit yet** (test T1w in revit-tests/TEST-SESSION.md). The C# scope dialog: Compiles 2021-2027; not run in Revit. No screen here has been tried with real users.
+
+references/ux-defaults.md says what a good Revit interface must do. This page says how to get there without inventing a layout: copy a screen the user already knows, then improve it with their feedback. Use it whenever you design, plan or build a dialog, window or message.
+
+## The method
+
+1. **Name the nearest screen the user already knows.** Look first in Revit itself, then in Windows, then in Excel, then in an add-in the office already uses. Say it in one line: "This works like Revit's View/Sheet Set dialog."
+2. **Copy its layout, words and button order.** Do not copy artwork, icons, logos or sentences from someone else's product. A convention (a checklist with Check All and Check None) is free to use; another product's look is not.
+3. **Write down what is different** in this tool, and make only that part new.
+4. **Show the screen as text first** (the mock-ups below) and let the user react before any code is written. Changing words costs nothing at this stage.
+5. **Build it from a starter**, not from an empty file.
+6. **Try it with two or three real users and change it.** See "Improve it with users" at the end. Do not ask for more feedback before a first version exists; people react to a screen, not to a description.
+
+## Which known screen fits which job
+
+| The job in your tool | A screen the user already knows | What to copy from it |
+|---|---|---|
+| Tick several things in a list: sheets, views, categories, types, families | Print > Selected Views/Sheets (the View/Sheet Set dialog); Purge Unused; Transfer Project Standards (Select Items To Copy) | A list with check boxes, **Check All** and **Check None** buttons beside it, OK and Cancel. A way to save a named set when the user will pick the same things again. |
+| Decide what happens to things that already exist | Transfer Project Standards > Duplicate Types | Offer the choices as buttons that name the result (**Overwrite**, **New Only**, **Cancel**), not Yes and No. |
+| Show problems found in the model | Manage > Review Warnings | Group by the kind of problem, expand a group to its elements, a **Show** action that finds the element in a view, and **Export** to a file for the team. |
+| Set one value on many elements | The Properties palette | The parameter name on the left, the value on the right, in the project's units. Use the parameter's own name as the label. |
+| Find or hand over one element | Manage > Select by ID, IDs of Selection | Give element ids as text the user can copy, and select the elements on request. |
+| A run that takes time | Revit's own progress on the status bar, with Cancel | A count that moves and a Cancel that stops soon. Card 6 (references/progress-cancel.md). |
+| Edit many values in rows and columns | A Revit schedule, or Excel | Do not build a grid editor. Export to Excel and import back: references/data-exchange.md. |
+| A setting chosen once and rarely changed | Revit's Options dialog | Keep it out of the daily dialog; put it behind a separate Settings button. |
+
+If nothing fits, use the plain Windows shape: what will happen at the top, the inputs, then OK and Cancel at the bottom right.
+
+## Four screens most tools need
+
+Use these as the text to show the user in step 4. Change the nouns to the user's own (doors, ducts, sheets).
+
+**1. Nothing is selected** (never choose the scope silently)
+
+```
+Nothing is selected. Work on:
+  > Pick elements now
+  > Active view (318 doors)
+  > Whole model (1,240 doors)
+                                  [Cancel]
+```
+
+**2. The options dialog** (only when the tool needs input)
+
+```
+Set Fire Rating                                   [x]
+Set 'Fire Rating' on 42 doors from the selection.
+
+New value: [ 60 min          ]
+
+Will change: 39.  Will skip: 3.
+  2 - Owned by another user
+  1 - Already '60 min'
++-------------------------------------------------+
+| Door [348211]:  '30 min'  ->  '60 min'          |
+| Door [348212]:  ''        ->  '60 min'          |
++-------------------------------------------------+
+                                   [ OK ] [Cancel]
+```
+
+OK is the default (Enter). Cancel and Esc close and change nothing. OK is greyed out while nothing would change. The last value is remembered.
+
+**3. The confirmation** (only for a large or hard-to-reverse change; a small change needs none)
+
+```
+Change Mark on 1,240 doors in the whole model?
+One Ctrl+Z will undo all of it.
+                        [Change 1,240 doors] [Cancel]
+```
+
+**4. The result** (every tool that writes)
+
+```
+Changed: 39   Skipped: 3   Scope: selection
+  2 skipped: Owned by another user
+  1 skipped: Already '60 min'
+One Ctrl+Z undoes this whole change.
+[Select the skipped elements]              [Close]
+```
+
+## Where these already exist as code
+
+Do not rewrite them.
+
+| Screen | pyRevit | C# |
+|---|---|---|
+| 1. Scope question | `dbui.choose_scope(title, category=None, noun="element")` in `lib/dbui.py` | `Tools.Targets(uidoc, title, out scope, category, noun)` in the starter's `Tools.cs` |
+| 2. Options dialog | `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind window` creates `script.py` and `ui.xaml` | Build it like the starter's `ModelessCommand.cs` window, shown with `ShowDialog()` from inside `Execute` so that it is modal and needs no external event |
+| 3. Confirmation | `forms.alert(..., yes=True, no=True)` as in `write_script.py` | `TaskDialog` as in `WriteCommand.cs` |
+| 4. Result | `output.print_table` with `output.linkify`, and `dbui.group_reasons(skipped)` | `Tools.Report(title, headline, skipped)` |
+| Remembered values | `dbui.Settings("<tool name>")`, a small file per user in `%APPDATA%\MyRevitTools` | A per-user file under `%APPDATA%`: references/architecture.md A5 |
+
+Keep a dialog **modal** (Revit waits while it is open) unless the user must work in Revit while it stays open. A modal dialog writes after it closes, inside the command, and needs none of card 1. A window that stays open needs all of card 1 (references/threading.md).
+
+## Words to use
+
+| Instead of | Write |
+|---|---|
+| "Are you sure?" | "Change Mark on 1,240 doors?" |
+| "Done." / "Success!" | "Changed: 39. Skipped: 3." |
+| "Error: Object reference not set..." | "3 doors have no Fire Rating parameter. Nothing was changed for them. Select them?" |
+| "Invalid input" | "Type a length, for example 1500 or 1.5 m." |
+| "Process", "Run", "Execute", "Submit" | The verb and the Revit noun: "Renumber Doors", "Create Sheets" |
+| "Yes" / "No" on a risky question | Buttons that say what happens: "Delete 12 sheets" / "Cancel" |
+| "Failed" with nothing else | What was kept: "Nothing was changed." or "Changed 200 of 1,240, then stopped. One Ctrl+Z undoes the 200." |
+| "items", "objects", "entities" | The category in the user's words: doors, ducts, sheets, views |
+
+## Your own window in Revit's themes, and for every user
+
+- **Set no colours of your own.** Leave background and text colours out of the XAML so Windows decides them, or set both together from one place. A dark background with default black text is unreadable; this is the usual fault of a hand-styled window.
+- Revit 2024 and later has a dark theme, and gives the add-in the current theme (`UIThemeManager.CurrentTheme`) so the add-in can follow it. Assume your own window is not recoloured for you: open it in both themes before sharing (test T1w records this).
+- pyRevit: the 6.5 line's `forms.WPFWindow` loads the XAML as written. pyRevit's development branch (7.2 at the time of writing) adds its own light and dark colours to its windows; check the installed version before relying on that.
+- No fixed heights or widths around text; use `MinWidth`, `Padding` and `SizeToContent`. Fixed sizes clip at 125% and 150% Windows scaling.
+- Tie each label to its input (`Target` on a `Label`, with an access key such as `_New value:`), and give a list a name (`AutomationProperties.Name`), so the keyboard and a screen reader work.
+- Never show a state by colour alone. Add the word: "Skipped", "Read-only".
+- A window that holds a list can be resized, and the list grows with it.
+
+## Improve it with users
+
+One round takes ten minutes with one user. Three users are enough to find the main problems.
+
+1. Give them a real job in their words ("set the fire rating on these doors"), not instructions. Do not explain the screen.
+2. Watch. Write down: where they stopped, what they read twice, what they clicked first, any word they asked about.
+3. Ask three questions afterwards: What did you expect to happen when you clicked OK? What would you check before trusting the result? Which Revit screen did this remind you of?
+4. Change the words first, then the order, then the layout. Most problems are words.
+5. Run references/ux-review.md on the new version, and try it with one user who has not seen it.
+
+When the user of this skill reports what their colleagues said, treat it as evidence: change the screen to match it even where it differs from a default on this page, unless it would break a safety rule (scope shown before writing, Cancel changes nothing, one Undo step, a result at the end).
+
+## Verify (5 minutes)
+
+1. Say which known screen the dialog follows. A colleague who has not seen the tool can name it too.
+2. Open it with nothing selected: it asks what to work on and shows counts.
+3. Enter runs the default button, Esc closes with no change, Tab moves in reading order.
+4. Open it in Revit's dark and light theme (2024 and later) and at 150% scaling: every word is readable and nothing is cut off.
+5. The result names how many changed and how many were skipped, and why.
 
 
 ---
@@ -313,6 +456,9 @@ Judged from: <screenshot | code | both>
 ```
 
 Keep the author's layout and wording where it already passes. Change what fails, not everything.
+
+For the replacement wording and for a familiar Revit screen to model a failing dialog on, use references/ux-patterns.md. When the user brings feedback from the people who use the tool, follow its "Improve it with users" section.
+
 
 
 ---
@@ -2533,7 +2679,7 @@ name = "Door {}".format(mark)
 | Pick in the model | `revit.pick_element(message)`, `revit.pick_elements(message)`. Both return `None` on Esc: references/picking.md |
 | Pick sheets / views | `forms.select_sheets()`, `forms.select_views()` |
 | Progress | `forms.ProgressBar(...)` - see references/progress-cancel.md |
-| Custom window from XAML | subclass `forms.WPFWindow` |
+| Custom window from XAML | subclass `forms.WPFWindow(xaml_file)`; `show_dialog()` opens it modal. Start from `--kind window` (references/ux-patterns.md), not from an empty file |
 
 Anything outside this table: check it exists in the installed pyRevit before using it, and tell the user it needs checking.
 

@@ -55,7 +55,7 @@ name = "Door {}".format(mark)
 | Pick in the model | `revit.pick_element(message)`, `revit.pick_elements(message)`. Both return `None` on Esc: references/picking.md |
 | Pick sheets / views | `forms.select_sheets()`, `forms.select_views()` |
 | Progress | `forms.ProgressBar(...)` - see references/progress-cancel.md |
-| Custom window from XAML | subclass `forms.WPFWindow` |
+| Custom window from XAML | subclass `forms.WPFWindow(xaml_file)`; `show_dialog()` opens it modal. Start from `--kind window` (references/ux-patterns.md), not from an empty file |
 
 Anything outside this table: check it exists in the installed pyRevit before using it, and tell the user it needs checking.
 

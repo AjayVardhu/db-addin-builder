@@ -1,0 +1,41 @@
+# -*- coding: utf-8 -*-
+# db-check: skip-file -- a test of the helper, not a Revit tool
+"""Run the parts of dbui.py that do not touch Revit, in the engine pyRevit uses.
+
+  mono <IronPython 2.7.12>/net45/ipy.exe tests/ipy_dbui.py      (or: python tests/ipy_dbui.py)
+
+Written for Python 2.7 and 3. Proves the helper in that engine; proves nothing inside Revit.
+"""
+import io
+import os
+import shutil
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "skills", "db-addin-builder", "assets", "pyrevit"))
+import dbui  # noqa: E402
+
+print(sys.version)
+assert dbui.count_text(1, "door") == "1 door" and dbui.count_text(2, "door") == "2 doors"
+assert [key for _label, key in dbui.scope_options(3, None)] == [dbui.PICK, dbui.VIEW]
+assert dbui.scope_options(3, 90, "door")[2][0] == "Whole model (90 doors)"
+assert dbui.group_reasons([(1, "a"), (2, "b"), (3, "b")]) == [("b", 2), ("a", 1)]
+
+folder = tempfile.mkdtemp()
+try:
+    first = dbui.Settings("Set Comments / v2", folder=folder)
+    assert first.get("value", "d") == "d"
+    assert first.set("value", u"Geprüft") is True
+    assert first.set("count", 3) is True
+    again = dbui.Settings("Set Comments / v2", folder=folder)
+    assert again.get("value") == u"Geprüft", repr(again.get("value"))
+    assert again.get("count") == 3
+    with io.open(first.path, "w", encoding="utf-8") as handle:
+        handle.write(u"{ not json")
+    assert dbui.Settings("Set Comments / v2", folder=folder).get("value", "d") == "d"
+    blocked = dbui.Settings("x", folder=os.path.join(first.path, "sub"))
+    assert blocked.set("value", 1) is False
+finally:
+    shutil.rmtree(folder)
+print("dbui helpers OK")
