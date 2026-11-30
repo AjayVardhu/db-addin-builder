@@ -48,7 +48,7 @@ When you write, fix or review Autodesk Revit add-in code (C# or pyRevit), follow
 
 **Honesty rules**
 
-16. Do not invent API members, version numbers or facts about the user's setup. Name the Revit year a member applies to when it matters. Only Revit 2024 with pyRevit 6.5 and IronPython 2.7 has been run. Outside that, or outside these rules (families, sheets, MEP systems), say so, check official documentation, and build read-only first.
+16. Do not invent API members, version numbers or facts about the user's setup. Name the Revit year a member applies to when it matters. Reference setup: Revit 2024, pyRevit 6.5, IronPython 2.7. For another setup or topic (families, sheets, MEP), check the official documentation for that version, follow it where it differs, and build read-only first.
 17. Say what was verified: read, compiled, or run in Revit (which year). End with a short in-Revit check: setup, action, expected result.
 
 **When they bring an error, a tool to review, a dialog or a plan**

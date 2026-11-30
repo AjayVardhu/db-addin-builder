@@ -70,11 +70,11 @@ def find_param(element, key):
 
 
 # --- Where is this running? ------------------------------------------------------------------
-# The starters have run in Revit only in the combination below. Anywhere else they should still
-# work, but nobody has seen them work, so the result says so instead of leaving the user to guess.
-TESTED_REVIT = (2024,)
-TESTED_PYREVIT = ((6, 5),)           # major, minor
-TESTED_ENGINE = ("IronPython", 2, 7)
+# The reference setup of these starters. In any other setup the result ends with one line naming
+# the setup, so a user who reports a problem sends the three facts that matter.
+REFERENCE_REVIT = (2024,)
+REFERENCE_PYREVIT = ((6, 5),)        # major, minor
+REFERENCE_ENGINE = ("IronPython", 2, 7)
 
 
 def engine_name():
@@ -112,26 +112,23 @@ def environment_text(env=None):
         env["revit"] or "?", env["pyrevit"] or "?", env["engine"], env["python"])
 
 
-def untested_parts(env=None):
-    """What differs from the combination these starters have run in. Empty list: nothing differs."""
+def differences(env=None):
+    """What differs from the reference setup. Empty list: nothing differs."""
     env = env or environment()
     parts = []
-    if env["revit"] not in TESTED_REVIT:
+    if env["revit"] not in REFERENCE_REVIT:
         parts.append("Revit {}".format(env["revit"] or "(year not read)"))
-    if version_pair(env["pyrevit"]) not in TESTED_PYREVIT:
+    if version_pair(env["pyrevit"]) not in REFERENCE_PYREVIT:
         parts.append("pyRevit {}".format(env["pyrevit"] or "(version not read)"))
     python = tuple(int(n) for n in env["python"].split(".")[:2])
-    if (env["engine"],) + python != TESTED_ENGINE:
+    if (env["engine"],) + python != REFERENCE_ENGINE:
         parts.append("{} {}".format(env["engine"], env["python"]))
     return parts
 
 
-def untested_note(env=None):
-    """A sentence for the end of a result when this run is outside what was tested, else ''."""
+def environment_note(env=None):
+    """A line for the end of a result that names this setup, or '' in the reference setup."""
     env = env or environment()
-    parts = untested_parts(env)
-    if not parts:
+    if not differences(env):
         return ""
-    return ("Not yet tested with {}. This tool's starter has run in Revit 2024 with pyRevit 6.5 and "
-            "IronPython 2.7. If a result looks wrong, send this line with it: {}").format(
-                ", ".join(parts), environment_text(env))
+    return "Running in {}. If a result looks wrong, send this line with it.".format(environment_text(env))

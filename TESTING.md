@@ -185,7 +185,7 @@ Checked with the C# compiler and stand-in classes shaped like the documented Rev
 - Recorded by the probe: `json.dumps` on accented text fails only in IronPython 2.7.12; IronPython 3.4.2 accepts f-strings, type hints and `pathlib`, and refuses `async def` and the walrus operator; `1 / 2` is 0 only in IronPython 2.7.12.
 - pyRevit facts on the page (Revit years, engines, `forms` under CPython, member names) were read in the pyRevit source at tags 4.8.16, 5.3.1, 6.5.5 and 7.1.0. From source: it shows that a file or member exists in that release, nothing about behaviour.
 - Dynamo per Revit year: the Dynamo Primer's Host Integration Map. Visual Studio and .NET SDK per target: Microsoft's version table. From docs.
-- Not covered: everything inside Revit. No pyRevit release other than 6.5.4 has run these starters, and no engine other than IronPython 2.7.12. The line the starters add in an untested setup (`dbcompat.untested_note()`) has not been seen in Revit; in Revit 2024 with pyRevit 6.5 and IronPython 2.7 it adds nothing, and that also needs one look (test T1).
+- Not covered: everything inside Revit. No pyRevit release other than 6.5.4 has run these starters, and no engine other than IronPython 2.7.12. The line the starters add outside the reference setup (`dbcompat.environment_note()`) has not been seen in Revit; in Revit 2024 with pyRevit 6.5 and IronPython 2.7 it adds nothing, and that also needs one look (test T1).
 
 ### 30 Nov 2026 - card 11 (model traps) and the common jobs page
 

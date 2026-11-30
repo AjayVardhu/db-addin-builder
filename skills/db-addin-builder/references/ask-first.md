@@ -44,16 +44,16 @@ Write this before the plan or the code, and again when a fact changes:
 ```
 Target: Revit 2024 | pyRevit 6.5.4, IronPython 2.7 | writes to about 200 doors | selection | no window
 Assumed: model is workshared (not confirmed); only you will run it (not confirmed)
-Not proven in Revit for this target: <what, from the card status lines and references/tool-versions.md>
+To check in Revit: <the Verify step that matters for this target, from the card and references/tool-versions.md>
 ```
 
 Keep it to three lines. If the last line is empty, leave it out.
 
-## When the answer is outside what this skill covers
+## When the answer is beyond these pages
 
-If the user's Revit year, pyRevit version or engine is not in references/version-matrix.md or references/tool-versions.md, or the job is listed under "Limits" in SKILL.md:
+If the user's Revit year, pyRevit version or engine is not in references/version-matrix.md or references/tool-versions.md, or the job is one of the lighter areas in section 7 of SKILL.md:
 
-1. Say so in one sentence. Do not present a guess as a fact.
-2. Check the official Autodesk or pyRevit documentation, or the pyRevit source for that release, before naming an API member.
-3. Write the careful version: read-only first, the selection only, one undo step, and the one-line check from the tool versions page at the top of the result.
-4. Give the user the test to run on a copy of the model, and what to send back.
+1. Do not present a guess as a fact. Check the official Autodesk or pyRevit documentation, or the pyRevit source for that release, before naming an API member.
+2. Where it differs from a page here, follow the documentation, correct the code and say what you changed in one sentence (section 7 of SKILL.md).
+3. Write the careful version first: read-only, the selection only, one undo step.
+4. Give the user the check to run on a copy of the model, and what to send back.

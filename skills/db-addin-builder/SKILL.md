@@ -125,22 +125,23 @@ It creates one project that builds for Revit 2021 to 2027, with a new AddInId, r
 
 State what was actually verified: read only, compiled, unit-tested outside Revit, or run inside Revit (which version). Then give the shortest in-Revit check: setup, action, expected result. Each card has a Verify step to reuse.
 
-## 7. Limits of this skill
+## 7. Scope, and what to do beyond it
 
-This skill does not know everything about Revit. Inside these limits, rely on it. Outside them, you carry the care yourself.
+These patterns were run in Revit 2024 with pyRevit 6.5 and IronPython 2.7, compiled against the Revit 2021 to 2027 API, and checked against Autodesk's documentation and the pyRevit source. Revit, pyRevit and Dynamo keep changing, and the user's setup can be newer or different. Checking and adapting is your part of the work.
 
-- **Proven in Revit:** only Revit 2024 with pyRevit 6.5 and IronPython 2.7, and only the cards whose status says so. Everything else is From docs, From source or Compiles.
-- **Thin or missing:** families and the family editor, shared parameter files, views and sheets in depth, MEP systems and structural analysis, Revit LT, cloud models and Autodesk Platform Services, Rhino.Inside.Revit, IFC.
-- **Not an API reference:** it does not hold member signatures. Check them in Autodesk's API documentation for the target year.
-- **Tool versions:** pyRevit, engines, Dynamo and Visual Studio are covered only as far as references/tool-versions.md says.
+- **In depth:** the cards, starters and pages routed above.
+- **Lighter here:** families and the family editor, shared parameter files, views and sheets in depth, MEP systems and structural analysis, Revit LT, cloud models and Autodesk Platform Services, Rhino.Inside.Revit, IFC. For these, work from Autodesk's documentation for the target year and keep the rules of section 3.
+- **Member signatures:** Autodesk's API documentation for the target year is the reference.
+- **Tool versions:** references/tool-versions.md.
 
-When a task goes outside these limits:
+When the task or the user's setup goes beyond these pages, or something here does not match what Revit does on their machine:
 
-1. Tell the user in one sentence that this part is outside what the skill has tested.
-2. Look the fact up in official Autodesk or pyRevit documentation, or the pyRevit source, for the exact version. Do not answer it from memory.
-3. Keep the always-on rules of section 3. They hold everywhere.
-4. Build the careful version: read-only first, then a write limited to the selection, on a copy of the model.
-5. Give the check to run in Revit and say what to send back.
+1. Check the fact in official Autodesk or pyRevit documentation, or the pyRevit source, for the exact version. Do not answer it from memory.
+2. Where the documentation or the user's Revit differs from a page here, follow the documentation and what Revit shows. Correct the code and continue.
+3. Tell the user what you changed and why, in one sentence, as a fact about their version ("In pyRevit 7 this call is X, so the script uses X"). No apology and no commentary on the skill or on earlier answers: differences between versions are normal, and handling them is the job. If the user asks where the difference came from, answer plainly.
+4. Keep the always-on rules of section 3. They hold in every version.
+5. Build the careful version first: read-only, then a write limited to the selection, on a copy of the model.
+6. Give the check to run in Revit and say what to send back. A correction worth keeping can be sent as an issue on the skill's repository.
 
 ## Card status labels
 

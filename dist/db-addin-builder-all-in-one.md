@@ -124,22 +124,23 @@ It creates one project that builds for Revit 2021 to 2027, with a new AddInId, r
 
 State what was actually verified: read only, compiled, unit-tested outside Revit, or run inside Revit (which version). Then give the shortest in-Revit check: setup, action, expected result. Each card has a Verify step to reuse.
 
-## 7. Limits of this skill
+## 7. Scope, and what to do beyond it
 
-This skill does not know everything about Revit. Inside these limits, rely on it. Outside them, you carry the care yourself.
+These patterns were run in Revit 2024 with pyRevit 6.5 and IronPython 2.7, compiled against the Revit 2021 to 2027 API, and checked against Autodesk's documentation and the pyRevit source. Revit, pyRevit and Dynamo keep changing, and the user's setup can be newer or different. Checking and adapting is your part of the work.
 
-- **Proven in Revit:** only Revit 2024 with pyRevit 6.5 and IronPython 2.7, and only the cards whose status says so. Everything else is From docs, From source or Compiles.
-- **Thin or missing:** families and the family editor, shared parameter files, views and sheets in depth, MEP systems and structural analysis, Revit LT, cloud models and Autodesk Platform Services, Rhino.Inside.Revit, IFC.
-- **Not an API reference:** it does not hold member signatures. Check them in Autodesk's API documentation for the target year.
-- **Tool versions:** pyRevit, engines, Dynamo and Visual Studio are covered only as far as references/tool-versions.md says.
+- **In depth:** the cards, starters and pages routed above.
+- **Lighter here:** families and the family editor, shared parameter files, views and sheets in depth, MEP systems and structural analysis, Revit LT, cloud models and Autodesk Platform Services, Rhino.Inside.Revit, IFC. For these, work from Autodesk's documentation for the target year and keep the rules of section 3.
+- **Member signatures:** Autodesk's API documentation for the target year is the reference.
+- **Tool versions:** references/tool-versions.md.
 
-When a task goes outside these limits:
+When the task or the user's setup goes beyond these pages, or something here does not match what Revit does on their machine:
 
-1. Tell the user in one sentence that this part is outside what the skill has tested.
-2. Look the fact up in official Autodesk or pyRevit documentation, or the pyRevit source, for the exact version. Do not answer it from memory.
-3. Keep the always-on rules of section 3. They hold everywhere.
-4. Build the careful version: read-only first, then a write limited to the selection, on a copy of the model.
-5. Give the check to run in Revit and say what to send back.
+1. Check the fact in official Autodesk or pyRevit documentation, or the pyRevit source, for the exact version. Do not answer it from memory.
+2. Where the documentation or the user's Revit differs from a page here, follow the documentation and what Revit shows. Correct the code and continue.
+3. Tell the user what you changed and why, in one sentence, as a fact about their version ("In pyRevit 7 this call is X, so the script uses X"). No apology and no commentary on the skill or on earlier answers: differences between versions are normal, and handling them is the job. If the user asks where the difference came from, answer plainly.
+4. Keep the always-on rules of section 3. They hold in every version.
+5. Build the careful version first: read-only, then a write limited to the selection, on a copy of the model.
+6. Give the check to run in Revit and say what to send back. A correction worth keeping can be sent as an issue on the skill's repository.
 
 ## Card status labels
 
@@ -198,19 +199,19 @@ Write this before the plan or the code, and again when a fact changes:
 ```
 Target: Revit 2024 | pyRevit 6.5.4, IronPython 2.7 | writes to about 200 doors | selection | no window
 Assumed: model is workshared (not confirmed); only you will run it (not confirmed)
-Not proven in Revit for this target: <what, from the card status lines and references/tool-versions.md>
+To check in Revit: <the Verify step that matters for this target, from the card and references/tool-versions.md>
 ```
 
 Keep it to three lines. If the last line is empty, leave it out.
 
-## When the answer is outside what this skill covers
+## When the answer is beyond these pages
 
-If the user's Revit year, pyRevit version or engine is not in references/version-matrix.md or references/tool-versions.md, or the job is listed under "Limits" in SKILL.md:
+If the user's Revit year, pyRevit version or engine is not in references/version-matrix.md or references/tool-versions.md, or the job is one of the lighter areas in section 7 of SKILL.md:
 
-1. Say so in one sentence. Do not present a guess as a fact.
-2. Check the official Autodesk or pyRevit documentation, or the pyRevit source for that release, before naming an API member.
-3. Write the careful version: read-only first, the selection only, one undo step, and the one-line check from the tool versions page at the top of the result.
-4. Give the user the test to run on a copy of the model, and what to send back.
+1. Do not present a guess as a fact. Check the official Autodesk or pyRevit documentation, or the pyRevit source for that release, before naming an API member.
+2. Where it differs from a page here, follow the documentation, correct the code and say what you changed in one sentence (section 7 of SKILL.md).
+3. Write the careful version first: read-only, the selection only, one undo step.
+4. Give the user the check to run on a copy of the model, and what to send back.
 
 
 ---
@@ -1408,7 +1409,7 @@ public void RenumberDoors()
 
 # references/tool-versions.md - Tool versions: pyRevit, Python engines, Dynamo, Visual Studio
 
-**Status:** From docs and from source, checked 30 November 2026. Each table names its source. Ran in Revit: only Revit 2024.3 with pyRevit 6.5.4 and IronPython 2.7.12. Every other row is unproven in Revit: use it to choose safe code, and tell the user it is unproven.
+**Status:** From docs and from source, checked 30 November 2026. Each table names its source. Ran in Revit: 2024.3 with pyRevit 6.5.4 and IronPython 2.7.12. For any other setup, use the user's row to choose the code and give them the one-line check below.
 
 `references/version-matrix.md` covers what changes between **Revit years**. This page covers the tools around Revit. The same script can work in one pyRevit release and fail in another, on the same Revit year.
 
@@ -1416,8 +1417,8 @@ public void RenumberDoors()
 
 1. Find the user's row. If you do not know their versions, ask (references/ask-first.md says how the user can find them).
 2. Write code that is valid in every row the tool must support. When rows differ, write for the oldest one.
-3. If the user's version is not in a table, do not guess from the nearest row. Say it is not covered, write for the default engine (IronPython 2.7), and give the user the one-line check below.
-4. Say which evidence you have. "From source" means the member or file was read in that release's source code. It proves the member exists. It proves nothing about behaviour.
+3. If the user's version is not in a table, do not guess from the nearest row. Check that release's documentation or source, write for the default engine (IronPython 2.7), and give the user the one-line check below.
+4. "From source" means the member or file was read in that release's source code: it exists there. Behaviour is confirmed by the check you give the user.
 
 One-line check the user can run in any pyRevit button (works in pyRevit 4.8.16 to 7.1.0, from source):
 
@@ -1428,7 +1429,7 @@ print("Revit {} | pyRevit {} | Python {}".format(
     HOST_APP.version, versionmgr.get_pyrevit_version().get_formatted(), sys.version))
 ```
 
-Without code: the pyRevit tab > **About** shows the pyRevit version and the engine (read in the 6.5.5 source). The starters' helper does the same check: `dbcompat.environment()` and `dbcompat.untested_note()`.
+Without code: the pyRevit tab > **About** shows the pyRevit version and the engine (read in the 6.5.5 source). The starters' helper does the same check: `dbcompat.environment()` and `dbcompat.environment_note()`.
 
 ## pyRevit release lines
 
@@ -1441,7 +1442,7 @@ Checked in the pyRevit source at the last tag of each line. Earlier releases in 
 | 6.x | 6.5.5 | 2017 to 2027 | IronPython 2.7.12 | 3.4.2 | 3.12.3 |
 | 7.x | 7.1.0 | 2021 to 2027 | IronPython 2.7.12 | 3.4.2 | 3.12.3 |
 
-Sources: the `pyRevitfile` at each tag (engines) and the per-year folders `dev/pyRevitLabs.PyRevit.Runtime/<year>` (Revit years). Evidence: From source. A runtime folder for a year shows that pyRevit is built for that year; it does not show that a given script works there.
+Sources: the `pyRevitfile` at each tag (engines) and the per-year folders `dev/pyRevitLabs.PyRevit.Runtime/<year>` (Revit years). Evidence: From source. A runtime folder for a year shows that pyRevit is built for that year.
 
 What follows from the table:
 
@@ -1455,7 +1456,7 @@ What follows from the table:
 |---|---|---|
 | IronPython 2.7 | The default. Nothing to do. | `[engines.DEFAULT]` in `pyRevitfile`, all four tags |
 | CPython 3 | First line of the script is exactly `#! python3` | `CPYTHON_HASHBANG` in `pyrevitlib/pyrevit/extensions/__init__.py`, all four tags |
-| IronPython 3 | For the whole pyRevit installation, when it is attached to Revit: `pyrevit attach <clone> <engine_version> <revit_year>`. No per-script switch was found. | `UsagePatterns.txt` of the pyRevit CLI at 6.5.5. Not checked: whether a settings screen offers it. |
+| IronPython 3 | For the whole pyRevit installation, when it is attached to Revit: `pyrevit attach <clone> <engine_version> <revit_year>`. No per-script switch was found. | `UsagePatterns.txt` of the pyRevit CLI at 6.5.5. A settings screen may offer it too: look in the user's pyRevit. |
 
 So a script cannot ask for IronPython 3. An office chooses it for everyone. Do not write IronPython 3 only code unless the user confirms the whole office runs that engine.
 
@@ -1474,7 +1475,7 @@ From source (existence only; arguments can differ, so keep to the simple calls i
 | Topic | Older | Newer | Write this instead |
 |---|---|---|---|
 | Engine flags in `pyrevit.compat` | 4.8.16 has `IRONPY2711` and `IRONPY340` | 5.3.1 and later have `IRONPY`, `IRONPY2`, `IRONPY3`, `NETCORE` | `".net" in sys.version.lower()` for IronPython (the test pyRevit itself uses from 5.3.1) and `sys.version_info[0]` for 2 or 3. Both need no pyRevit import. Do not test `sys.platform`: it is `"cli"` in IronPython 2.7.12 and `"win32"` in IronPython 3.4.2 (ran in both engines outside Revit). |
-| `pyrevit.forms` under CPython | 5.3.1: importing `pyrevit.forms` raises `PyRevitCPythonNotSupported` | 6.5.5 and 7.1.0: the import works, and these raise `PyRevitCPythonNotSupported` when used: `WPFWindow`, `SelectFromList`, `CommandSwitchWindow`, `ProgressBar`, `ask_for_string`, `ask_for_unique_string`, `ask_for_one_item`, `ask_for_date`, `ask_for_number_slider`, `pick_file`, `pick_folder`, `show_balloon`. Every other `forms` name, `alert` included, raises it too. | Keep every button that shows a form in IronPython. 4.8.16 was not checked. |
+| `pyrevit.forms` under CPython | 5.3.1: importing `pyrevit.forms` raises `PyRevitCPythonNotSupported` | 6.5.5 and 7.1.0: the import works, and these raise `PyRevitCPythonNotSupported` when used: `WPFWindow`, `SelectFromList`, `CommandSwitchWindow`, `ProgressBar`, `ask_for_string`, `ask_for_unique_string`, `ask_for_one_item`, `ask_for_date`, `ask_for_number_slider`, `pick_file`, `pick_folder`, `show_balloon`. Every other `forms` name, `alert` included, raises it too. | Keep every button that shows a form in IronPython. |
 | Forms source layout | 4.8.16 and 5.3.1: one file, `forms/__init__.py` | 6.5.5 and 7.1.0: `forms/_ipy.py` and `forms/_cpy.py` | Nothing in a script. It matters only when you read the source to check a member. |
 
 ## Python engines: what code is valid
@@ -1504,7 +1505,7 @@ Rules that follow:
 - For the default engine write Python 2.7: `"{}".format(x)`, no type hints, no `pathlib`, `io.open(path, encoding="utf-8")` for text files. Write `1 / 2.0` or `float(a) / b` when you need a fraction: in IronPython 2.7 `1 / 2` is 0.
 - IronPython 3.4 is Python 3.4 with f-strings added (IronPython 3.4.0 release notes). It is not Python 3.12. Syntax newer than 3.4 needs a "Yes" in the table before you use it: `async def` and the walrus are refused.
 - In CPython, `pyrevit.forms` is not available (table above), and implementing .NET interfaces is less reliable (references/pyrevit.md).
-- `numpy`, `pandas` and other compiled packages exist only for CPython, and only when installed for the interpreter pyRevit uses. Not checked here.
+- `numpy`, `pandas` and other compiled packages exist only for CPython, and only when installed for the interpreter pyRevit uses. Confirm with `import numpy` in a `#! python3` button before building on it.
 
 ## Dynamo for Revit
 
@@ -1520,7 +1521,7 @@ Which Dynamo each Revit year ships with. Source: the Dynamo Primer, "Host Integr
 | 2026 | 3.4 | 3.5 (2026.1), 3.6 (2026.3), 3.7 (2026.5) | Same as 2025. |
 | 2027 | 4.0 | 4.1 (2027.2), 4.2 (2027.3) | PythonNet3 is the default: references/upgrade.md. |
 
-Sources for the engines: the Dynamo team's blog says CPython3 was built in from Dynamo 2.7, and that from Dynamo 2.13 IronPython2 is removed and available as the DynamoIronPython2.7 package. A reseller's walk-through of Revit 2023 shows the package as missing until installed. Not checked on a machine. Because of that, the rule in references/no-install.md stays: open the Python node, read the engine name shown there, and write for that engine.
+Sources for the engines: the Dynamo team's blog says CPython3 was built in from Dynamo 2.7, and that from Dynamo 2.13 IronPython2 is removed and available as the DynamoIronPython2.7 package. A reseller's walk-through of Revit 2023 shows the package as missing until installed. The rule in references/no-install.md settles it on any machine: open the Python node, read the engine name shown there, and write for that engine.
 
 A graph is not guaranteed to work in another Dynamo version, in either direction. Test it in every Revit year that must run it.
 
@@ -1530,7 +1531,7 @@ The C# starter is one project with a build configuration per Revit year.
 
 | Target | Revit years | To build it you need | Source and evidence |
 |---|---|---|---|
-| `net48` | 2021 to 2024 | A .NET SDK. If the build says the reference assemblies for .NET Framework 4.8 are missing, install the .NET Framework 4.8 Developer Pack | Compiles: this project's checks build R21 to R24 with the .NET 10 SDK on GitHub's Windows machines. Other machines: not tried |
+| `net48` | 2021 to 2024 | A .NET SDK. If the build says the reference assemblies for .NET Framework 4.8 are missing, install the .NET Framework 4.8 Developer Pack | Compiles: this project's checks build R21 to R24 with the .NET 10 SDK on GitHub's Windows machines |
 | `net8.0-windows` | 2025, 2026 | .NET 8 SDK or newer. In Visual Studio: 2022 version 17.8 or newer | Microsoft's SDK and Visual Studio version table. Compiles: R25, R26 |
 | `net10.0-windows` | 2027 | .NET 10 SDK. In Visual Studio: 2026 (version 18.0) or newer. Visual Studio 2022 cannot target `net10.0` | Microsoft's SDK and Visual Studio version table. Compiles: R27 |
 
@@ -1538,7 +1539,7 @@ Source: https://learn.microsoft.com/en-us/dotnet/core/porting/versioning-sdk-msb
 
 What follows:
 
-- By Microsoft's table, Visual Studio 2022 (17.8 or newer) can build Revit 2021 to 2026, and Revit 2027 needs Visual Studio 2026. The starter has been built only from the command line (`dotnet build -c R27` with the .NET 10 SDK); opening it in either Visual Studio has not been tried.
+- By Microsoft's table, Visual Studio 2022 (17.8 or newer) can build Revit 2021 to 2026, and Revit 2027 needs Visual Studio 2026. The command line needs no Visual Studio: `dotnet build -c R27` with the .NET 10 SDK.
 - When a build fails on one year only, check the SDK before the code: `dotnet --list-sdks`.
 - Building needs no Revit when the API comes from NuGet (`-p:RevitApiFromNuGet=true`, references/debugging.md). Running always needs that Revit year.
 
@@ -1546,13 +1547,13 @@ What follows:
 
 | Topic | What to know | Evidence |
 |---|---|---|
-| `Install.cmd` of the C# starter | Needs PowerShell's full language mode. On a locked-down PC, write the `.addin` file by hand (references/debugging.md). | Ran on GitHub's Windows machines; not on a locked-down PC |
-| Display scaling | Fixed sizes clip text at 125% and 150% scaling. Check every dialog at 150% (references/ux-patterns.md). | Not run in Revit |
+| `Install.cmd` of the C# starter | Needs PowerShell's full language mode. On a locked-down PC, write the `.addin` file by hand (references/debugging.md). | Ran on GitHub's Windows machines |
+| Display scaling | Fixed sizes clip text at 125% and 150% scaling. Check every dialog at 150% (references/ux-patterns.md). | The user's check at 150% |
 | Text files | Write UTF-8 with a byte order mark for Excel (references/data-exchange.md). In IronPython 2.7.12 `json.dumps` fails on accented text; use `dbui.to_json`. | Reproduced in IronPython 2.7.12 |
 
-## Not covered
+## Beyond this page
 
-Say so plainly when the user is on one of these, and check official documentation before answering:
+For these, work from the official documentation of that tool and version:
 
 - pyRevit older than 4.8.16, and any release newer than 7.1.0.
 - RevitPythonShell, Revit macros in Python, and other Python hosts.

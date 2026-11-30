@@ -165,7 +165,7 @@ class WindowStarter(unittest.TestCase):
                     forms=N(WPFWindow=Window, alert=lambda *a, **k: self.alerts.append(a)),
                     script=N(get_output=lambda: out, exit=leave))
         compat = N(find_param=lambda el, key: el.param, id_value=lambda i: i,
-                   untested_note=lambda: getattr(self, "note", ""))
+                   environment_note=lambda: getattr(self, "note", ""))
         real_settings = dbui.Settings
         with patch.dict(sys.modules, {"pyrevit": pyrevit, "dbcompat": compat}), \
                 patch.object(dbui, "choose_scope", lambda title: (elements, "selection") if elements else (None, None)), \
@@ -196,11 +196,11 @@ class WindowStarter(unittest.TestCase):
         self.assertIn("**Changed:** 3  |  **Skipped:** 0  |  Scope: selection", self.output)
         self.assertEqual(settings.get("value"), "NEW")
 
-    def test_result_says_when_the_setup_was_never_tested(self):
-        self.note = "Not yet tested with Revit 2026."
+    def test_result_names_the_setup_when_it_is_not_the_reference_one(self):
+        self.note = "Running in Revit 2026 | pyRevit 7.1.0 | IronPython 2.7.12."
         self.run_script(["", "", ""], lambda window: window.ok_click(None, None))
-        self.assertEqual(self.output[-1], "*Not yet tested with Revit 2026.*")
-        self.note = ""                                                     # the tested setup: no extra line
+        self.assertEqual(self.output[-1], "*Running in Revit 2026 | pyRevit 7.1.0 | IronPython 2.7.12.*")
+        self.note = ""                                                     # the reference setup: no extra line
         self.run_script(["", "", ""], lambda window: window.ok_click(None, None))
         self.assertEqual(self.output[-1], "One Ctrl+Z undoes this whole change.")
 

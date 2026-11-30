@@ -56,6 +56,6 @@ if missing:
 else:
     output.print_md("Nothing to fix.")
 
-note = dbcompat.untested_note()      # says so when this Revit, pyRevit or engine was never tested
+note = dbcompat.environment_note()   # names the setup when it is not the reference one
 if note:
     output.print_md("*{}*".format(note))
