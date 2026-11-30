@@ -76,77 +76,7 @@ New-Item -ItemType Directory -Force -Path $skills | Out-Null
 Copy-Item -Recurse '.\db-addin-builder\skills\db-addin-builder' -Destination $skills
 ```
 
-For a single project, copy the folder into `<project>/.agents/skills/` instead. In Codex CLI or the IDE extension, use `/skills` or type `<p align="center">
-  <img src="assets/brand/logo.png" alt="" width="96" height="96">
-</p>
-
-<h1 align="center">db.Addin Builder</h1>
-
-<p align="center">
-  <b>Build and review Revit tools with an AI assistant.<br>Check model scope, Undo, project units and what was actually tested.</b>
-</p>
-
-<p align="center">
-  <a href="#install">Install</a> ·
-  <a href="#quickstart">Quickstart</a> ·
-  <a href="#choose-your-stage">Choose your stage</a> ·
-  <a href="#honest-status">Honest status</a> ·
-  <a href="CONTRIBUTING.md">Contribute</a>
-</p>
-
-<p align="center">
-  <a href="https://github.com/AjayVardhu/db-addin-builder/actions/workflows/checks.yml"><img src="https://github.com/AjayVardhu/db-addin-builder/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
-  <a href="#honest-status"><img src="https://img.shields.io/badge/C%23%20compile%20coverage-Revit%202021%E2%80%932027-FFB800.svg" alt="C# compile coverage: Revit 2021 to 2027"></a>
-  <img src="https://img.shields.io/badge/version-0.6%20preview-12161D.svg" alt="Version 0.6 public preview">
-</p>
-
-db.Addin Builder is an open-source AI skill for anyone who builds tools for Autodesk® Revit®: architects and BIM coordinators who have never coded, and developers who ship add-ins to whole offices. It works in **C#, pyRevit and Dynamo**, for **new tools, half-built tools and tools that already exist**, at every stage from the first idea to the release.
-
-- **The rule cards** tell the assistant the Revit rules general coding knowledge misses.
-- **The scripts** flag known code patterns, look up likely error causes and generate starter projects.
-- **The evidence** says, card by card, what has run in Revit, what compiles, and what comes from Autodesk's documentation.
-- **You** describe the job in Revit terms and run the result in Revit.
-
-> **Public preview:** Selected pyRevit workflows ran in Revit 2024.3. C# compile coverage is not an in-Revit result. For your first try, use the read-only example on a disposable synthetic model. See [what is still pending](#honest-status).
-
-## The problem
-
-Ask an AI for a Revit tool and the code usually compiles. Then, inside Revit:
-
-- the floating window crashes Revit when you click Apply
-- Ctrl+Z undoes 1 of 200 changes
-- you type 100 mm and the wall moves 30 metres
-- fifty warning dialogs appear in a row
-- on a workshared model, half the elements are silently missed
-- on a big model Revit shows "Not Responding" and the user ends the process
-- it loads in Revit 2024 and fails in 2025
-
-These are not coding mistakes. They are Revit rules a general assistant does not apply unless it is told. This skill tells it, checks its work with scripts, and makes it say what was really tested.
-
-## Install
-
-The skill is the folder [`skills/db-addin-builder`](skills/db-addin-builder/). Copy the **whole folder**, not only `SKILL.md`.
-
-### Claude Code
-
-```sh
-git clone https://github.com/AjayVardhu/db-addin-builder
-mkdir -p "$HOME/.claude/skills"
-cp -R db-addin-builder/skills/db-addin-builder "$HOME/.claude/skills/"
-```
-
-For one project only, copy it into `<project>/.claude/skills/` instead.
-
-### Codex
-
-```sh
-git clone https://github.com/AjayVardhu/db-addin-builder
-mkdir -p "$HOME/.agents/skills"
-cp -R db-addin-builder/skills/db-addin-builder "$HOME/.agents/skills/"
-```
-
- and select `db-addin-builder` to confirm discovery. If it does not appear, restart Codex. See [OpenAI’s skill discovery guide](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills).
+For a single project, copy the folder into `<project>/.agents/skills/` instead. In Codex CLI or the IDE extension, use `/skills` and select `db-addin-builder` to confirm discovery. If it does not appear, restart Codex. See [OpenAI’s skill discovery guide](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills).
 
 ### Cursor and other Agent Skills tools
 
