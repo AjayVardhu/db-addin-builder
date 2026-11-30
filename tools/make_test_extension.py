@@ -22,6 +22,7 @@ TESTS = ROOT / "revit-tests"
 BUTTONS = [
     ("Doors Without Mark", "read", None, None),
     ("Set Comments", "write", None, None),
+    ("Set With Window", "window", None, None),
     ("Move Up", "read", TESTS / "move_up_script.py", "Card 3 test: moves the selection up by a typed distance."),
     ("Pick Esc Test", "read", TESTS / "pick_esc_script.py", "Card 9 test: what Esc does during a pick. Changes nothing."),
     ("Doors To CSV", "read", TESTS / "csv_exchange" / "export_script.py", "Writes the doors to a CSV file for Excel. Changes nothing."),

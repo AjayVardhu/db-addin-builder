@@ -19,18 +19,16 @@ namespace DbStarter
             UIDocument uidoc = commandData.Application.ActiveUIDocument;
             Document doc = uidoc.Document;
 
-            // The selection if there is one; otherwise every door in the model. The scope is always stated.
-            ICollection<ElementId> selected = uidoc.Selection.GetElementIds();
-            string scope = selected.Count > 0 ? "selection" : "whole model";
-            FilteredElementCollector doors = selected.Count > 0
-                ? new FilteredElementCollector(doc, selected)
-                : new FilteredElementCollector(doc);
-            doors.OfCategory(BuiltInCategory.OST_Doors).WhereElementIsNotElementType();
+            // The selection if there is one; otherwise the user chooses: pick now, active view or whole model.
+            string scope;
+            ICollection<ElementId> doors = Tools.Targets(uidoc, Title, out scope, BuiltInCategory.OST_Doors, "door");
+            if (doors == null) return Result.Cancelled;
 
             int checkedCount = 0;
             var empty = new List<ElementId>();
-            foreach (Element door in doors)
+            foreach (ElementId id in doors)
             {
+                Element door = doc.GetElement(id);
                 checkedCount++;
                 Parameter mark = door.get_Parameter(BuiltInParameter.ALL_MODEL_MARK);   // works in any Revit language
                 if (mark == null || string.IsNullOrEmpty(mark.AsString())) empty.Add(door.Id);

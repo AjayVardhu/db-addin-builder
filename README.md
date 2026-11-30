@@ -146,7 +146,7 @@ You never have to follow every stage. Start wherever you are; the skill does tha
 | 💡 [**Idea**](skills/db-addin-builder/references/plan-review.md) | Decide whether a tool is worth building, or whether Revit or your office already does the job |
 | 🧭 [**Plan**](skills/db-addin-builder/references/plan-review.md) | Choose pyRevit, C#, Dynamo or a no-install route; one run from click to result; the risks and the first test |
 | 🏗️ [**Architecture**](skills/db-addin-builder/references/architecture.md) | Structure a team tool or product: logic apart from Revit calls, startup, data, settings, events, one codebase for every Revit year |
-| 🎨 [**UI design**](skills/db-addin-builder/references/ux-defaults.md) | Design a dialog, window or ribbon button with scope, preview, units and Revit's own words |
+| 🎨 [**UI design**](skills/db-addin-builder/references/ux-patterns.md) | Design a dialog or window from a screen your users already know in Revit, start from a ready dialog with a preview, then improve it with their feedback ([rules](skills/db-addin-builder/references/ux-defaults.md)) |
 | 🖼️ [**UI review**](skills/db-addin-builder/references/ux-review.md) | Score a screenshot or XAML against 21 checks and get exact before-and-after changes |
 | 🛠️ [**Build**](skills/db-addin-builder/SKILL.md) | Get code from tested starters, checked by the safety script before you see it |
 | 🧩 [**Continue**](skills/db-addin-builder/SKILL.md#0-start-where-the-user-is) | Extend a half-built or existing tool without breaking what already works |
@@ -219,7 +219,8 @@ Every card carries evidence per Revit year, and a level is never rounded up:
 - card 1, the window that stays open (pyRevit and C#), including switching models while it is open
 - card 9, Esc during a pick, and the exact message Revit shows
 - the Excel/CSV round trip through a real Excel
-- the read and write starters after their last change (they passed before it; a rerun is due)
+- the read and write starters after their last changes (they passed before them; a rerun is due), including the new question they ask when nothing is selected
+- the dialog starter (`--kind window`): how it opens, previews and looks in Revit's light and dark theme
 - card 4 warnings, card 5 worksharing skips, card 6 progress and Cancel, card 10 timings
 - light and dark ribbon icons switching with Revit's theme
 - every Revit year other than 2024
