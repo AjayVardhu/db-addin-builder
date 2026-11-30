@@ -2,7 +2,7 @@
 
 The skill targets Revit 2021 to 2027. Each card earns evidence per year at three levels, and helpers with no Revit in them have a fourth. Never round a level up.
 
-**Preview boundary:** This is an evidence log, not a release sign-off. The current read/write starter revisions need reruns; no C# load/run, worksharing, or end-to-end CSV result is recorded. The corrected modeless test and its exact package are tracked in [PR #10](https://github.com/AjayVardhu/db-addin-builder/pull/10); CI does not establish the native result. Test only on disposable synthetic models.
+**Preview boundary:** This is an evidence log, not a release sign-off. The read and write starters changed after their runs and need a rerun. No result is recorded yet for the C# add-in loading or running in Revit, worksharing, or a CSV round trip through Excel. The modeless test (T4) was rebuilt in PR #10 and has not been run in Revit. Test only on disposable test models.
 
 | Level | How it is earned | Who |
 |---|---|---|

@@ -5,6 +5,8 @@ All notable changes to db.Addin Builder. Dates are when the change reached `main
 ## Unreleased (towards 1.0)
 
 - Public preview: clearer stage routing, cross-check and recovery guidance, evidence-scoped review verdicts, and a reproducible independent evaluation. Modeless and CSV write-back examples remain restricted to disposable testing.
+- Launch polish: the skill description lists every situation it should load for again (the shorter version dropped errors, screenshots, Excel and non-programmers); new stage rows for designing a window and for architecture; a "when stuck" rule in the skill and the paste-in prompt (cross-check for the exact Revit year, two causes, smallest test, continue safe work, keep writes off, leave a status note); review verdicts in plain words (Do not use yet, Try on a test model only, Ready for the tested scope); common error causes back in PROMPT.md; README with the problem, every stage, install, examples, an explicit "not yet tested in Revit" list and a "check it yourself" section; SECURITY.md.
+- Card 1 modeless (from PR #10): the C# pattern is tied to the document and values it opened with, rejects stale values and allows one Apply at a time; test T4 rebuilt with both persistence settings and a model-switch check. Not run in Revit yet.
 
 ### Added
 - C# starter: `scripts/db_new_csharp.py` and `assets/csharp/starter/`. One project for Revit 2021 to 2027 (.NET Framework 4.8, .NET 8, .NET 10), a new AddInId per add-in, ribbon with light and dark icons chosen from Revit's theme (compiles; not seen in Revit yet), four commands (read only, write, pick, a window that stays open with an external event), `Install.cmd` for handing a build to someone else, and Visual Studio launch profiles per Revit year.

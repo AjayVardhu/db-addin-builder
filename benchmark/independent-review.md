@@ -1,6 +1,6 @@
 # Evaluate db.Addin Builder independently
 
-This is a reproducible review protocol, not a published score or a prompt for endorsement. Use synthetic inputs only. Existing observations are linked from the [README](../README.md#evidence-and-independent-review).
+This is a reproducible review protocol, not a published score or a prompt for endorsement. Use synthetic inputs only. Existing observations are linked from the [README](../README.md#honest-status).
 
 ## A fair comparison
 
