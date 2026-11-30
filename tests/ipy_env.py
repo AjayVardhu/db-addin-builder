@@ -65,36 +65,35 @@ try:
     assert dbcompat.version_pair("") is None and dbcompat.version_pair(None) is None
     assert dbcompat.version_pair("develop") is None
 
-    # the combination the starters ran in: only the engine can differ on this machine
+    # the reference setup: only the engine can differ on this machine
     env = dbcompat.environment()
     assert env["revit"] == 2024 and env["pyrevit"] == "6.5.4.26228+1146", env
-    tested_engine = iron and sys.version_info[:2] == (2, 7)
-    parts = dbcompat.untested_parts(env)
-    if tested_engine:
-        assert parts == [] and dbcompat.untested_note(env) == "", parts
+    reference_engine = iron and sys.version_info[:2] == (2, 7)
+    parts = dbcompat.differences(env)
+    if reference_engine:
+        assert parts == [] and dbcompat.environment_note(env) == "", parts
     else:
         assert parts == ["{} {}".format(env["engine"], env["python"])], parts
-        assert "Not yet tested with" in dbcompat.untested_note(env)
-    print("as tested in Revit: {}  ->  note: {!r}".format(dbcompat.environment_text(env), dbcompat.untested_note(env)))
+        assert dbcompat.environment_note(env).startswith("Running in Revit 2024 | pyRevit 6.5.4.26228+1146 | ")
+    print("reference setup on this engine: {}  ->  note: {!r}".format(dbcompat.environment_text(env), dbcompat.environment_note(env)))
 
     # another Revit year and another pyRevit release: both are named, and the line to send back is there
     host.version, version.text = "2026", "7.1.0.26319+1907"
-    note = dbcompat.untested_note()
-    assert "Revit 2026" in note and "pyRevit 7.1.0.26319+1907" in note, note
-    assert "Revit 2026 | pyRevit 7.1.0.26319+1907 | " in note, note
-    assert "Revit 2024 with pyRevit 6.5 and IronPython 2.7" in note, note
+    note = dbcompat.environment_note()
+    assert note.startswith("Running in Revit 2026 | pyRevit 7.1.0.26319+1907 | "), note
+    assert note.endswith("send this line with it."), note
+    assert dbcompat.differences()[:2] == ["Revit 2026", "pyRevit 7.1.0.26319+1907"], dbcompat.differences()
 
-    # a patch release of the tested line is not reported
+    # a patch release of the reference line is not a difference
     host.version, version.text = "2024", "6.5.5.26237+2044"
-    assert [p for p in dbcompat.untested_parts() if p.startswith(("Revit", "pyRevit"))] == []
+    assert [p for p in dbcompat.differences() if p.startswith(("Revit", "pyRevit"))] == []
 
     # nothing can be read: no exception, and the note says what is missing
     host.version, version.text = "not a year", None
     env = dbcompat.environment()
     assert env["revit"] is None and env["pyrevit"] == "", env
-    note = dbcompat.untested_note(env)
-    assert "Revit (year not read)" in note and "pyRevit (version not read)" in note, note
-    assert "Revit ? | pyRevit ? | " in note, note
+    assert dbcompat.differences(env)[:2] == ["Revit (year not read)", "pyRevit (version not read)"], dbcompat.differences(env)
+    assert dbcompat.environment_note(env).startswith("Running in Revit ? | pyRevit ? | ")
     print("dbcompat environment helpers OK")
 finally:
     for name in list(sys.modules):

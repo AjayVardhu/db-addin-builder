@@ -157,6 +157,6 @@ if skipped:
 if changed:
     output.print_md("One Ctrl+Z undoes this whole change.")
 
-note = dbcompat.untested_note()      # says so when this Revit, pyRevit or engine was never tested
+note = dbcompat.environment_note()   # names the setup when it is not the reference one
 if note:
     output.print_md("*{}*".format(note))
