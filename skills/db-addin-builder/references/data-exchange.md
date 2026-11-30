@@ -4,7 +4,7 @@
 
 Use this when a tool exports a list to Excel, reads a spreadsheet to set parameters, or does both (export, edit in Excel, import).
 
-**Preview limitation:** The snippets and test buttons below are disposable teaching examples, not production write-back. A copied model can retain element UniqueIds, and comparing CSV with today's value can overwrite an edit made after export. Keep production import read-only until it verifies the source document and revision/baseline, rejects duplicate rows or ambiguous headers, preserves typed units and reports conflicts rather than overwriting them. A blank cell, missing column and explicit clear are separate decisions. The standalone CSV encoding helpers do not provide these write guarantees.
+**Guards for importing back into the model:** matching by `UniqueId` is not enough on its own. A copy of a model keeps the same UniqueIds, and comparing the file only with today's values can overwrite an edit someone made after the export. An import that writes must: record the source model and the exported values in the file, and refuse a file from another model; write a cell only if the model still holds the exported value, and report the others as conflicts; refuse duplicate rows and unclear column headers; read typed units with Revit's parser; and treat a blank cell, a missing column and a deliberate clear as three different things. The two CSV helpers handle encoding; these guards belong in the import command.
 
 ## Symptom
 

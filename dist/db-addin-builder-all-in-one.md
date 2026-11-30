@@ -4,7 +4,7 @@ Follow these rules whenever you write, fix, review or plan a tool for Autodesk R
 
 # db.Addin Builder
 
-Start at the requested outcome and apply only the relevant Revit rule cards. A clean static check or build does not establish safe behavior in Revit. The shipped modeless Apply and CSV write-back examples are preview material, not production defaults; follow the restrictions in their cards.
+Revit code that compiles is often unsafe inside Revit. This skill holds rule cards for the faults general coding knowledge misses, and a route for every stage from idea to release. Apply only the cards that match the task. A clean safety check or a successful build does not prove a tool works in Revit; only a run in Revit does, so always end with the check to run there. For a window that writes while it stays open, and for importing Excel or CSV back into the model, follow the guard list at the top of card 1 and the data exchange page.
 
 ## 0. Start where the user is
 
@@ -14,11 +14,13 @@ People arrive at any stage, with anything from a rough idea to a failing tool. D
 |---|---|---|
 | A problem or idea, no code | To know if and what to build | Follow references/plan-review.md: the job today, whether Revit or the office already does it, then Build, Narrow or Use what exists, in its report format. |
 | A described tool or a written plan, no code | A design, or a check of the plan | Follow references/plan-review.md steps 4 and 5: size, route, one real run from click to result, cards, risks, first test. Use references/ux-defaults.md for the run. |
-| An in-progress feature or an existing tool to improve | Continue without breaking working behavior | Trace the entry point to its data and model changes. Record baseline behavior, preserve agreed choices, and change the smallest useful slice. For team tools, trace ownership, compatibility and installation using references/architecture.md. |
+| A new window, dialog or ribbon layout to design | A screen that is clear and safe to use | Design it with references/ux-defaults.md (scope shown before writing, preview, units, Revit words, Cancel changes nothing), then score your own draft with the checklist in references/ux-review.md before showing it. |
+| A tool for a team or office, or a question about structure | An architecture that will last | Follow references/architecture.md: size the tool first, then only the checks for that size (logic apart from Revit calls, startup, stored data, settings, events, one codebase for all years, install and update). |
+| A tool half built, or an existing tool to extend | To continue without breaking what works | Follow the command from its button to every model change. Write down what it does today, keep the choices already made, and change the smallest part that does the job. For a tool other people use, also check its structure, Revit years and install with references/architecture.md. |
 | A clear request | Code | Sections 1 to 6 below. |
 | Code that fails, or an error message | A fix | Get the full error text, Revit year, engine or runtime, and what was selected. Decode the message first: run `python scripts/db_decode.py -` and paste it, or look it up in references/errors.md. Then find the first point where behavior leaves the intent, match it to a card and change only what the fix needs. |
 | Working code | A review | Follow references/review.md: run the safety check on the folder, walk one real job, rank findings by harm to the user and the model, and report in its format with a verdict. Edit the code only if asked. |
-| A screenshot or the code of a dialog, window, message or ribbon button | To know if it is good, or to improve it | Follow references/ux-review.md: grade relevant checks from evidence and propose exact before/after changes. Edit only when asked. |
+| A screenshot or the code of a dialog, window, message or ribbon button | To know if it is good, or to improve it | Follow references/ux-review.md: score the checks you can see, mark the rest Not visible, and give exact before and after changes. Edit the code only if asked. |
 | A tool that works: a Dynamo graph, an old script or add-in | To move it to pyRevit or C#, or to a newer Revit year | Follow references/upgrade.md: record what it does now, take an inventory (`python scripts/db_dyn.py graph.dyn` for a Dynamo graph), move it, then compare the result with the record. |
 | A finished tool | To share or release it | references/versions.md for builds and install, references/architecture.md A5 to A9. State which Revit years have real evidence. |
 
@@ -26,17 +28,17 @@ Rules for every stage:
 
 - Read what they supplied before asking anything. Ask one question at a time, only when the answer changes the work.
 - Keep what already exists: their naming, structure and choices. Do not rewrite working parts that were not asked about.
-- If something from an earlier stage makes the requested work unsafe (for example a fix that would still write to the wrong scope), say it in one line, then carry on with what they asked.
+- If an earlier issue makes a write unsafe (for example it can target the wrong model), explain it and keep the write disabled or read-only until its scope is fixed.
 - A small request gets a small answer. Renaming a button does not need a design review.
-
-For substantial plans, unknown failures, cross-checks or a handoff that someone else must trust, use references/verify-and-resume.md. It shows how to continue verified work without pretending a blocker is resolved.
+- **When stuck** (an error you cannot explain, a fix that did not work, a fact you are not sure of, or a problem no card covers): do not guess and do not repeat the same attempt. Follow references/verify-and-resume.md: re-check the exact Revit year and engine against official Autodesk or pyRevit documentation and the project's own files, name the two likeliest causes, run or give the smallest test that tells them apart, carry on with the parts that do not depend on the answer, and keep any write to the model switched off until the doubt is settled. Tell the user plainly what is known, what is not, and the next check.
+- For a large plan, a handover to another person or assistant, or a second opinion, use the report format in references/verify-and-resume.md so the next one can continue without starting over.
 
 ## 1. Establish the target before writing code
 
 Find these from the project first (`.csproj` TargetFramework, `.addin`, `bundle.yaml`, the `script.py` first line). Ask one short question only when a missing fact changes the code.
 
 - Where the code will run: C# add-in, pyRevit (IronPython or CPython), a Dynamo Python node, or a Revit macro. If the user cannot install software, or has no pyRevit and no compiler, read references/no-install.md and use that route.
-- Revit versions to support, lowest and highest. For “any version,” propose a concrete supported range and label unverified versions rather than promising compatibility.
+- Revit versions to support, lowest and highest. For "any version", propose a range (for example 2021 to the newest release), say so, and say which years have no evidence instead of promising they work.
 - Window type: none, modal dialog, or modeless (stays open while the user works in Revit).
 - Does the command write to the model, and to roughly how many elements?
 - Who is asking: a developer, or someone who knows Revit but not code? For the second, read references/beginner.md before answering and follow it throughout.
@@ -70,6 +72,7 @@ If a fact stays unknown, state the assumption in one line and continue.
 | Reviewing an existing tool, add-in, script or pull request | references/review.md |
 | Judging or improving a dialog, window, message or ribbon button | references/ux-review.md |
 | Deciding whether and how to build a tool, or checking a plan | references/plan-review.md |
+| Being stuck, a second opinion, or handing the work to someone else | references/verify-and-resume.md |
 
 ## 3. Rules that always apply
 
@@ -80,7 +83,7 @@ If a fact stays unknown, state the assumption in one line and continue.
 5. Respect the current selection. If nothing is selected, say what scope will be used before writing.
 6. A command that writes ends with a result: how many changed, how many skipped and why. Count a change only after the commit returned `Committed`.
 7. Error text names the elements and the next action. Never show a raw exception to the user.
-8. Store `ElementId` and re-fetch elements; do not keep `Element` objects between user actions.
+8. Keep target IDs tied to the intended open document and re-fetch elements; do not keep `Element` objects between user actions. Before writing, recheck the approved target and relevant current values.
 9. Write code that works in every supported Revit year. Where years differ (element id numbers, theme, data types), put the difference in one compatibility helper and call that everywhere.
 10. Do not invent API members. If unsure a member exists in the target Revit or pyRevit version, say so and give the user a one-line check.
 11. Revit translates the names of its own parameters. Get them by `BuiltInParameter` (C# `get_Parameter(BuiltInParameter.ALL_MODEL_MARK)`, pyRevit `dbcompat.find_param(el, DB.BuiltInParameter.ALL_MODEL_MARK)`), shared parameters by GUID, and use a name only for project parameters. The same applies to categories: `BuiltInCategory`, never a category name.
@@ -93,9 +96,9 @@ Every piece of Revit code you write or review goes through the safety check firs
 - **You can run code:** `python scripts/db_check.py <file or folder>`. It reads `.py`, `.cs`, `.csproj` and Dynamo `.dyn` files. For code that exists only in the chat (pasted, or shown from an online repository), save it to a file first, or pipe it: `python scripts/db_check.py - --lang pyrevit`. Languages: `pyrevit`, `pyrevit-cpython`, `dynamo`, `cs`.
 - **You cannot run code:** read the code against references/safety-check.md yourself, and say the check was done by reading.
 
-Resolve applicable ERROR findings before recommending use. Explain any false positive using evidence or report the remaining blocker. Fix each WARN or say why it is acceptable here. Report what actually ran. A clean check means none of its targeted patterns was flagged; it does not mean the tool was run in Revit.
+Fix every ERROR before the user sees the code; if you are sure one is a false positive, say why in one line. Fix each WARN or say why it is acceptable here. In one line, tell the user what ran. A clean check means none of the known faults was found; it does not mean the tool was run in Revit.
 
-To review an existing codebase, run the check on the whole folder first and read only the files it flags, then the entry points.
+For a review, run the check on the whole folder first. Even when green, trace every affected write entry point through its final document, targets, validation and commit. Use references/review.md for the acceptance cases.
 
 ## 5. Start new tools from the starters
 
@@ -144,7 +147,7 @@ Use this when someone has an idea ("a tool that renumbers doors"), a description
    - Read only or writes; to roughly how many elements.
    - One real run from click to result: what is selected, what the tool asks, what it shows before writing, what it changes, what it reports, what one Ctrl+Z does (references/ux-defaults.md).
    - The cards that will apply (SKILL.md section 2).
-5. **Risks and the first test.** The two or three things most likely to go wrong in Revit for this tool, and the smallest test that would show them on a disposable synthetic model.
+5. **Risks and the first test.** The two or three things most likely to go wrong in Revit for this tool, and the smallest test that would show them on a test model.
 
 ## Report format
 
@@ -165,7 +168,7 @@ Cards: <list>
 1. <risk> - <how the design avoids it>
 
 ### First test in Revit
-<setup on a disposable synthetic model> -> <action> -> <expected result>
+<setup on a test model> -> <action> -> <expected result>
 
 ### Open questions (at most two)
 - <only questions whose answer changes the design>
@@ -224,6 +227,92 @@ Every writing command ends with the same shape: changed N, skipped N (with reaso
 - Owner is Revit's main window, so the dialog never hides behind Revit.
 - Resizable when it contains a list; remember size and position.
 - Check at 125% and 150% Windows display scaling; fixed pixel layouts clip text.
+
+
+---
+
+# references/ux-review.md - Review and improve a Revit tool's interface
+
+**Status:** Checklist built from references/ux-defaults.md (established usability principles mapped to Revit by the author). Theme and icon notes: From docs. No review has been compared against real users yet.
+
+Use this when someone shares a screenshot of a dialog, window, message or ribbon button, or the code behind it (XAML, pyRevit `forms` calls, `TaskDialog`, WinForms), and asks whether it is good, why users are confused, or how to improve it. Also use it from references/review.md step 6.
+
+## What you can judge from what you are given
+
+| Given | You can judge | You cannot judge (say so and give the check) |
+|---|---|---|
+| Screenshot only | Words, layout, button order, units shown, scope shown, contrast, icon visibility | Keyboard (Enter, Esc, Tab), scaling at 125-150%, what happens after a click |
+| Code only (XAML, script) | Bindings, default and cancel buttons, focus, tab order, owner window, fixed sizes, what the messages say | How it looks in dark or light theme, clipped text |
+| Both | Static UI and code evidence together | Actual focus, hit targets, view state, theme/scaling combinations not shown, and real users' behaviour |
+
+Never mark an item Pass when it cannot be seen. Mark it **Not visible** and give a 10-second check.
+
+## Steps
+
+1. **Name the job** in one line: who clicks, with what selected, to get what. If unclear, ask once.
+2. **Walk the screen** in reading order as that user, from opening to the result message.
+3. **Score every checklist row** below: Pass, Fail, N/A or Not visible, each with the evidence (the word on screen, the XAML line).
+4. **Write the changes**: for every Fail, the exact before and after: new wording, new button label and order, new XAML or pyRevit `forms` call. Use only `forms` members listed in references/pyrevit.md; the safety check flags invented ones.
+5. **Show the improved screen**: rewrite the whole dialog's text, top to bottom, so the user can compare. If code edits were requested, edit the existing implementation within scope; otherwise give proposed changes. For modeless or batch operations, also trace no selection, pending, Cancel/close, stale preview, partial completion and recovery through the UI into the actual action. Distinguish keyboard intent visible in code from observed keyboard behavior.
+
+## Checklist
+
+**Scope and status**
+1. Before writing, the tool says what it will change and how many: "42 doors selected" or "No selection - active view (318 doors)".
+2. A run over about 2 seconds shows progress with a working Cancel (card 6).
+3. It ends with a result: changed N, skipped N with reasons, warnings N, with a way to select the elements.
+
+**Control**
+4. Cancel and Esc close without changing the model.
+5. One click of the main action equals one Undo entry, named in Revit terms (card 2).
+6. A destructive or large action is not the default button and is not next to the primary button; large writes show a count first.
+
+**Words**
+7. Revit terms only: Category, Family, Type, Instance, Parameter, Workset, Level, View, Sheet. Never "object", "item", "entity".
+8. Command and button names are verb plus object: "Renumber Doors", not "Door Tool", "Run" or "Process".
+9. Every measured value shows its unit, in the project's units; no decimal feet (card 3).
+10. Error and warning text names the elements and the next action: "3 doors have no Mark. Select them?" No raw exception or stack trace.
+
+**Input**
+11. Categories, parameters, levels, worksets and types are picked from lists read from the model, not typed.
+12. Good defaults: most users can press Enter. Last-used settings are remembered.
+13. The main action is disabled, or explains why, until inputs are valid.
+14. Keyboard: Enter triggers the default button, Esc cancels, the first input has focus, Tab follows reading order.
+
+**Layout and look**
+15. OK and Cancel at bottom right, in Revit's order; one primary action per dialog.
+16. The window belongs to Revit's main window (never hides behind it); resizable if it holds a list.
+17. Nothing clips at 125% and 150% Windows scaling (no fixed pixel sizes around text).
+18. Readable in Revit's dark and light themes; status is not shown by colour alone.
+
+**Ribbon**
+19. 32 px and 16 px icons exist, and are visible on both the dark and the light ribbon (`icon.dark.png` in pyRevit; theme swap in C#).
+20. The tooltip says what the command does and what to select first.
+
+## Output format
+
+```
+## Interface review: <tool / dialog name>
+Job: <who, with what selected, to get what>
+Judged from: <screenshot | code | both>
+
+| # | Check | Result | Evidence |
+|---|---|---|---|
+| 1 | Scope shown before writing | Fail | Dialog says "Proceed?" with no count |
+...
+
+### Changes, most important first
+1. <check #> Before: "<old text / control>"  ->  After: "<new text / control>"
+   Why: <one sentence in the user's terms>
+
+### Improved dialog
+<the full new text of the dialog, or the edited XAML / pyRevit code>
+
+### Check in Revit
+- <the Not visible items, each as a 10-second check>
+```
+
+Keep the author's layout and wording where it already passes. Change what fails, not everything.
 
 
 ---
@@ -633,8 +722,9 @@ Use this when someone asks to review, audit or check an existing tool, add-in, s
 2. **Size it.** Script, team tool or product (references/architecture.md step 1). Apply only the checks for that size.
 3. **Run the safety check on the whole folder:** `python scripts/db_check.py <folder>`. Without code execution, read the code against references/safety-check.md and say so in the report.
 4. **Read the entry points**, then every file the check flagged: each command, each window's button handlers, startup code and event handlers.
-   Trace every affected write to the final document, target identity, current value, transaction and reported outcome even when the checker is green. A target switching models or a value changing after preview must not silently redirect or overwrite the write.
-5. **Walk one real job** from click to result as a user would: what is selected, what the tool says before it writes, what it changes, what it reports, what one Ctrl+Z does.
+5. **Trace each affected write path**, even with a clean check: launch or preview, queued UI work if any, final document and element identity, changed values, transaction result, and what one Ctrl+Z restores. Walk one representative job for each distinct path. State whether the command targets an approved snapshot or the live selection and verify it does not silently switch models or broaden scope.
+   - Immediately before the write, recheck the approved model, targets and relevant current values. If preview proposes A → B but the live value became C, preserve C and report the conflict unless a separately approved policy applies. Check that changing or closing the model does not retarget a queued command.
+   - Check rejected Apply, cancellation, no-op, partial failure and Undo against the declared commit policy. Run host checks on disposable models only; distinguish source review, fixture test, compilation and observed in-Revit evidence.
 6. **Check the interface** with references/ux-review.md if the tool has a dialog, window or messages.
 7. **Write the report.**
 
@@ -657,7 +747,7 @@ Rank by severity, then by how many users hit it. A finding the safety check repo
 Reviewed: <files or commit>, <size: script / team tool / product>
 Runs in: <Revit years>, <engine/runtime>
 Safety check: <N errors, N warnings, N notes> (run / read by hand)
-Verdict: <Blocked | Ready for disposable pilot | Ready for the verified scope> - <evidence and limits>
+Verdict: <Do not use yet | Try on a test model only | Ready for the tested scope> - <the evidence, and its limits>
 
 ### Findings
 1. [Critical] <title in Revit terms>
@@ -676,7 +766,7 @@ Verdict: <Blocked | Ready for disposable pilot | Ready for the verified scope> -
 - <what was not run, which Revit years have no evidence, what needs a workshared model>
 ```
 
-Verdict rules: an unresolved Critical or High finding on an affected path blocks rollout. If the evidence is source, mock or build only, the best supported verdict is readiness for a disposable pilot, with prerequisites. Readiness for a verified scope requires observed host evidence for consequential behavior in that scope and a recovery path. Never infer host coverage from the absence of findings.
+Verdict rules: any open Critical or High finding on a path the user will run gives "Do not use yet". If the evidence is only reading, the safety check, tests outside Revit or a build, the best verdict is "Try on a test model only", with what to check first. "Ready for the tested scope" needs the important behaviour seen in Revit for that scope (year, model type, element count) and a way to undo. A review with no findings is not a test in Revit.
 
 ## Rules
 
@@ -685,92 +775,6 @@ Verdict rules: an unresolved Critical or High finding on an affected path blocks
 - Show at most ten findings in full. Group the rest by card in one line each.
 - Say what the review could not see: years without `Ran in Revit` evidence, worksharing without a central model, behaviour that needs a real run.
 - Review the tool the user has, not the tool you would have written. Do not suggest a rewrite or a framework change unless a Critical finding cannot be fixed otherwise.
-
-
----
-
-# references/ux-review.md - Review and improve a Revit tool's interface
-
-**Status:** Checklist built from references/ux-defaults.md (established usability principles mapped to Revit by the author). Theme and icon notes: From docs. No review has been compared against real users yet.
-
-Use this when someone shares a screenshot of a dialog, window, message or ribbon button, or the code behind it (XAML, pyRevit `forms` calls, `TaskDialog`, WinForms), and asks whether it is good, why users are confused, or how to improve it. Also use it from references/review.md step 6.
-
-## What you can judge from what you are given
-
-| Given | You can judge | You cannot judge (say so and give the check) |
-|---|---|---|
-| Screenshot only | Words, layout, button order, units shown, scope shown, contrast, icon visibility | Keyboard (Enter, Esc, Tab), scaling at 125-150%, what happens after a click |
-| Code only (XAML, script) | Bindings, default and cancel buttons, focus, tab order, owner window, fixed sizes, what the messages say | How it looks in dark or light theme, clipped text |
-| Both | Static UI and code evidence together | Actual focus, hit targets, view state, theme/scaling combinations not shown, and real users' behaviour |
-
-Never mark an item Pass when it cannot be seen. Mark it **Not visible** and give a 10-second check.
-
-## Steps
-
-1. **Name the job** in one line: who clicks, with what selected, to get what. If unclear, ask once.
-2. **Walk the screen** in reading order as that user, from opening to the result message.
-3. **Score every checklist row** below: Pass, Fail, N/A or Not visible, each with the evidence (the word on screen, the XAML line).
-4. **Write the changes**: for every Fail, the exact before and after: new wording, new button label and order, new XAML or pyRevit `forms` call. Use only `forms` members listed in references/pyrevit.md; the safety check flags invented ones.
-5. **Show the improved screen**: rewrite the whole dialog's text, top to bottom, so the user can compare. If code edits were requested, edit the existing implementation within scope; otherwise give proposed changes. For modeless or batch operations, also trace no selection, pending, Cancel/close, stale preview, partial completion and recovery through the UI into the actual action. Distinguish keyboard intent visible in code from observed keyboard behavior.
-
-## Checklist
-
-**Scope and status**
-1. Before writing, the tool says what it will change and how many: "42 doors selected" or "No selection - active view (318 doors)".
-2. A run over about 2 seconds shows progress with a working Cancel (card 6).
-3. It ends with a result: changed N, skipped N with reasons, warnings N, with a way to select the elements.
-
-**Control**
-4. Cancel and Esc close without changing the model.
-5. One click of the main action equals one Undo entry, named in Revit terms (card 2).
-6. A destructive or large action is not the default button and is not next to the primary button; large writes show a count first.
-
-**Words**
-7. Revit terms only: Category, Family, Type, Instance, Parameter, Workset, Level, View, Sheet. Never "object", "item", "entity".
-8. Command and button names are verb plus object: "Renumber Doors", not "Door Tool", "Run" or "Process".
-9. Every measured value shows its unit, in the project's units; no decimal feet (card 3).
-10. Error and warning text names the elements and the next action: "3 doors have no Mark. Select them?" No raw exception or stack trace.
-
-**Input**
-11. Categories, parameters, levels, worksets and types are picked from lists read from the model, not typed.
-12. Good defaults: most users can press Enter. Last-used settings are remembered.
-13. The main action is disabled, or explains why, until inputs are valid.
-14. Keyboard: Enter triggers the default button, Esc cancels, the first input has focus, Tab follows reading order.
-
-**Layout and look**
-15. OK and Cancel at bottom right, in Revit's order; one primary action per dialog.
-16. The window belongs to Revit's main window (never hides behind it); resizable if it holds a list.
-17. Nothing clips at 125% and 150% Windows scaling (no fixed pixel sizes around text).
-18. Readable in Revit's dark and light themes; status is not shown by colour alone.
-
-**Ribbon**
-19. 32 px and 16 px icons exist, and are visible on both the dark and the light ribbon (`icon.dark.png` in pyRevit; theme swap in C#).
-20. The tooltip says what the command does and what to select first.
-
-## Output format
-
-```
-## Interface review: <tool / dialog name>
-Job: <who, with what selected, to get what>
-Judged from: <screenshot | code | both>
-
-| # | Check | Result | Evidence |
-|---|---|---|---|
-| 1 | Scope shown before writing | Fail | Dialog says "Proceed?" with no count |
-...
-
-### Changes, most important first
-1. <check #> Before: "<old text / control>"  ->  After: "<new text / control>"
-   Why: <one sentence in the user's terms>
-
-### Improved dialog
-<the full new text of the dialog, or the edited XAML / pyRevit code>
-
-### Check in Revit
-- <the Not visible items, each as a 10-second check>
-```
-
-Keep the author's layout and wording where it already passes. Change what fails, not everything.
 
 
 ---
@@ -1007,33 +1011,43 @@ pyRevit scripts are not compiled per Revit year, but the API underneath still ch
 
 ---
 
-# references/verify-and-resume.md - Verify, cross-check and resume
+# references/verify-and-resume.md - When stuck: cross-check, continue, hand over
 
-**Status:** Review protocol, not evidence that a model, add-in or AI was independently tested.
+**Status:** A way of working, not a test result. Following it does not mean a tool, a model or an assistant was tested independently.
 
-Use for a substantial design, a handoff, an unresolved Revit error or a second opinion. For a small task, report the one check that matters.
+Use this when the work stops on something new: an error no card or decoder entry explains, a fix that did not work, a Revit or pyRevit fact you are not sure of, or two sources that disagree. Also use it for a large plan, a second opinion, or a handover to another person or assistant. For a small task, just give the one check that matters.
 
-## When a new problem stops progress
+## The loop
 
-1. Capture the exact failed step, intended result, affected scope, Revit build, engine, and command or commit, using a redacted log or disposable synthetic model. Trace the first divergence, not just the final exception.
-2. List the leading explanation and a credible alternative. Check the installed project/SDK, version-matched Autodesk or pyRevit documentation, or a narrow fixture. Pick the smallest next test whose outcome would distinguish the two. Do not repeat an unchanged failed attempt.
-3. Use an available specialist for a specific question, such as Revit API availability, WPF interaction or a fresh design critique. Share only authorized, minimal inputs. Compare the result against project rules and host evidence. If there is no reviewer or tool, do the best supported self-check and say so. Do not imply that a second skill in the same model is independent validation.
-4. Continue clearly independent, reversible work. If the missing fact can change the target model, data or compatibility, keep the affected write or rollout blocked. Ask for one missing decision or provide an exact host check and what to capture. Do not bypass permissions, relax acceptance criteria, or mark an unobserved test as passed.
-5. Record the decision and restart point so a different person or assistant can continue. After a fix, repeat the same check and one adjacent regression.
+1. **Write down exactly where it stopped.** The step that failed, what should have happened, what happened instead, the Revit year and build, the engine (IronPython, CPython, .NET version) and the command or commit. Use the full error text. Find the first point where the behaviour left the intent, not only the last error shown.
+2. **Cross-check before changing anything.** Look the fact up for the exact Revit year: Autodesk's API documentation, the pyRevit source or documentation, the project's own `.csproj`, `.addin` or `bundle.yaml`. Do not answer from memory when the year or the engine matters. If sources disagree, say which one you trust and why.
+3. **Name two causes, then test.** The likeliest cause and the best other one. Pick the smallest test whose result tells them apart: a one-line print, a read-only button, a tiny model with three doors. Run it if you can; otherwise give the user the exact steps and what to send back. Never repeat an attempt that already failed without changing something.
+4. **Ask a specialist for a specific question**, if one is available: a Revit API reference skill, a pyRevit authoring skill, a WPF expert, a fresh reviewer. Send only what is needed and allowed (no client data). Check the answer against these cards and against what Revit actually did. A second skill running in the same assistant is a second source, not an independent review; say so.
+5. **Keep going with what is safe.** Continue the parts that do not depend on the answer (the read-only report, the dialog wording, the tests). Keep any write to the model, any change to more elements, and any rollout switched off until the doubt is settled. Never mark an unrun test as passed, never loosen the pass condition to get past it, and never work around a permission.
+6. **Record the restart point** with the report below, so the user, another assistant or you in a new chat can carry on without starting over. After a fix, run the same check again plus one nearby case that could have broken.
 
-## Handoff or review report
+## Handover or review report
 
-| Include | State |
-|---|---|
-| Scope and version | Artifact or commit, operator job, Revit build and engine/runtime |
-| Finding and effect | Evidence location, observation, inference, why it matters, and the smallest correction |
-| Checks | Setup, action, expected and observed result; label each as source review, static check, fixture/unit test, compilation or native Revit |
-| Verdict | What is ready, what is blocked, which cases remain unverified and how to recover or undo |
-| Next move | Exact next check, required input or decision and where to restart |
+```
+## Status: <tool>, <commit or file>, <date>
 
-A second reviewer should be free to disagree. Ask for counterexamples and reproducible checks rather than an endorsement. Label unknowns and partial coverage; a green lint report, a mock and a compilation are different from a Revit run.
+Job: <what the user wants to happen, from click to result>
+Runs in: <Revit year and build>, <engine or runtime>
 
-For a meaningful design review, trace one operator journey end to end. For a write, include no-op, cancellation or failure, document switch where relevant, and the conflicting edit case: the preview offers A → B; another command changes A to C; Apply preserves C unless an explicit and approved conflict policy says otherwise.
+Done and checked: <item> - <how it was checked: read, safety check, test outside Revit, build, ran in Revit (year)>
+Blocked: <item> - <the open question> - <what is switched off until it is answered>
+Not checked yet: <cases, Revit years, model types>
+
+Two likeliest causes (if something fails): <cause A> / <cause B>
+Next check: <setup> -> <action> -> <expected result> -> <what to send back>
+How to undo: <Ctrl+Z, backup, or what to restore>
+```
+
+## For a second opinion
+
+A second reviewer should be free to disagree. Ask it for counterexamples and checks someone can repeat, not for agreement. Give it the code and the evidence, not your conclusion. Keep "read", "safety check", "test outside Revit", "build" and "ran in Revit" apart in every answer; they are different levels of proof.
+
+For a review of a tool that writes, walk one real job from click to result and include: nothing selected, Cancel or Esc, a failure part way, switching to another model while a window is open, and a value someone else changed after the preview (the preview offered A to B, the value is now C: the tool keeps C and reports it, unless the user agreed to another rule).
 
 
 ---
@@ -1274,7 +1288,7 @@ For these, apply the Team tool tier in references/architecture.md and say what m
 
 **Status:** C# pattern: From docs. pyRevit pattern: Untested.
 
-**Preview limitation:** Use the snippets to learn the dispatch pattern, not as a drop-in modeless writer. Before enabling Apply, pin the originating open document and intended targets, reject stale previews, do not let a second click replace an in-flight payload, and exercise document switch, close and Undo in Revit. If those guards are missing, keep the example write disabled on real models.
+**Guards for a window that writes:** the external event alone stops the crash; these stop wrong edits. Tie the work to the document and elements the user saw, and refuse to write if the user has switched to another model. Recheck the values just before writing and refuse a stale preview. Let only one Apply run at a time; a second click must not replace the first. Before handing the tool over, check switching models, closing the window and Ctrl+Z in Revit.
 
 ## Symptom
 
@@ -1300,119 +1314,119 @@ private void Apply_Click(object sender, RoutedEventArgs e)
 
 Also wrong: `Task.Run(() => ...Revit API...)`, `Dispatcher.BeginInvoke` into API calls, a `DispatcherTimer` that touches the document.
 
-## Right pattern - C#
+## Right pattern - C# (an edit to a previously shown Mark)
+
+In the launch command, create the handler and `ExternalEvent` in Revit's API context. Read the selected element and its Mark there and pass the opening `Document`, the element's `UniqueId` and the displayed value to the window. Set its owner to Revit's main window and call `Show()`. The dialog shows the target; it does not follow the active project. The following are excerpts for the handler and the window:
 
 ```csharp
-public class ApplyHandler : IExternalEventHandler
+public sealed class ApplyHandler : IExternalEventHandler
 {
-    public Action<UIApplication> Work { get; set; }
+    public Func<UIApplication, string> Work;
+    public Action<string> Done;
 
     public void Execute(UIApplication app)
     {
-        try { Work?.Invoke(app); }
-        catch (Exception ex) { TaskDialog.Show("db.", ex.Message); }
+        if (Work == null) return;
+        string result = "Could not apply. Check the model before retrying.";
+        try { result = Work(app); }
+        catch (Exception) { /* Log an approved diagnostic, not raw text in the UI. */ }
         finally { Work = null; }
+        Done?.Invoke(result);
     }
 
-    public string GetName() => "db. apply handler";
+    public string GetName() => "Apply Mark";
 }
 
-// Inside IExternalCommand.Execute (a valid API context):
-var handler = new ApplyHandler();
-var exEvent = ExternalEvent.Create(handler);      // must be created here, not in the window
-var win = new EditorWindow(exEvent, handler);
-new System.Windows.Interop.WindowInteropHelper(win).Owner =
-    commandData.Application.MainWindowHandle;     // keeps the window above Revit
-win.Show();
-return Result.Succeeded;
-
-// Inside the window:
+// Window fields _sourceDoc, _elementUid and _shownMark are initialized at launch.
+// Closed handler sets _closed and cancels queued work; see lifetime notes below.
 private void Apply_Click(object sender, RoutedEventArgs e)
 {
-    string mark = MarkBox.Text;                    // read UI values now
-    ElementId id = _selectedId;                    // ids, not Element objects
+    if (_closed || _handler.Work != null) return;
+    var proposed = MarkBox.Text;
+    var expected = _shownMark;
+    var source = _sourceDoc;
+    var uid = _elementUid;
+    ApplyButton.IsEnabled = false;
     _handler.Work = app =>
     {
-        Document doc = app.ActiveUIDocument.Document;   // re-fetch every time
-        Element el = doc.GetElement(id);
-        if (el == null) return;
+        if (_closed) return "The window closed. Nothing changed.";
+        var doc = app.ActiveUIDocument?.Document;
+        if (doc == null || !source.IsValidObject || !source.Equals(doc))
+            return "Return to the original model. Nothing changed.";
+        var element = doc.GetElement(uid);
+        var mark = element?.get_Parameter(BuiltInParameter.ALL_MODEL_MARK);
+        if (mark == null || mark.IsReadOnly || mark.StorageType != StorageType.String)
+            return "Mark is no longer editable. Nothing changed.";
+        if ((mark.AsString() ?? "") != expected)
+            return "Mark changed since preview. Refresh and review it again.";
+        if (proposed == expected) return "No change was needed.";
+
         using (var t = new Transaction(doc, "Set Mark"))
         {
-            t.Start();
-            el.get_Parameter(BuiltInParameter.ALL_MODEL_MARK)?.Set(mark);   // by id: works in any Revit language
-            t.Commit();
+            if (t.Start() != TransactionStatus.Started) return "Revit did not start the edit.";
+            if (!mark.Set(proposed))
+            {
+                t.RollBack();
+                return "Revit refused the change.";
+            }
+            var status = t.Commit();
+            if (status == TransactionStatus.Pending) return "Revit is resolving the edit. Recheck Mark.";
+            if (status != TransactionStatus.Committed) return "Revit did not keep the edit.";
+            _shownMark = proposed;  // refresh the known baseline only after commit
+            return "Mark updated.";
         }
     };
-    _exEvent.Raise();
+
+    try
+    {
+        if (_exEvent.Raise() == ExternalEventRequest.Accepted) return;
+    }
+    catch (Exception) { /* Re-enable retry; the request did not start. */ }
+    _handler.Work = null;
+    ApplyButton.IsEnabled = true;
+    StatusText.Text = "Revit could not accept Apply. Try again when it is ready.";
 }
 ```
 
-Rules that go with it:
-
-- `Raise()` returns at once; the work runs later. Disable Apply until the handler finishes, and update the window from the handler through the window's `Dispatcher`.
-- The user can switch or close documents while the window is open. Re-fetch the document and check it is the expected one.
-- Dispose the `ExternalEvent` when the window closes.
-- Allow one instance of the window; bring the existing one forward if the command runs again.
+Wire `Done` to show the result and re-enable Apply only if the window is open, marshaling to its Dispatcher if needed. On close, clear any queued payload before disposing the event. A late callback must not write or touch closed UI. Create one window instance per intended scope; bring an existing window forward rather than opening another. For workshared models follow card 5.
 
 ## Right pattern - pyRevit (IronPython engine)
 
-```python
-from pyrevit import forms, revit, DB, UI
+Declare persistence in the button's **bundle.yaml**, not only as a Python global. Bundles with YAML can cause an inline declaration to be ignored. For real modeless tools, verify that the running command resolved persistence; if unknown or off, do not start a modeless writer. Use a safe modal path instead if appropriate. T4 deliberately includes an off variant only for a disposable model.
 
-class ApplyHandler(UI.IExternalEventHandler):
-    def __init__(self):
-        self.work = None
-
-    def Execute(self, uiapp):
-        try:
-            if self.work:
-                self.work(uiapp)
-        except Exception as ex:
-            forms.alert(str(ex))
-        finally:
-            self.work = None
-
-    def GetName(self):
-        return "db. apply handler"
-
-
-class EditorWindow(forms.WPFWindow):
-    def __init__(self, xaml_file):
-        forms.WPFWindow.__init__(self, xaml_file)
-        self.handler = ApplyHandler()
-        self.ex_event = UI.ExternalEvent.Create(self.handler)
-
-    def apply_click(self, sender, args):
-        mark = self.mark_tb.Text
-
-        def work(uiapp):
-            doc = uiapp.ActiveUIDocument.Document
-            t = DB.Transaction(doc, "Set Mark")   # own transaction: see card 2
-            t.Start()
-            try:
-                pass  # write here
-                kept = t.Commit() == DB.TransactionStatus.Committed
-            except Exception:
-                if t.HasStarted() and not t.HasEnded():
-                    t.RollBack()
-                raise
-            if not kept:
-                forms.alert("Revit did not keep the change.")
-
-        self.handler.work = work
-        self.ex_event.Raise()
-
-
-EditorWindow("ui.xaml").show()   # .show() is modeless, .show_dialog() is modal
+```yaml
+engine:
+  persistent: true
 ```
 
-If the tool does not need the user to work in Revit while it is open, use `show_dialog()` and skip all of this. Modal is simpler and safer.
+Use the same one-in-flight pattern. This is the UI portion; create the ExternalEvent while handling the ribbon command and wire its handler to consume the captured payload once. `Execute` owns all Revit reads and writes, clears the slot in `finally`, and re-enables the button if the window is still open.
 
-## Verify (2 minutes)
+```python
+def apply_click(self, sender, args):
+    if self.closed or self.handler.pending is not None:
+        return
+    self.handler.pending = self.value_tb.Text
+    self.apply_btn.IsEnabled = False
+    try:
+        if self.ex_event.Raise() == UI.ExternalEventRequest.Accepted:
+            return
+    except Exception:
+        pass
+    self.handler.pending = None
+    self.apply_btn.IsEnabled = True
+    self.status_tb.Text = "Revit did not accept Apply. Try again."
+```
 
-1. Open the window, select a wall, click Apply. The value changes and Revit stays responsive.
-2. With the window open, switch to another open project and click Apply. No crash; the tool either acts on the active document or says it cannot.
-3. Close the document with the window open, click Apply. No crash.
+See `revit-tests/card1_modeless/script.py` and `tools/make_test_extension.py` for the executable comparison, including effective flag logging, built-in Comments and an opening-document guard. The comparison explicitly applies to the selection **when Revit starts Apply** in the original model. That is not the same contract as editing a previously displayed element. For a tool with a preview, freeze the preview's document, element IDs and relevant values and recheck them before the transaction, as in the C# excerpt. Never substitute the latest selection for an approved preview.
+
+If the user does not need to work in Revit while the window is open, use a modal dialog and avoid this event/engine machinery.
+
+## Verify on disposable models
+
+1. Open two saved synthetic models with overlapping element IDs. Preview A, then switch to B before Apply executes. Neither model changes and no Undo entry appears. Closing A or reopening it must also invalidate the old window.
+2. Return to A in a new window. Preview original value A, enter B, then change the model value to C before applying. C survives and the tool requests a fresh review.
+3. Queue FIRST, attempt SECOND while pending, and dispatch. FIRST alone can be committed. A rejected raise creates no edit and allows retry; closing a queued window cancels its work. One successful Apply adds one Undo entry.
+4. For the packaged pyRevit comparison follow T4 in `revit-tests/TEST-SESSION.md`. Record the resolved engine flag, not the declaration.
 
 
 ---
@@ -2103,7 +2117,7 @@ The safety check reports these: `collector-no-filter`, `collector-whole-model`, 
 
 Use this when a tool exports a list to Excel, reads a spreadsheet to set parameters, or does both (export, edit in Excel, import).
 
-**Preview limitation:** The snippets and test buttons below are disposable teaching examples, not production write-back. A copied model can retain element UniqueIds, and comparing CSV with today's value can overwrite an edit made after export. Keep production import read-only until it verifies the source document and revision/baseline, rejects duplicate rows or ambiguous headers, preserves typed units and reports conflicts rather than overwriting them. A blank cell, missing column and explicit clear are separate decisions. The standalone CSV encoding helpers do not provide these write guarantees.
+**Guards for importing back into the model:** matching by `UniqueId` is not enough on its own. A copy of a model keeps the same UniqueIds, and comparing the file only with today's values can overwrite an edit someone made after the export. An import that writes must: record the source model and the exported values in the file, and refuse a file from another model; write a cell only if the model still holds the exported value, and report the others as conflicts; refuse duplicate rows and unclear column headers; read typed units with Revit's parser; and treat a blank cell, a missing column and a deliberate clear as three different things. The two CSV helpers handle encoding; these guards belong in the import command.
 
 ## Symptom
 

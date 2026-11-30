@@ -2,9 +2,9 @@
 
 For Revit 2024 with pyRevit. Written so the session needs no planning: do one test, write down or screenshot the result, go to the next. Every test says what should happen. Anything different is a finding, not a failure on your side: note it and continue.
 
-**Use a saved disposable synthetic model, never a live or client project.** Ten doors and a few walls are enough.
+**Use a disposable test model, never a live or client project.** A small model you made yourself with at least 10 doors and a few walls is enough. Save it before you start.
 
-**Preview holds:** Limit T3 to a disposable same-model CSV exercise; it does not validate model binding or conflict handling. Do not run T4 with the old main-branch package. The corrected T4 procedure and build are tracked in [PR #10](https://github.com/AjayVardhu/db-addin-builder/pull/10); its in-Revit result is still pending.
+**Limits of this session:** T3 checks a CSV round trip inside one model only; it does not check what happens if the file is imported into a different model or after someone else edited the values. T4 needs the test download built from this version of the repository; an older download has the old Modeless buttons.
 
 Time: about 60 minutes in total. The tests are independent; stop after any of them.
 
@@ -15,7 +15,7 @@ Time: about 60 minutes in total. The tests are independent; stop after any of th
 1. On GitHub, open the repository, the **Actions** tab, the newest run named **Checks** with a green tick, and scroll to **Artifacts** at the bottom.
 2. Download **MyTools-pyRevit-tests**. It is a zip.
 3. Close Revit.
-4. Move any existing test extension to a backup folder outside pyRevit’s configured extension directories. Keep it so you can restore it.
+4. If `D:\pyRevit-Extensions\MyTools.extension` already exists, move it to a dated backup **outside every pyRevit extension directory**. Do not delete it. After testing, close Revit, move the test copy out and restore the original.
 5. Unzip the download so that `D:\pyRevit-Extensions\MyTools.extension` exists again.
 6. Start Revit 2024 and open the copy of the model.
 
@@ -35,7 +35,7 @@ Expected: a black window that says `Installed DbTestAddin for Revit 2024.` Press
 
 6. Start Revit 2024.
 
-Expected: Revit asks about an unsigned add-in named DbTestAddin. On your disposable test setup, verify the artifact provenance and use a one-session load choice if available. Do not change a managed workstation’s security policy. A **Db Test Addin** tab appears with 4 buttons: Doors Without Mark, Set Comments, Pick Wall, Comment Editor.
+Expected: Revit asks about an unsigned add-in named DbTestAddin. Choose **Load Once** (do not change your office's add-in security settings). A **Db Test Addin** tab appears with 4 buttons: Doors Without Mark, Set Comments, Pick Wall, Comment Editor.
 
 Record for S2: the exact text of the unsigned add-in question (screenshot), and whether the buttons have icons.
 
@@ -100,18 +100,13 @@ Preparation: pick one door and set its **Mark** to `001` and its **Comments** to
 
 ### T4. Window that stays open - card 1 (10 minutes)
 
-**Save the model first.** Test A may crash Revit; that is what it checks.
+**Use a saved, disposable, non-workshared copy.** A intentionally disables persistence and may crash Revit. Do not open production models during this comparison.
 
-1. Click **Modeless A**. A small window opens and stays open.
-2. With the window open, select 2 doors in Revit. Type `MODELESS A` in the window and click Apply.
-   Expected: Comments of the 2 doors becomes `MODELESS A`. Revit does not crash and shows no error.
-3. Select 2 other doors, click Apply again.
-   Expected: the same, for the new doors.
-4. Close the window. Press Ctrl+Z twice.
-   Expected: each Apply is one Undo entry.
-   **Record: what happened at steps 2 and 3**: worked, an error window (screenshot it), or a crash.
-5. If Revit crashed, restart it and reopen the copy. Then repeat steps 1 to 4 with **Modeless B**.
-   **Record the same for B.** The difference between A and B is the point of this test.
+1. Run **Modeless B first**. Record Revit build, pyRevit version, loader if known, and the output line showing expected and resolved persistence. Both must be `True` for B. If flags are missing or disagree, stop and mark that run unscored.
+2. Select two doors in the original synthetic model, type a fresh value, and click Apply. It targets the selection when Revit starts Apply. Verify the built-in Comments field changed; if there is a same-named custom field, it must not change. Try a second Apply after the first completes, on two different doors. Both applies should work. Repeating with the same value should create no edit.
+3. Switch to a second disposable model while the window remains open. Apply must not edit either model or add an Undo entry. Return to the original, close the window, and verify one Ctrl+Z per successful Apply restores the values.
+4. Reopen the same saved baseline and run **Modeless A regardless of B's result**. The two flags must both be `False`. Repeat the same selection and edit sequence. Record how far A gets: successful Apply, error, no response or crash. Restart Revit and reopen the disposable copy if needed. A is deliberately non-persistent; a crash is an observation, not required to pass.
+5. Record both variants, their resolved flags and whether the second Apply and Undo worked. Never count a flag mismatch or an unverified build as evidence about persistence.
 
 ---
 

@@ -2,7 +2,7 @@
 
 The skill targets Revit 2021 to 2027. Each card earns evidence per year at three levels, and helpers with no Revit in them have a fourth. Never round a level up.
 
-**Preview boundary:** This is an evidence log, not a release sign-off. The current read/write starter revisions need reruns; no C# load/run, worksharing, or end-to-end CSV result is recorded. The corrected modeless test and its exact package are tracked in [PR #10](https://github.com/AjayVardhu/db-addin-builder/pull/10); CI does not establish the native result. Test only on disposable synthetic models.
+**Preview boundary:** This is an evidence log, not a release sign-off. The read and write starters changed after their runs and need a rerun. No result is recorded yet for the C# add-in loading or running in Revit, worksharing, or a CSV round trip through Excel. The modeless test (T4) was rebuilt in PR #10 and has not been run in Revit. Test only on disposable test models.
 
 | Level | How it is earned | Who |
 |---|---|---|
@@ -175,6 +175,11 @@ The steps, with the expected result of each, are in `revit-tests/TEST-SESSION.md
 | Data exchange | `revit-tests/csv_exchange/export_script.py`, `import_script.py` | The whole round trip through a real Excel: accents, `001`, sorted rows, the preview, only changed cells written, one Undo entry, a file open in Excel |
 | Card 10, speed | none yet | Needs a large model and timings before and after |
 | C# starter | the `DbTestAddin-Revit2024` package built by GitHub | The add-in loads in Revit 2024; the four commands behave as the Verify list in `references/debugging.md` says (cards 1, 2, 9 in C#) |
+
+### Modeless safety follow-up
+
+- Outside Revit: the test extension generator packages identical T4 Python and XAML with opposite explicit YAML persistence settings. Mocked entry-point tests check the effective flag, double Apply, non-accepted Raise, model switch or close, no-op, and the built-in Comments target.
+- Not run in Revit: T4 on the target pyRevit loader, the effect of non-persistence, native Undo, and the two-document Card 1 walkthrough. Do not replace these results with a clean safety check.
 
 ## Author's plan with Revit 2024 only
 
