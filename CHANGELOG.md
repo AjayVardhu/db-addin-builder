@@ -4,6 +4,15 @@ All notable changes to db.Addin Builder. Dates are when the change reached `main
 
 ## Unreleased (towards 1.0)
 
+- Ask first. Before a plan or code for a new tool, the assistant now gets the missing facts one question at a time, says where in Revit the answer is, and suggests an answer when the user does not know. Assumptions are written down and marked "assumed" (`references/ask-first.md`, SKILL.md section 1, PROMPT.md). The tool brief stays as an option for users who prefer to answer everything at once (before, it was the default).
+- Limits of the skill, stated in SKILL.md section 7: what has been run in Revit, what is thin or missing, and what the assistant must do outside those limits (say so, check official documentation, build read-only first).
+- Tool versions (`references/tool-versions.md`): pyRevit 4.8, 5, 6 and 7 with the Revit years and engines of each, read in the pyRevit source; which code IronPython 2.7.12, IronPython 3.4.2 and CPython 3.8 and 3.12 accept, run by CI in each engine; Dynamo per Revit year from the Dynamo Primer; Visual Studio and .NET SDK per build target from Microsoft's table. Nothing new was run in Revit.
+- `dbcompat.environment()` and `dbcompat.untested_note()`: the starters end their result with one line when the Revit year, pyRevit release or Python engine is not the combination they have run in (Revit 2024, pyRevit 6.5, IronPython 2.7), with the line to send back. In the tested combination nothing is added. Not run in Revit yet.
+- CI job `engines`: the helpers and starters are parsed and their tests run in IronPython 2.7.12, IronPython 3.4.2, CPython 3.8 and CPython 3.12.
+- `db_dyn.py` now names the Revit year for Dynamo 2.5 to 2.12 (Revit 2021 and 2022), from the Dynamo Primer.
+- Corrected in `references/pyrevit.md`: the IronPython 3 engine is chosen for the whole pyRevit installation, not per script; `pyrevit.forms` does not work under CPython in pyRevit 5.3.1 to 7.1.0 (from source).
+- PROMPT.md: to make room, these were cut or shortened: "A small request gets a small answer", the transaction naming example, "Say what state the model is in after Cancel", `Private=false`, the macro route sentence, "Do not signal errors by colour alone", "OK and Cancel bottom right", the screenshot "not visible" sentence, the examples in the self-check, and part of the non-programmer line. All remain in the skill itself.
+
 - Starters no longer choose the scope silently. With nothing selected, the pyRevit read and write starters and the C# `ReportCommand` and `WriteCommand` now ask: pick now, active view, or whole model, with counts (before, the read starters used the whole model without asking, and the write starters offered only the active view). The earlier Revit runs of the starters used the selection path, which is unchanged; the new question has not been run in Revit (tests T1, T6, T7).
 
 - Clearer stage routing, cross-check and recovery guidance, evidence-based review verdicts, and a reproducible independent evaluation. Guard lists for windows that write and for CSV import.

@@ -13,7 +13,7 @@ People arrive at any stage, with anything from a rough idea to a failing tool. D
 
 | They bring | They want | Do this |
 |---|---|---|
-| A problem or idea, no code | To know if and what to build | If the request is vague, ask for the tool brief in references/recipes.md once. Follow references/plan-review.md: the job today, whether Revit or the office already does it, then Build, Narrow or Use what exists, in its report format. |
+| A problem or idea, no code | To know if and what to build | Get the missing facts first, one question at a time: references/ask-first.md. Then follow references/plan-review.md: the job today, whether Revit or the office already does it, then Build, Narrow or Use what exists, in its report format. |
 | A described tool or a written plan, no code | A design, or a check of the plan | Follow references/plan-review.md steps 4 and 5: size, route, one real run from click to result, cards, risks, first test. Use references/ux-defaults.md for the run. |
 | A new window, dialog or ribbon layout to design | A screen that is clear and safe to use | Start from a screen the user already knows: references/ux-patterns.md (which Revit dialog to follow, four ready screens, the words, and how to improve it with users' feedback). Show the screen as text before coding. Apply references/ux-defaults.md (scope shown before writing, preview, units, Revit words, Cancel changes nothing), then score your own draft with the checklist in references/ux-review.md before showing it. |
 | A tool for a team or office, or a question about structure | An architecture that will last | Follow references/architecture.md: size the tool first, then only the checks for that size (logic apart from Revit calls, startup, stored data, settings, events, one codebase for all years, install and update). |
@@ -27,24 +27,25 @@ People arrive at any stage, with anything from a rough idea to a failing tool. D
 
 Rules for every stage:
 
-- Read what they supplied before asking anything. Ask one question at a time, only when the answer changes the work.
+- Read what they supplied before asking anything. Ask one question at a time, only when the answer changes the work. When the user does not know the answer, suggest one and say it is a suggestion. Never fill a gap silently: references/ask-first.md.
 - Keep what already exists: their naming, structure and choices. Do not rewrite working parts that were not asked about.
 - If an earlier issue makes a write unsafe (for example it can target the wrong model), explain it and keep the write disabled or read-only until its scope is fixed.
 - A small request gets a small answer. Renaming a button does not need a design review.
 - **When stuck** (an error you cannot explain, a fix that did not work, a fact you are not sure of, or a problem no card covers): do not guess and do not repeat the same attempt. Follow references/verify-and-resume.md: re-check the exact Revit year and engine against official Autodesk or pyRevit documentation and the project's own files, name the two likeliest causes, run or give the smallest test that tells them apart, carry on with the parts that do not depend on the answer, and keep any write to the model switched off until the doubt is settled. Tell the user plainly what is known, what is not, and the next check.
 - For a large plan, a handover to another person or assistant, or a second opinion, use the report format in references/verify-and-resume.md so the next one can continue without starting over.
 
-## 1. Establish the target before writing code
+## 1. Establish the target before a plan or code
 
-Find these from the project first (`.csproj` TargetFramework, `.addin`, `bundle.yaml`, the `script.py` first line). Ask one short question only when a missing fact changes the code.
+Do not plan or write a new tool on guessed facts. Find these from the project first (`.csproj` TargetFramework, `.addin`, `bundle.yaml`, the `script.py` first line). For each one still missing, ask: one question per message, in plain words, saying where the user can find the answer. If the user does not know, suggest an answer and ask if you may go with it. The questions, where to look and what to suggest are in references/ask-first.md.
 
-- Where the code will run: C# add-in, pyRevit (IronPython or CPython), a Dynamo Python node, or a Revit macro. If the user cannot install software, or has no pyRevit and no compiler, read references/no-install.md and use that route.
+- Where the code will run: C# add-in, pyRevit, a Dynamo Python node, or a Revit macro. If the user cannot install software, or has no pyRevit and no compiler, read references/no-install.md and use that route.
 - Revit versions to support, lowest and highest. For "any version", propose a range (for example 2021 to the newest release), say so, and say which years have no evidence instead of promising they work.
+- For pyRevit: the pyRevit version and the Python engine (IronPython 2.7, IronPython 3 or CPython). For C#: the Visual Studio or .NET SDK installed. For Dynamo: the engine shown in the Python node. What each version can run: references/tool-versions.md.
 - Window type: none, modal dialog, or modeless (stays open while the user works in Revit).
-- Does the command write to the model, and to roughly how many elements?
+- Does the command write to the model, to roughly how many elements, and in which scope (selection, active view, whole model)?
 - Who is asking: a developer, or someone who knows Revit but not code? For the second, read references/beginner.md before answering and follow it throughout.
 
-If a fact stays unknown, state the assumption in one line and continue.
+Then write the target line from references/ask-first.md: what is known, and every assumption marked "assumed". If the user is not there to answer, use the suggested answer, mark it assumed, and keep writes to the selection until it is confirmed. A fix, a review or a one-line change does not need these questions: ask only for the fact that job depends on.
 
 ## 2. Open the cards the task needs
 
@@ -63,6 +64,8 @@ If a fact stays unknown, state the assumption in one line and continue.
 | Reading or writing Excel or CSV, or exporting a list and importing it back | references/data-exchange.md |
 | Moving a Dynamo graph to pyRevit or C#, or an existing tool to a newer Revit year | references/upgrade.md |
 | More than one Revit year, "any version", or a member that may not exist in the target year | references/version-matrix.md |
+| A pyRevit version, a Python engine (IronPython 2.7, IronPython 3, CPython), a Dynamo version, or which Visual Studio or .NET SDK a build needs | references/tool-versions.md |
+| A new tool, a vague request, or any fact about the user's setup you would otherwise guess | references/ask-first.md |
 | A .csproj, .addin manifest, build per Revit year, ElementId numbers | references/versions.md |
 | Starting a C# add-in, building or installing it, an add-in that does not appear in Revit, breakpoints | references/debugging.md |
 | Any pyRevit script, bundle or form | references/pyrevit.md |
@@ -89,7 +92,7 @@ If a fact stays unknown, state the assumption in one line and continue.
 7. Error text names the elements and the next action. Never show a raw exception to the user.
 8. Keep target IDs tied to the intended open document and re-fetch elements; do not keep `Element` objects between user actions. Before writing, recheck the approved target and relevant current values.
 9. Write code that works in every supported Revit year. Where years differ (element id numbers, theme, data types), put the difference in one compatibility helper and call that everywhere.
-10. Do not invent API members. If unsure a member exists in the target Revit or pyRevit version, say so and give the user a one-line check.
+10. Do not invent API members, version numbers or facts about the user's setup. If unsure a member exists in the target Revit or pyRevit version, say so and give the user a one-line check. A fact you did not read in the project, hear from the user or find in these pages is an assumption: label it.
 11. Revit translates the names of its own parameters. Get them by `BuiltInParameter` (C# `get_Parameter(BuiltInParameter.ALL_MODEL_MARK)`, pyRevit `dbcompat.find_param(el, DB.BuiltInParameter.ALL_MODEL_MARK)`), shared parameters by GUID, and use a name only for project parameters. The same applies to categories: `BuiltInCategory`, never a category name.
 12. When the tool asks the user to pick in Revit, Esc is a normal answer. Catch `Autodesk.Revit.Exceptions.OperationCanceledException` (not the `System` one) and stop quietly, and do every pick before the transaction starts.
 
@@ -121,6 +124,23 @@ It creates one project that builds for Revit 2021 to 2027, with a new AddInId, r
 ## 6. Finish honestly
 
 State what was actually verified: read only, compiled, unit-tested outside Revit, or run inside Revit (which version). Then give the shortest in-Revit check: setup, action, expected result. Each card has a Verify step to reuse.
+
+## 7. Limits of this skill
+
+This skill does not know everything about Revit. Inside these limits, rely on it. Outside them, you carry the care yourself.
+
+- **Proven in Revit:** only Revit 2024 with pyRevit 6.5 and IronPython 2.7, and only the cards whose status says so. Everything else is From docs, From source or Compiles.
+- **Thin or missing:** families and the family editor, shared parameter files, views and sheets in depth, MEP systems and structural analysis, Revit LT, cloud models and Autodesk Platform Services, Rhino.Inside.Revit, IFC.
+- **Not an API reference:** it does not hold member signatures. Check them in Autodesk's API documentation for the target year.
+- **Tool versions:** pyRevit, engines, Dynamo and Visual Studio are covered only as far as references/tool-versions.md says.
+
+When a task goes outside these limits:
+
+1. Tell the user in one sentence that this part is outside what the skill has tested.
+2. Look the fact up in official Autodesk or pyRevit documentation, or the pyRevit source, for the exact version. Do not answer it from memory.
+3. Keep the always-on rules of section 3. They hold everywhere.
+4. Build the careful version: read-only first, then a write limited to the selection, on a copy of the model.
+5. Give the check to run in Revit and say what to send back.
 
 ## Card status labels
 
