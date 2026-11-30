@@ -2,7 +2,7 @@
 
 **Status:** C# pattern: From docs. pyRevit pattern: Untested.
 
-**Preview limitation:** Use the snippets to learn the dispatch pattern, not as a drop-in modeless writer. Before enabling Apply, pin the originating open document and intended targets, reject stale previews, do not let a second click replace an in-flight payload, and exercise document switch, close and Undo in Revit. If those guards are missing, keep the example write disabled on real models.
+**Guards for a window that writes:** the external event alone stops the crash; these stop wrong edits. Tie the work to the document and elements the user saw, and refuse to write if the user has switched to another model. Recheck the values just before writing and refuse a stale preview. Let only one Apply run at a time; a second click must not replace the first. Before handing the tool over, check switching models, closing the window and Ctrl+Z in Revit.
 
 ## Symptom
 

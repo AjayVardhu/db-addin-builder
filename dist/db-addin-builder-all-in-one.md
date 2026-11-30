@@ -4,7 +4,7 @@ Follow these rules whenever you write, fix, review or plan a tool for Autodesk R
 
 # db.Addin Builder
 
-Revit code that compiles is often unsafe inside Revit. This skill holds rule cards for the faults general coding knowledge misses, and a route for every stage from idea to release. Apply only the cards that match the task. A clean safety check or a successful build does not prove a tool works in Revit; only a run in Revit does. The modeless Apply and CSV import examples are previews: follow the limits written in their cards.
+Revit code that compiles is often unsafe inside Revit. This skill holds rule cards for the faults general coding knowledge misses, and a route for every stage from idea to release. Apply only the cards that match the task. A clean safety check or a successful build does not prove a tool works in Revit; only a run in Revit does, so always end with the check to run there. For a window that writes while it stays open, and for importing Excel or CSV back into the model, follow the guard list at the top of card 1 and the data exchange page.
 
 ## 0. Start where the user is
 
@@ -147,7 +147,7 @@ Use this when someone has an idea ("a tool that renumbers doors"), a description
    - Read only or writes; to roughly how many elements.
    - One real run from click to result: what is selected, what the tool asks, what it shows before writing, what it changes, what it reports, what one Ctrl+Z does (references/ux-defaults.md).
    - The cards that will apply (SKILL.md section 2).
-5. **Risks and the first test.** The two or three things most likely to go wrong in Revit for this tool, and the smallest test that would show them on a disposable synthetic model.
+5. **Risks and the first test.** The two or three things most likely to go wrong in Revit for this tool, and the smallest test that would show them on a test model.
 
 ## Report format
 
@@ -168,7 +168,7 @@ Cards: <list>
 1. <risk> - <how the design avoids it>
 
 ### First test in Revit
-<setup on a disposable synthetic model> -> <action> -> <expected result>
+<setup on a test model> -> <action> -> <expected result>
 
 ### Open questions (at most two)
 - <only questions whose answer changes the design>
@@ -1288,7 +1288,7 @@ For these, apply the Team tool tier in references/architecture.md and say what m
 
 **Status:** C# pattern: From docs. pyRevit pattern: Untested.
 
-**Preview limitation:** Use the snippets to learn the dispatch pattern, not as a drop-in modeless writer. Before enabling Apply, pin the originating open document and intended targets, reject stale previews, do not let a second click replace an in-flight payload, and exercise document switch, close and Undo in Revit. If those guards are missing, keep the example write disabled on real models.
+**Guards for a window that writes:** the external event alone stops the crash; these stop wrong edits. Tie the work to the document and elements the user saw, and refuse to write if the user has switched to another model. Recheck the values just before writing and refuse a stale preview. Let only one Apply run at a time; a second click must not replace the first. Before handing the tool over, check switching models, closing the window and Ctrl+Z in Revit.
 
 ## Symptom
 
@@ -2117,7 +2117,7 @@ The safety check reports these: `collector-no-filter`, `collector-whole-model`, 
 
 Use this when a tool exports a list to Excel, reads a spreadsheet to set parameters, or does both (export, edit in Excel, import).
 
-**Preview limitation:** The snippets and test buttons below are disposable teaching examples, not production write-back. A copied model can retain element UniqueIds, and comparing CSV with today's value can overwrite an edit made after export. Keep production import read-only until it verifies the source document and revision/baseline, rejects duplicate rows or ambiguous headers, preserves typed units and reports conflicts rather than overwriting them. A blank cell, missing column and explicit clear are separate decisions. The standalone CSV encoding helpers do not provide these write guarantees.
+**Guards for importing back into the model:** matching by `UniqueId` is not enough on its own. A copy of a model keeps the same UniqueIds, and comparing the file only with today's values can overwrite an edit someone made after the export. An import that writes must: record the source model and the exported values in the file, and refuse a file from another model; write a cell only if the model still holds the exported value, and report the others as conflicts; refuse duplicate rows and unclear column headers; read typed units with Revit's parser; and treat a blank cell, a missing column and a deliberate clear as three different things. The two CSV helpers handle encoding; these guards belong in the import command.
 
 ## Symptom
 

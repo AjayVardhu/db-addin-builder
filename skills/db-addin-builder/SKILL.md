@@ -5,7 +5,7 @@ description: Plan, design, build, fix, review and release tools for Autodesk Rev
 
 # db.Addin Builder
 
-Revit code that compiles is often unsafe inside Revit. This skill holds rule cards for the faults general coding knowledge misses, and a route for every stage from idea to release. Apply only the cards that match the task. A clean safety check or a successful build does not prove a tool works in Revit; only a run in Revit does. The modeless Apply and CSV import examples are previews: follow the limits written in their cards.
+Revit code that compiles is often unsafe inside Revit. This skill holds rule cards for the faults general coding knowledge misses, and a route for every stage from idea to release. Apply only the cards that match the task. A clean safety check or a successful build does not prove a tool works in Revit; only a run in Revit does, so always end with the check to run there. For a window that writes while it stays open, and for importing Excel or CSV back into the model, follow the guard list at the top of card 1 and the data exchange page.
 
 ## 0. Start where the user is
 

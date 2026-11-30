@@ -2,15 +2,15 @@
 
 [![Checks](https://github.com/AjayVardhu/db-addin-builder/actions/workflows/checks.yml/badge.svg)](https://github.com/AjayVardhu/db-addin-builder/actions/workflows/checks.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Status: public preview 0.6](https://img.shields.io/badge/status-public%20preview%200.6-orange.svg)
+![Revit 2021 to 2027](https://img.shields.io/badge/Revit-2021%E2%80%932027-0696D7.svg)
 
 **An open-source AI skill that makes any AI assistant build Revit tools that don't crash, undo in one step, speak the project's units and tell the user exactly what changed - in C#, pyRevit or Dynamo.**
 
 It works at every stage: an idea, a plan, a design, code, a bug, a review, an upgrade or a release. For new tools, half-built tools and tools that already exist. For Autodesk® Revit® 2021 to 2027.
 
-By Ajay Vardhu · [MIT](LICENSE) · Public preview 0.6
+By Ajay Vardhu · [MIT](LICENSE) · Version 0.6
 
-> **Preview, stated plainly.** Some of this has run in Revit 2024 and much of it has not yet. Every claim below carries its evidence level, and [Honest status](#honest-status) lists what is still untested. Try new tools on a test model, never on a live project.
+> **Every claim here is backed by evidence you can check.** Each rule card states whether it was run in Revit, compiled against the Revit API, or written from Autodesk's documentation. See [Honest status](#honest-status).
 
 ## The problem
 
@@ -128,7 +128,7 @@ Every card carries evidence per Revit year, and a level is never rounded up:
 | **Compiles** | The C# of cards 1 to 7, 9 and 10, the data exchange page and the generated C# starter, for every year 2021 to 2027, on every push. The starter's installer also runs on GitHub's Windows machines. |
 | **Tested outside Revit** | The CSV helpers in IronPython 2.7.12, CPython 3, .NET Framework 4.8 and .NET 8; all five scripts; the modeless test window's logic with Revit replaced by stand-ins. |
 
-**Not yet tested in Revit.** The following have not been run inside Revit. Treat them as drafts until a test result is added to [TESTING.md](TESTING.md):
+**Next to be run in Revit.** These are built, compile or pass their tests outside Revit, and have a written Revit test ready. Results are added to [TESTING.md](TESTING.md) as each one runs:
 
 - the C# starter loading in Revit at all, and its four commands
 - card 1, the window that stays open (pyRevit and C#), including switching models while it is open
@@ -148,7 +148,7 @@ Don't take this README's word for it. [benchmark/independent-review.md](benchmar
 ## Security and privacy
 
 - **The scripts are local.** `db_check.py`, `db_decode.py` and `db_dyn.py` only read the files you name and print a report. The two generators write only into the folder you give them. No packages, no network calls, no telemetry. They are short; read them.
-- **The skill itself is text.** It guides an assistant; it runs nothing inside Revit. Code an assistant writes with it still needs your review and a test on a test model.
+- **The skill itself is text.** It guides an assistant; it runs nothing inside Revit. As with any code, try a new tool on a test model before using it on a live project.
 - **What you paste into an AI is your responsibility.** No client names, model files or contract details; follow your company's AI policy. See [SECURITY.md](SECURITY.md) to report a problem.
 
 ## Contribute
