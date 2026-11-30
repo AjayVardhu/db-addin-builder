@@ -27,7 +27,10 @@ from pathlib import Path              # not in the 2.7 standard library
 import numpy, pandas                  # not available in IronPython
 forms.show_message("Done")            # invented function
 forms.select_elements(...)            # invented function
+json.dumps({"note": u"Gepr\u00fcft"})    # fails on accented text in IronPython 2.7.12: "'unknown' codec can't decode byte"
 ```
+
+For the last one, write JSON with `dbui.to_json(value)` from `lib/dbui.py` (reading with `json.load` is fine), or keep the text ASCII. Reproduced in IronPython 2.7.12 outside Revit by this project's checks.
 
 ## Right pattern - IronPython 2.7
 
@@ -55,7 +58,7 @@ name = "Door {}".format(mark)
 | Pick in the model | `revit.pick_element(message)`, `revit.pick_elements(message)`. Both return `None` on Esc: references/picking.md |
 | Pick sheets / views | `forms.select_sheets()`, `forms.select_views()` |
 | Progress | `forms.ProgressBar(...)` - see references/progress-cancel.md |
-| Custom window from XAML | subclass `forms.WPFWindow` |
+| Custom window from XAML | subclass `forms.WPFWindow(xaml_file)`; `show_dialog()` opens it modal. Start from `--kind window` (references/ux-patterns.md), not from an empty file |
 
 Anything outside this table: check it exists in the installed pyRevit before using it, and tell the user it needs checking.
 

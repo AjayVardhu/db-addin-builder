@@ -7,6 +7,7 @@
 from pyrevit import revit, DB, forms, script
 
 import dbcompat
+import dbui
 
 TOOL_TITLE = "__TITLE__"
 CATEGORY = DB.BuiltInCategory.OST_Doors     # what to check
@@ -20,13 +21,11 @@ output = script.get_output()
 
 
 def get_targets():
-    """Use the selection. With no selection, check the whole model and say so."""
-    selected = [el for el in revit.get_selection().elements
-                if el.Category and el.Category.Id == DB.ElementId(CATEGORY)]
-    if selected:
-        return selected, "selection"
-    collector = DB.FilteredElementCollector(doc).OfCategory(CATEGORY)
-    return list(collector.WhereElementIsNotElementType()), "whole model"
+    """Use the selection. With no selection, the user chooses: pick now, active view or whole model."""
+    found, scope = dbui.choose_scope(TOOL_TITLE, category=CATEGORY, noun="door")
+    if found is None:
+        script.exit()
+    return found, scope
 
 
 def is_empty(el):

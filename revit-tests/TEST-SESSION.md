@@ -19,7 +19,7 @@ Time: about 60 minutes in total. The tests are independent; stop after any of th
 5. Unzip the download so that `D:\pyRevit-Extensions\MyTools.extension` exists again.
 6. Start Revit 2024 and open the copy of the model.
 
-Expected: a **MyTools** tab with a **Tests** panel and 8 buttons: Doors Without Mark, Set Comments, Move Up, Pick Esc Test, Doors To CSV, Doors From CSV, Modeless A, Modeless B.
+Expected: a **MyTools** tab with a **Tests** panel and 9 buttons: Doors Without Mark, Set Comments, Set With Window, Move Up, Pick Esc Test, Doors To CSV, Doors From CSV, Modeless A, Modeless B.
 
 If the tab is missing: pyRevit tab, Settings, Custom Extension Directories must list `D:\pyRevit-Extensions` (the parent folder), then Reload.
 
@@ -50,13 +50,36 @@ To remove the add-in later: delete the folder `DbTestAddin` and the file `DbTest
 The two starters changed since they last passed (they now find parameters in any Revit language).
 
 1. Click **Doors Without Mark** with nothing selected.
+   Expected: a small list "Nothing is selected. Work on:" with three choices: "Pick elements now", "Active view (N doors)", "Whole model (N doors)". Choose **Whole model**.
    Expected: a report with a count of doors checked and doors with an empty Mark. The model is not changed.
+1a. Click **Doors Without Mark** again with nothing selected and press **Esc** on the list.
+   Expected: nothing happens, no error in the output window.
+1b. Click it once more, choose **Pick elements now**, select 2 doors and a wall, click **Finish**.
+   Expected: the report says 2 checked (picked elements). Then repeat and press **Esc** instead of picking: nothing happens, no error.
 2. Select 3 doors. Click **Set Comments**. Confirm.
    Expected: a report "Changed: 3". Comments of the 3 doors is `CHECKED`.
 3. Press Ctrl+Z once.
    Expected: all 3 are reverted by that one Ctrl+Z.
 4. Select one door or wall. Click **Move Up**, type `500` (in a metric project), OK.
    Expected: it moves up 500 mm and the report states the distance in the project's units. One Ctrl+Z puts it back. (This passed on 28 Nov; the helper behind it was touched since.)
+
+### T1w. Set With Window - the dialog starter (5 minutes)
+
+New on 30 Nov 2026 (the `--kind window` starter). Not run in Revit by anyone yet.
+
+1. Select 3 doors. Click **Set With Window**.
+   Expected: a dialog titled "Set With Window". Top line: "Set 'Comments' on 3 elements from the selection." A box "New value:" holding `CHECKED`, with the text selected. Below: "Will change: 3. Will skip: 0." and a list of 3 lines, each `name [id]: '' -> 'CHECKED'`. OK and Cancel at the bottom right.
+   Record: a screenshot, in the Revit theme you use (light or dark). Is every text readable?
+2. Type `A` over the value.
+   Expected: the list changes at once to `-> 'A'`.
+3. Press **Esc**.
+   Expected: the dialog closes. Nothing changed, no new Undo entry, no error.
+4. Click **Set With Window** again, type `WINDOW`, press **Enter**.
+   Expected: a report "Changed: 3 | Skipped: 0 | Scope: selection". One new Undo entry "Set Comments on elements".
+5. With the same doors selected, click **Set With Window** again.
+   Expected: the box now holds `WINDOW` (it remembered). "Will change: 0. Will skip: 3." with "3 - Already 'WINDOW'", an empty list, and **OK greyed out**. Press Cancel.
+6. Press Ctrl+Z once. Expected: the 3 doors are back to their old Comments.
+7. Drag a corner of the dialog to make it larger. Expected: the list grows with it. If Windows display scaling is 125% or 150%, record whether any text is cut off.
 
 ### T2. Esc during a pick - card 9 (5 minutes)
 
@@ -119,8 +142,10 @@ Already seen in setup S2. Record: tab present yes or no; icons present yes or no
 ### T6. Doors Without Mark, read only (2 minutes)
 
 1. Nothing selected. Click **Doors Without Mark**.
+   Expected: a dialog "Nothing is selected." with three choices: "Pick elements now", "Active view (N doors)", "Whole model (N doors)", and Cancel.
+2. Choose **Whole model**.
    Expected: a dialog "Checked: N (whole model) Empty Mark: M". If M is more than 0 it asks whether to select them.
-2. Choose Yes.
+3. Choose Yes.
    Expected: those doors are selected. The Undo list has nothing new.
 
 ### T7. Set Comments, write (5 minutes)
@@ -135,8 +160,10 @@ Already seen in setup S2. Record: tab present yes or no; icons present yes or no
 5. Select the same 3 doors and click **Set Comments**, Yes. Then, with them still selected, click **Set Comments** again.
    Expected the second time: "Nothing to change. 3 element(s) checked." with "Skipped: 3" and a link "Select the skipped elements". Show details lists each as "Already 'CHECKED'". No new Undo entry.
 6. Clear the selection (Esc). Click **Set Comments**.
-   Expected: "Nothing is selected. Use every element visible in the active view instead?" Choose **No**.
+   Expected: "Nothing is selected." with two choices: "Pick elements now" and "Active view (N elements)", and Cancel. Choose **Cancel**.
    Expected: nothing happens, no error dialog.
+7. Click **Set Comments** again and choose **Pick elements now**. Press **Esc** in Revit.
+   Expected: nothing happens, no error dialog, no new Undo entry.
 
 ### T8. Pick Wall, Esc (3 minutes)
 

@@ -10,10 +10,12 @@ Copies tested starter files instead of writing them from scratch. Standard libra
 
 --kind read   a tool that reports and never changes the model (start here)
 --kind write  a tool that changes a parameter: one undo step, skip report, confirmation
+--kind window a tool with its own dialog: scope, one input, preview, OK and Cancel, then the
+              same safe write. The dialog remembers the last value.
 
 Creates <out>/<Extension>.extension/<Tab>.tab/<Panel>.panel/<Button>.pushbutton/
-with script.py, bundle.yaml, icon.png, icon.dark.png, and lib/dbcompat.py and lib/dbcsv.py at the
-extension root.
+with script.py, bundle.yaml, icon.png, icon.dark.png (and ui.xaml for --kind window), and
+lib/dbcompat.py, lib/dbui.py and lib/dbcsv.py at the extension root.
 An existing button folder is never overwritten.
 """
 import argparse
@@ -56,7 +58,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Create a pyRevit button from db.Addin Builder starters.")
     parser.add_argument("--out", required=True, help="folder that will hold the .extension folder")
     parser.add_argument("--button", required=True, help='button name, for example "Door Audit"')
-    parser.add_argument("--kind", choices=("read", "write"), default="read")
+    parser.add_argument("--kind", choices=("read", "write", "window"), default="read")
     parser.add_argument("--extension", default="MyTools")
     parser.add_argument("--tab", default=None, help="ribbon tab name (default: the extension name)")
     parser.add_argument("--panel", default="Tools")
@@ -70,7 +72,9 @@ def main(argv=None):
     panel = safe(args.panel)
     tooltip = args.tooltip or (
         "Lists elements with an empty parameter. Reads only; the model is not changed." if args.kind == "read"
-        else "Sets a text parameter on the selected elements. One undo step. Reports what was skipped.")
+        else "Sets a text parameter on the selected elements. One undo step. Reports what was skipped."
+        if args.kind == "write"
+        else "Opens a dialog to set a text parameter on the selected elements, with a preview. One undo step.")
 
     ext_dir = Path(args.out) / (extension + ".extension")
     button_dir = ext_dir / (tab + ".tab") / (panel + ".panel") / (button + ".pushbutton")
@@ -85,6 +89,9 @@ def main(argv=None):
     script_text = template.replace("__TITLE__", quoted(button)).replace("__TOOLTIP__", tooltip.replace('"""', "'''"))
     (button_dir / "script.py").write_text(script_text, encoding="utf-8")
 
+    if args.kind == "window":
+        (button_dir / "ui.xaml").write_text((ASSETS / "window.xaml").read_text(encoding="utf-8"), encoding="utf-8")
+
     bundle = 'title: "%s"\ntooltip: "%s"\n' % (quoted(button), quoted(tooltip))
     if args.author:
         bundle += 'author: "%s"\n' % quoted(args.author)
@@ -95,7 +102,7 @@ def main(argv=None):
 
     lib = ext_dir / "lib"
     lib.mkdir(exist_ok=True)
-    for helper in ("dbcompat.py", "dbcsv.py"):          # shared helpers; an existing copy is kept
+    for helper in ("dbcompat.py", "dbui.py", "dbcsv.py"):          # shared helpers; an existing copy is kept
         if not (lib / helper).exists():
             (lib / helper).write_text((ASSETS / helper).read_text(encoding="utf-8"), encoding="utf-8")
 

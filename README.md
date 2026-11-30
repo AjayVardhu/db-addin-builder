@@ -130,8 +130,8 @@ It starts from the tested pyRevit starter, runs the safety check and gives you w
 
 | Part | What it holds | What it does |
 |---|---|---|
-| **Rule cards** | 10 cards, each with the symptom, the wrong code AI usually writes, the right pattern in C# and pyRevit, and a check in Revit | Stops the faults that compile but fail inside Revit |
-| **Stage guides** | Plan review, architecture, UX defaults, UX review, code review, upgrade, data exchange, debugging, beginner mode, no-install route | Starts the work at the stage you bring |
+| **Rule cards** | 11 cards, each with the symptom, the wrong code AI usually writes, the right pattern in C# and pyRevit, and a check in Revit | Stops the faults that compile but fail inside Revit |
+| **Stage guides** | Plan review, common jobs with a tool brief, architecture, interface patterns, UX defaults, UX review, code review, upgrade, data exchange, debugging, beginner mode, no-install route | Starts the work at the stage you bring |
 | **Scripts** | Safety check, error decoder, Dynamo inspector, pyRevit and C# project generators | Checks and builds, so nothing relies on memory |
 | **Evidence log** | Ran in Revit, Compiles, Tested outside Revit, From docs, per card and per Revit year | Tells you what has really been tested |
 
@@ -144,10 +144,11 @@ You never have to follow every stage. Start wherever you are; the skill does tha
 | Stage | Use it to... |
 |---|---|
 | 💡 [**Idea**](skills/db-addin-builder/references/plan-review.md) | Decide whether a tool is worth building, or whether Revit or your office already does the job |
+| 🧰 [**Common jobs**](skills/db-addin-builder/references/recipes.md) | Start from the nearest of 13 everyday jobs (renumber, set a parameter, sheets from a list, batch export...), with a one-message tool brief and the trap particular to each; examples for architecture, structure and MEP |
 | 🧭 [**Plan**](skills/db-addin-builder/references/plan-review.md) | Choose pyRevit, C#, Dynamo or a no-install route; one run from click to result; the risks and the first test |
 | 🏗️ [**Architecture**](skills/db-addin-builder/references/architecture.md) | Structure a team tool or product: logic apart from Revit calls, startup, data, settings, events, one codebase for every Revit year |
-| 🎨 [**UI design**](skills/db-addin-builder/references/ux-defaults.md) | Design a dialog, window or ribbon button with scope, preview, units and Revit's own words |
-| 🖼️ [**UI review**](skills/db-addin-builder/references/ux-review.md) | Score a screenshot or XAML against 21 checks and get exact before-and-after changes |
+| 🎨 [**UI design**](skills/db-addin-builder/references/ux-patterns.md) | Design a dialog or window from a screen your users already know in Revit, start from a ready dialog with a preview, then improve it with their feedback ([rules](skills/db-addin-builder/references/ux-defaults.md)) |
+| 🖼️ [**UI review**](skills/db-addin-builder/references/ux-review.md) | Score a screenshot or XAML against 20 checks and get exact before-and-after changes |
 | 🛠️ [**Build**](skills/db-addin-builder/SKILL.md) | Get code from tested starters, checked by the safety script before you see it |
 | 🧩 [**Continue**](skills/db-addin-builder/SKILL.md#0-start-where-the-user-is) | Extend a half-built or existing tool without breaking what already works |
 | 🩺 [**Debug**](skills/db-addin-builder/references/errors.md) | Decode an error from Revit, pyRevit, Visual Studio or a build: cause, fix and a check |
@@ -173,8 +174,9 @@ Each card has the symptom, the wrong code AI usually writes, the right pattern i
 | 8 pyRevit | IronPython vs CPython, real `forms` functions, bundle layout |
 | 9 Picking | Esc during a pick is an answer, not an error |
 | 10 Speed | Filtered collectors, no model search or `Regenerate` inside a loop |
+| 11 Model traps | Why "all doors" is not what the user means: linked models, groups, design options, phases, pinned elements, nested families, type parameters |
 
-Plus pages for architecture, UX defaults, UX review, plan review, code review, Excel/CSV exchange, upgrading, debugging a C# add-in, a no-install route through Dynamo, and a beginner mode for architects and BIM coordinators who have never coded.
+Plus pages for common jobs, interface patterns, architecture, UX defaults, UX review, plan review, code review, Excel/CSV exchange, upgrading, debugging a C# add-in, a no-install route through Dynamo, and a beginner mode for architects and BIM coordinators who have never coded.
 
 ## Tools the assistant runs
 
@@ -210,8 +212,8 @@ Every card carries evidence per Revit year, and a level is never rounded up:
 | Evidence | What it covers today |
 |---|---|
 | **Ran in Revit** | Revit 2024.3, pyRevit 6.5.4, IronPython 2.7.12 (28 Nov 2026): the read-only starter (doors with no Mark); card 2, 13 doors changed as one Undo entry; card 3, typed lengths read correctly in metric and imperial projects. |
-| **Compiles** | The C# of cards 1 to 7, 9 and 10, the data exchange page and the generated C# starter, for every year 2021 to 2027, on every push. The starter's installer also runs on GitHub's Windows machines. |
-| **Tested outside Revit** | The CSV helpers in IronPython 2.7.12, CPython 3, .NET Framework 4.8 and .NET 8; all five scripts; the modeless test window's logic with Revit replaced by stand-ins. |
+| **Compiles** | The C# of cards 1 to 7, 9, 10 and 11, the API members named on the common jobs page, the data exchange page and the generated C# starter, for every year 2021 to 2027, on every push. The starter's installer also runs on GitHub's Windows machines. |
+| **Tested outside Revit** | The CSV helpers and the interface helper (`dbui.py`) in IronPython 2.7.12 and CPython 3, the CSV helper also in .NET Framework 4.8 and .NET 8; the dialog's XAML loaded by WPF; the dialog starter's logic with Revit replaced by stand-ins; all five scripts; the modeless test window's logic with Revit replaced by stand-ins. |
 
 **Next to be run in Revit.** These are built, compile or pass their tests outside Revit, and have a written Revit test ready. Results are added to [TESTING.md](TESTING.md) as each one runs:
 
@@ -219,8 +221,10 @@ Every card carries evidence per Revit year, and a level is never rounded up:
 - card 1, the window that stays open (pyRevit and C#), including switching models while it is open
 - card 9, Esc during a pick, and the exact message Revit shows
 - the Excel/CSV round trip through a real Excel
-- the read and write starters after their last change (they passed before it; a rerun is due)
+- the read and write starters after their last changes (they passed before them; a rerun is due), including the new question they ask when nothing is selected
+- the dialog starter (`--kind window`): how it opens, previews and looks in Revit's light and dark theme
 - card 4 warnings, card 5 worksharing skips, card 6 progress and Cancel, card 10 timings
+- card 11 model traps (groups, design options, phases, pinned, nested, links), written from Autodesk's documentation
 - light and dark ribbon icons switching with Revit's theme
 - every Revit year other than 2024
 

@@ -80,3 +80,6 @@ Judged from: <screenshot | code | both>
 ```
 
 Keep the author's layout and wording where it already passes. Change what fails, not everything.
+
+For the replacement wording and for a familiar Revit screen to model a failing dialog on, use references/ux-patterns.md. When the user brings feedback from the people who use the tool, follow its "Improve it with users" section.
+

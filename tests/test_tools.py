@@ -165,7 +165,7 @@ class GoodPatternsPass(unittest.TestCase):
 
 class Starters(unittest.TestCase):
     def test_templates_are_clean(self):
-        for name in ("read_script.py", "write_script.py", "dbcompat.py", "dbcsv.py"):
+        for name in ("read_script.py", "write_script.py", "window_script.py", "dbcompat.py", "dbui.py", "dbcsv.py"):
             path = SKILL / "assets" / "pyrevit" / name
             with self.subTest(name=name):
                 found = [f for f in db_check.check_text(path.read_text(encoding="utf-8"), "pyrevit")
@@ -692,7 +692,7 @@ class TestExtension(unittest.TestCase):
             self.assertEqual(run.returncode, 0, run.stderr)
             panel = Path(tmp) / "MyTools.extension" / "MyTools.tab" / "Tests.panel"
             buttons = sorted(p.name for p in panel.iterdir())
-            self.assertEqual(len(buttons), 8, buttons)
+            self.assertEqual(len(buttons), 9, buttons)
             a = (panel / "Modeless A.pushbutton" / "script.py").read_text(encoding="utf-8")
             b = (panel / "Modeless B.pushbutton" / "script.py").read_text(encoding="utf-8")
             self.assertEqual(a, b)
@@ -705,7 +705,7 @@ class TestExtension(unittest.TestCase):
                              (panel / "Modeless B.pushbutton" / "ui.xaml").read_bytes())
             self.assertTrue((panel / "Modeless B.pushbutton" / "ui.xaml").is_file())
             self.assertIn("OperationCanceledException", (panel / "Pick Esc Test.pushbutton" / "script.py").read_text())
-            for helper in ("dbcompat.py", "dbcsv.py"):
+            for helper in ("dbcompat.py", "dbui.py", "dbcsv.py"):
                 self.assertTrue((Path(tmp) / "MyTools.extension" / "lib" / helper).is_file())
             session = (Path(tmp) / "TEST-SESSION.md").read_text(encoding="utf-8")
             for name in buttons:
