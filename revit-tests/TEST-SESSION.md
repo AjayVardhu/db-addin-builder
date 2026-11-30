@@ -2,7 +2,9 @@
 
 For Revit 2024 with pyRevit. Written so the session needs no planning: do one test, write down or screenshot the result, go to the next. Every test says what should happen. Anything different is a finding, not a failure on your side: note it and continue.
 
-**Use a copy of a model, never a live project.** A copy with at least 10 doors and a few walls is enough. Save the copy before you start.
+**Use a disposable test model, never a live or client project.** A small model you made yourself with at least 10 doors and a few walls is enough. Save it before you start.
+
+**Limits of this session:** T3 checks a CSV round trip inside one model only; it does not check what happens if the file is imported into a different model or after someone else edited the values. T4 needs the test download built from this version of the repository; an older download has the old Modeless buttons.
 
 Time: about 60 minutes in total. The tests are independent; stop after any of them.
 
@@ -33,7 +35,7 @@ Expected: a black window that says `Installed DbTestAddin for Revit 2024.` Press
 
 6. Start Revit 2024.
 
-Expected: Revit asks about an unsigned add-in named DbTestAddin. Choose **Always Load**. A **Db Test Addin** tab appears with 4 buttons: Doors Without Mark, Set Comments, Pick Wall, Comment Editor.
+Expected: Revit asks about an unsigned add-in named DbTestAddin. Choose **Load Once** (do not change your office's add-in security settings). A **Db Test Addin** tab appears with 4 buttons: Doors Without Mark, Set Comments, Pick Wall, Comment Editor.
 
 Record for S2: the exact text of the unsigned add-in question (screenshot), and whether the buttons have icons.
 

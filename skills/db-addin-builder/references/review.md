@@ -35,7 +35,7 @@ Rank by severity, then by how many users hit it. A finding the safety check repo
 Reviewed: <files or commit>, <size: script / team tool / product>
 Runs in: <Revit years>, <engine/runtime>
 Safety check: <N errors, N warnings, N notes> (run / read by hand)
-Verdict: <Do not run on a live model | Use with care | Safe to use> - <one sentence why>
+Verdict: <Do not use yet | Try on a test model only | Ready for the tested scope> - <the evidence, and its limits>
 
 ### Findings
 1. [Critical] <title in Revit terms>
@@ -54,7 +54,7 @@ Verdict: <Do not run on a live model | Use with care | Safe to use> - <one sente
 - <what was not run, which Revit years have no evidence, what needs a workshared model>
 ```
 
-Verdict rules: any Critical gives "Do not run on a live model". Any High gives "Use with care". Otherwise "Safe to use", which still means "safe as far as this review can tell", never "tested".
+Verdict rules: any open Critical or High finding on a path the user will run gives "Do not use yet". If the evidence is only reading, the safety check, tests outside Revit or a build, the best verdict is "Try on a test model only", with what to check first. "Ready for the tested scope" needs the important behaviour seen in Revit for that scope (year, model type, element count) and a way to undo. A review with no findings is not a test in Revit.
 
 ## Rules
 
