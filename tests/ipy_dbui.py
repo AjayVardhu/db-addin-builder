@@ -46,7 +46,7 @@ sample = {"value": ACCENT + u' "q" \\ end', "n": 3, "f": 1.5, "yes": True, "none
 text = dbui.to_json(sample)
 assert all(ord(ch) < 127 for ch in text), text
 assert json.loads(text) == sample, text
-if sys.platform == "cli" and sys.version_info[0] == 2:      # IronPython 2.7: record why to_json exists
+if ".net" in sys.version.lower() and sys.version_info[0] == 2:      # IronPython 2.7: record why to_json exists
     try:
         json.dumps({"value": ACCENT})
         failed = False
