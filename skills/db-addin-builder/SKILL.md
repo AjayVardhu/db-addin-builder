@@ -1,11 +1,11 @@
 ---
 name: db-addin-builder
-description: Write, fix or debug Autodesk Revit add-in code in C# or pyRevit so it is safe inside Revit - no crashes from modeless windows, one undo step, project units, handled warnings, worksharing skips, progress with cancel, correct builds per Revit version. Use whenever generating or editing Revit API code, a pyRevit script or bundle, a WPF or pyRevit form for Revit, a .csproj or .addin manifest, when structuring or reviewing an add-in, when a Revit tool crashes, freezes, is slow or misbehaves, when an error is pasted from Revit, pyRevit, Dynamo, Visual Studio or a build, when asked to review a Revit tool, script or pull request, when someone shares a screenshot or code of a Revit dialog, window or ribbon button to judge or improve, when a tool reads or writes Excel or CSV, when moving a Dynamo graph or an old script to pyRevit or a newer Revit year, when deciding whether and how to build a Revit tool or checking a plan, and when a non-programmer (architect or BIM coordinator) wants to build a Revit tool with AI.
+description: Validate, plan, design, build, debug, review and pilot Autodesk Revit tools in C#, pyRevit or Dynamo. Use for a new automation idea, an in-progress or existing add-in, architecture or Revit UI/UX review, a runtime failure, a Dynamo migration, or a release decision.
 ---
 
 # db.Addin Builder
 
-Revit code that compiles is often unsafe inside Revit. This skill holds rule cards for the faults that general coding knowledge misses. Apply the cards that match the task; ignore the rest.
+Start at the requested outcome and apply only the relevant Revit rule cards. A clean static check or build does not establish safe behavior in Revit. The shipped modeless Apply and CSV write-back examples are preview material, not production defaults; follow the restrictions in their cards.
 
 ## 0. Start where the user is
 
@@ -15,10 +15,11 @@ People arrive at any stage, with anything from a rough idea to a failing tool. D
 |---|---|---|
 | A problem or idea, no code | To know if and what to build | Follow references/plan-review.md: the job today, whether Revit or the office already does it, then Build, Narrow or Use what exists, in its report format. |
 | A described tool or a written plan, no code | A design, or a check of the plan | Follow references/plan-review.md steps 4 and 5: size, route, one real run from click to result, cards, risks, first test. Use references/ux-defaults.md for the run. |
+| An in-progress feature or an existing tool to improve | Continue without breaking working behavior | Trace the entry point to its data and model changes. Record baseline behavior, preserve agreed choices, and change the smallest useful slice. For team tools, trace ownership, compatibility and installation using references/architecture.md. |
 | A clear request | Code | Sections 1 to 6 below. |
 | Code that fails, or an error message | A fix | Get the full error text, Revit year, engine or runtime, and what was selected. Decode the message first: run `python scripts/db_decode.py -` and paste it, or look it up in references/errors.md. Then find the first point where behavior leaves the intent, match it to a card and change only what the fix needs. |
 | Working code | A review | Follow references/review.md: run the safety check on the folder, walk one real job, rank findings by harm to the user and the model, and report in its format with a verdict. Edit the code only if asked. |
-| A screenshot or the code of a dialog, window, message or ribbon button | To know if it is good, or to improve it | Follow references/ux-review.md: score its 20 checks, then give exact before and after changes and the improved dialog. |
+| A screenshot or the code of a dialog, window, message or ribbon button | To know if it is good, or to improve it | Follow references/ux-review.md: grade relevant checks from evidence and propose exact before/after changes. Edit only when asked. |
 | A tool that works: a Dynamo graph, an old script or add-in | To move it to pyRevit or C#, or to a newer Revit year | Follow references/upgrade.md: record what it does now, take an inventory (`python scripts/db_dyn.py graph.dyn` for a Dynamo graph), move it, then compare the result with the record. |
 | A finished tool | To share or release it | references/versions.md for builds and install, references/architecture.md A5 to A9. State which Revit years have real evidence. |
 
@@ -29,12 +30,14 @@ Rules for every stage:
 - If an earlier issue makes a write unsafe (for example it can target the wrong model), explain it and keep the write disabled or read-only until its scope is fixed.
 - A small request gets a small answer. Renaming a button does not need a design review.
 
+For substantial plans, unknown failures, cross-checks or a handoff that someone else must trust, use references/verify-and-resume.md. It shows how to continue verified work without pretending a blocker is resolved.
+
 ## 1. Establish the target before writing code
 
 Find these from the project first (`.csproj` TargetFramework, `.addin`, `bundle.yaml`, the `script.py` first line). Ask one short question only when a missing fact changes the code.
 
 - Where the code will run: C# add-in, pyRevit (IronPython or CPython), a Dynamo Python node, or a Revit macro. If the user cannot install software, or has no pyRevit and no compiler, read references/no-install.md and use that route.
-- Revit versions to support, lowest and highest. "Any version" means 2021 to the newest release; say so.
+- Revit versions to support, lowest and highest. For “any version,” propose a concrete supported range and label unverified versions rather than promising compatibility.
 - Window type: none, modal dialog, or modeless (stays open while the user works in Revit).
 - Does the command write to the model, and to roughly how many elements?
 - Who is asking: a developer, or someone who knows Revit but not code? For the second, read references/beginner.md before answering and follow it throughout.
@@ -91,7 +94,7 @@ Every piece of Revit code you write or review goes through the safety check firs
 - **You can run code:** `python scripts/db_check.py <file or folder>`. It reads `.py`, `.cs`, `.csproj` and Dynamo `.dyn` files. For code that exists only in the chat (pasted, or shown from an online repository), save it to a file first, or pipe it: `python scripts/db_check.py - --lang pyrevit`. Languages: `pyrevit`, `pyrevit-cpython`, `dynamo`, `cs`.
 - **You cannot run code:** read the code against references/safety-check.md yourself, and say the check was done by reading.
 
-Fix every ERROR before the user sees the code. Fix each WARN or say why it is acceptable here. In one line, tell the user the result. A clean check means no known fault was found; it does not mean the tool was run in Revit.
+Resolve applicable ERROR findings before recommending use. Explain any false positive using evidence or report the remaining blocker. Fix each WARN or say why it is acceptable here. Report what actually ran. A clean check means none of its targeted patterns was flagged; it does not mean the tool was run in Revit.
 
 For a review, run the check on the whole folder first. Even when green, trace every affected write entry point through its final document, targets, validation and commit. Use references/review.md for the acceptance cases.
 

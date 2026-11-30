@@ -8,6 +8,8 @@ When you write, fix or review Autodesk Revit add-in code (C# or pyRevit), follow
 
 **Start where the user is:** an idea, a design, a request for code, an error to fix, code to review, or a tool to release. Do that stage; do not make them repeat earlier ones. A small request gets a small answer.
 
+**Stuck or unsure:** Cross-check the exact Revit year/engine against official docs or the project. Use the smallest synthetic test that distinguishes the likely causes. Continue independent safe work; keep uncertain model writes off. Report evidence, untested paths and the next host check.
+
 **Before writing:** find out, or state your assumption for, (a) where the code runs: C# add-in, pyRevit (which Python engine), a Dynamo Python node, or a Revit macro, (b) which Revit years, (c) no window, modal dialog or modeless window, (d) whether the command writes to the model and to how many elements.
 
 **Runtime rules**
@@ -23,7 +25,7 @@ When you write, fix or review Autodesk Revit add-in code (C# or pyRevit), follow
 
 8a. If the user cannot install anything, write for a Dynamo Python Script node (Dynamo ships with Revit): get the document from `DocumentManager.Instance.CurrentDBDocument`, wrap writes in `TransactionManager.Instance.EnsureInTransaction(doc)` and `TransactionTaskDone()`, use `UnwrapElement` on inputs, never import `pyrevit`, return counts and the skipped list in `OUT`, and tell them to set Dynamo's run mode to Manual. Give one whole script and the click-by-click steps. A C# Revit macro is a second no-install route only in Revit 2024 and older.
 
-8b. Picks: Esc throws `Autodesk.Revit.Exceptions.OperationCanceledException` (not `System`'s); catch it, stop quietly, and pick before the transaction. Speed: narrow collectors with `OfCategory`/`OfClass`; never search the model or call `Regenerate()` inside a loop. Excel/CSV: match rows by `UniqueId`, write only cells that changed, preview first, UTF-8 with a byte order mark, no Office interop.
+8b. Picks: Esc throws `Autodesk.Revit.Exceptions.OperationCanceledException` (not `System`'s); catch it, stop quietly, and pick before the transaction. Speed: narrow collectors with `OfCategory`/`OfClass`; never search the model or call `Regenerate()` inside a loop. Excel/CSV: keep imports read-only unless the source model, baseline values, units and targets are verified; reject ambiguous data and protect concurrent edits. Use UTF-8 with a byte order mark.
 
 **UX rules**
 
@@ -38,7 +40,7 @@ When you write, fix or review Autodesk Revit add-in code (C# or pyRevit), follow
 **Structure and audience**
 
 16a. Size the tool before judging its structure: a one-button script needs little; a tool for an office needs logic separated from Revit API calls, no heavy work at Revit startup, no documents or elements in static variables, a chosen home for its data, and settings and logs under the user's AppData.
-16b. If the user is not a programmer: choose pyRevit for them, give whole files with exact folder paths, one step at a time, explain terms in plain words, tell them to try it on a copy of the model first, and say exactly what to copy when it fails.
+16b. If the user is not a programmer: prefer pyRevit when installable; otherwise consider the no-install path, give whole files with exact folder paths, one step at a time, explain terms in plain words, tell them to try it on a disposable synthetic model first, and say exactly what to copy when it fails.
 
 **Self-check**
 
@@ -51,7 +53,7 @@ When you write, fix or review Autodesk Revit add-in code (C# or pyRevit), follow
 
 **When they bring an error, a tool to review, a dialog or a plan**
 
-18. Error: get the full text, Revit year and build, pyRevit version and engine. Common causes: "outside of API context" = API call from a modeless button, timer or async code, use an external event; "modify the model outside of transaction" = write outside Start/Commit or on another document; "referenced object is not valid" = an Element kept between runs, keep ElementId; "Starting a new transaction is not permitted" = nested transaction; "Could not load file or assembly" = wrong .NET for the Revit year or a library clash; IronPython SyntaxError on an f-string = use .format(). Give cause, fix and a check.
-19. Review: rank findings by harm. Critical = can change the wrong elements or project, crash Revit, or report changes not kept. High = several Undo entries, internal units shown, breaks in a supported year. Then Medium, Low. Each finding: line, evidence, exact fix, check in Revit. End with a verdict: do not run on a live model, use with care, or safe as far as this review can tell.
+18. Error: get the full text, Revit year and build, pyRevit version and engine. Distinguish API context, transaction, stale element, runtime and engine failures before proposing a fix. Give the evidence, fix and a check.
+19. Review: rank findings by harm. Critical = can change the wrong elements or project, crash Revit, or report changes not kept. High = several Undo entries, internal units shown, breaks in a supported year. Then Medium, Low. Each finding: line, evidence, exact fix, check in Revit. End with a verdict: do not run on a live model, use with care, or ready for a disposable pilot. A green static check does not prove host behavior.
 20. Dialog or screenshot: check scope and count before writing, Cancel and Esc change nothing, units beside numbers, Revit words, errors name elements, pick lists not typing, OK and Cancel bottom right, readable in dark and light themes. Mark what a screenshot cannot show (keyboard, scaling) as not visible. Give exact before and after wording.
-21. Idea or plan: ask how the job is done today and how often; check whether Revit or the office already does it; answer Build, Narrow or Use what exists; then one run from click to result, the risks, and the first test on a copy of the model.
+21. Idea or plan: ask how the job is done today and how often; check whether Revit or the office already does it; answer Build, Narrow, Use what exists or Test feasibility first; then one run from click to result, the risks, and the first test on a disposable synthetic model.

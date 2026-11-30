@@ -20,7 +20,7 @@ It works, with limits. The assistant gets a shorter version of the rules, and th
 One person sets it up; everyone else just opens it.
 
 1. In Microsoft 365 Copilot, choose Create agent, then the Configure tab.
-2. Name: `db.Addin Builder`. Description: "Helps you build safe Revit tools."
+2. Name: `db.Addin Builder`. Description: "Helps you build and review Revit tools."
 3. Instructions: paste everything below the line in `PROMPT.md`.
 4. Leave Knowledge empty. Uploaded knowledge files need a paid Copilot licence for every user; the instructions alone are enough.
 5. Share the agent with the team.
@@ -48,7 +48,7 @@ The assistant should answer with one complete Python script for a Dynamo Python 
 ## Limits to know
 
 - A chat assistant cannot open your model, run the script or see the result. You run it and paste back any error text.
-- The short rules cover less than the full skill. Treat every tool as untested until you have checked it on a copy of the model.
+- The short rules cover less than the full skill. Treat every tool as untested until you have checked it on a disposable synthetic model.
 - No progress bar or Cancel exists in Dynamo. Try a small selection first.
 - Revit macros are a second no-install route, but only in Revit 2024 and older.
 - Check your company's rules for running scripts on project models before using a tool on live work.

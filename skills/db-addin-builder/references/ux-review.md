@@ -10,7 +10,7 @@ Use this when someone shares a screenshot of a dialog, window, message or ribbon
 |---|---|---|
 | Screenshot only | Words, layout, button order, units shown, scope shown, contrast, icon visibility | Keyboard (Enter, Esc, Tab), scaling at 125-150%, what happens after a click |
 | Code only (XAML, script) | Bindings, default and cancel buttons, focus, tab order, owner window, fixed sizes, what the messages say | How it looks in dark or light theme, clipped text |
-| Both | All of the above | Real users' behaviour |
+| Both | Static UI and code evidence together | Actual focus, hit targets, view state, theme/scaling combinations not shown, and real users' behaviour |
 
 Never mark an item Pass when it cannot be seen. Mark it **Not visible** and give a 10-second check.
 
@@ -20,7 +20,7 @@ Never mark an item Pass when it cannot be seen. Mark it **Not visible** and give
 2. **Walk the screen** in reading order as that user, from opening to the result message.
 3. **Score every checklist row** below: Pass, Fail, N/A or Not visible, each with the evidence (the word on screen, the XAML line).
 4. **Write the changes**: for every Fail, the exact before and after: new wording, new button label and order, new XAML or pyRevit `forms` call. Use only `forms` members listed in references/pyrevit.md; the safety check flags invented ones.
-5. **Show the improved screen**: rewrite the whole dialog's text, top to bottom, so the user can compare. If you were given code, give the edited code.
+5. **Show the improved screen**: rewrite the whole dialog's text, top to bottom, so the user can compare. If code edits were requested, edit the existing implementation within scope; otherwise give proposed changes. For modeless or batch operations, also trace no selection, pending, Cancel/close, stale preview, partial completion and recovery through the UI into the actual action. Distinguish keyboard intent visible in code from observed keyboard behavior.
 
 ## Checklist
 
@@ -37,7 +37,7 @@ Never mark an item Pass when it cannot be seen. Mark it **Not visible** and give
 **Words**
 7. Revit terms only: Category, Family, Type, Instance, Parameter, Workset, Level, View, Sheet. Never "object", "item", "entity".
 8. Command and button names are verb plus object: "Renumber Doors", not "Door Tool", "Run" or "Process".
-9. Every number shows its unit, in the project's units; no decimal feet (card 3).
+9. Every measured value shows its unit, in the project's units; no decimal feet (card 3).
 10. Error and warning text names the elements and the next action: "3 doors have no Mark. Select them?" No raw exception or stack trace.
 
 **Input**
