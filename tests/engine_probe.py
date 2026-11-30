@@ -8,6 +8,8 @@ Runs small pieces of code and prints yes or no for each. The table in
 references/tool-versions.md is filled from these lines. Run outside Revit: it shows what the engine
 accepts, and nothing about pyRevit or Revit.
 """
+import io
+import os
 import sys
 
 ACCENT = b"Gepr\xc3\xbcft".decode("utf-8")
@@ -37,7 +39,7 @@ def accepts(code):
         return False
 
 
-iron = ".net" in sys.version.lower() or "ironpython" in sys.version.lower()
+iron = os.path.basename(sys.executable or "").lower().startswith("ipy")
 engine = "{} {}.{}.{}".format("IronPython" if iron else "CPython", *sys.version_info[:3])
 results = dict((label, accepts(code)) for label, code in PROBES)
 print("ENGINE: " + engine)
@@ -69,4 +71,30 @@ if not iron and sys.version_info >= (3, 8):
     expect("`match`", sys.version_info >= (3, 10))
 if iron and sys.version_info[0] == 2:
     expect("`json.dumps`", False)
+
+
+def published_column():
+    """This engine's column in the table of references/tool-versions.md, as {label: 'Yes' or 'No'}.
+    None when the table has no column for this engine."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    page = os.path.join(here, "..", "skills", "db-addin-builder", "references", "tool-versions.md")
+    with io.open(page, encoding="utf-8") as handle:
+        text = handle.read()
+    table = text.split("<!-- engine-table:start -->")[1].split("<!-- engine-table:end -->")[0]
+    rows = [[cell.strip() for cell in line.strip().strip("|").split("|")]
+            for line in table.strip().splitlines() if not line.startswith("|---")]
+    for index, head in enumerate(rows[0]):
+        if index and engine.startswith(head):
+            return dict((row[0], row[index]) for row in rows[1:])
+    return None
+
+
+column = published_column()
+if column is None:
+    print("no column for {} in tool-versions.md; nothing to compare".format(engine))
+else:
+    found = dict((label, "Yes" if results[label] else "No") for label in results)
+    assert column == found, "tool-versions.md says {} but {} gives {}".format(
+        sorted(column.items()), engine, sorted(found.items()))
+    print("the table in tool-versions.md matches this engine")
 print("engine probe OK")

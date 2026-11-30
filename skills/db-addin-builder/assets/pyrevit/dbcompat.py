@@ -78,8 +78,9 @@ TESTED_ENGINE = ("IronPython", 2, 7)
 
 
 def engine_name():
-    """'IronPython' or 'CPython', without importing pyRevit (its flags differ between releases)."""
-    return "IronPython" if sys.platform == "cli" else "CPython"
+    """'IronPython' or 'CPython', without importing pyRevit (its flags differ between releases).
+    Not sys.platform: that is "cli" in IronPython 2.7 and "win32" in IronPython 3.4."""
+    return "IronPython" if ".net" in sys.version.lower() or sys.platform == "cli" else "CPython"
 
 
 def version_pair(text):

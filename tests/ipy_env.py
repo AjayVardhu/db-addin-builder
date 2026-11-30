@@ -55,9 +55,10 @@ try:
     import dbcompat
 
     print(sys.version)
-    # the engine name agrees with the way pyRevit itself tells IronPython from CPython
-    iron = ".net" in sys.version.lower() or "ironpython" in sys.version.lower()
-    assert dbcompat.engine_name() == ("IronPython" if iron else "CPython"), (dbcompat.engine_name(), sys.platform)
+    # the engine name agrees with the program that is running this file (ipy.exe or python.exe)
+    iron = os.path.basename(sys.executable or "").lower().startswith("ipy")
+    assert dbcompat.engine_name() == ("IronPython" if iron else "CPython"), (dbcompat.engine_name(), sys.executable)
+    print("sys.platform here: " + sys.platform)
 
     assert dbcompat.version_pair("6.5.4.26228+1146") == (6, 5)
     assert dbcompat.version_pair("v7.1.0") == (7, 1)

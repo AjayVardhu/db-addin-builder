@@ -1473,24 +1473,36 @@ From source (existence only; arguments can differ, so keep to the simple calls i
 
 | Topic | Older | Newer | Write this instead |
 |---|---|---|---|
-| Engine flags in `pyrevit.compat` | 4.8.16 has `IRONPY2711` and `IRONPY340` | 5.3.1 and later have `IRONPY`, `IRONPY2`, `IRONPY3`, `NETCORE` | `sys.platform == "cli"` for IronPython and `sys.version_info[0]` for 2 or 3. Both need no pyRevit import. |
+| Engine flags in `pyrevit.compat` | 4.8.16 has `IRONPY2711` and `IRONPY340` | 5.3.1 and later have `IRONPY`, `IRONPY2`, `IRONPY3`, `NETCORE` | `".net" in sys.version.lower()` for IronPython (the test pyRevit itself uses from 5.3.1) and `sys.version_info[0]` for 2 or 3. Both need no pyRevit import. Do not test `sys.platform`: it is `"cli"` in IronPython 2.7.12 and `"win32"` in IronPython 3.4.2 (ran in both engines outside Revit). |
 | `pyrevit.forms` under CPython | 5.3.1: importing `pyrevit.forms` raises `PyRevitCPythonNotSupported` | 6.5.5 and 7.1.0: the import works, and these raise `PyRevitCPythonNotSupported` when used: `WPFWindow`, `SelectFromList`, `CommandSwitchWindow`, `ProgressBar`, `ask_for_string`, `ask_for_unique_string`, `ask_for_one_item`, `ask_for_date`, `ask_for_number_slider`, `pick_file`, `pick_folder`, `show_balloon`. Every other `forms` name, `alert` included, raises it too. | Keep every button that shows a form in IronPython. 4.8.16 was not checked. |
 | Forms source layout | 4.8.16 and 5.3.1: one file, `forms/__init__.py` | 6.5.5 and 7.1.0: `forms/_ipy.py` and `forms/_cpy.py` | Nothing in a script. It matters only when you read the source to check a member. |
 
 ## Python engines: what code is valid
 
-Each cell was run by this project's checks (`tests/engine_probe.py`, job `engines`) in the real engine, outside Revit. "No" means the engine refused the code. pyRevit ships IronPython 2.7.12, IronPython 3.4.2 and CPython 3.12.3 (5.3.1 to 7.1.0); CPython 3.8 stands for the older 4.8 line.
+Each cell was run by this project's checks (`tests/engine_probe.py`, job `engines`) in the real engine, outside Revit. "No" means the engine refused the code. The same check compares this table with what the engine does on every push, so the table cannot go stale unnoticed. Run on 30 November 2026 in IronPython 2.7.12, IronPython 3.4.2, CPython 3.8.10 and CPython 3.12.10. pyRevit ships IronPython 2.7.12, IronPython 3.4.2 and CPython 3.12.3 (5.3.1 to 7.1.0); CPython 3.8 stands for the older 4.8 line.
 
 <!-- engine-table:start -->
 | Code | IronPython 2.7.12 | IronPython 3.4.2 | CPython 3.8 | CPython 3.12 |
 |---|---|---|---|---|
-| (filled from the CI run) | | | | |
+| `"{}".format(x)` | Yes | Yes | Yes | Yes |
+| f-string `f"{x}"` | No | Yes | Yes | Yes |
+| Type hints on a function `def f(a: int) -> int` | No | Yes | Yes | Yes |
+| Variable annotation `x: int = 1` | No | Yes | Yes | Yes |
+| `nonlocal` | No | Yes | Yes | Yes |
+| Keyword-only arguments `def f(*, a)` | No | Yes | Yes | Yes |
+| `print "text"` without brackets | Yes | No | No | No |
+| `1 / 2` gives 0.5 (not 0) | No | Yes | Yes | Yes |
+| `import pathlib` | No | Yes | Yes | Yes |
+| `async def` | No | No | Yes | Yes |
+| Walrus `(y := 2)` | No | No | Yes | Yes |
+| `match` statement | No | No | No | Yes |
+| `json.dumps` on accented text | No | Yes | Yes | Yes |
 <!-- engine-table:end -->
 
 Rules that follow:
 
-- For the default engine write Python 2.7: `"{}".format(x)`, no type hints, no `pathlib`, `io.open(path, encoding="utf-8")` for text files.
-- IronPython 3.4 is Python 3.4 with f-strings added (IronPython 3.4.0 release notes). It is not Python 3.12. Syntax newer than 3.4, other than f-strings, needs a "yes" in the table before you use it.
+- For the default engine write Python 2.7: `"{}".format(x)`, no type hints, no `pathlib`, `io.open(path, encoding="utf-8")` for text files. Write `1 / 2.0` or `float(a) / b` when you need a fraction: in IronPython 2.7 `1 / 2` is 0.
+- IronPython 3.4 is Python 3.4 with f-strings added (IronPython 3.4.0 release notes). It is not Python 3.12. Syntax newer than 3.4 needs a "Yes" in the table before you use it: `async def` and the walrus are refused.
 - In CPython, `pyrevit.forms` is not available (table above), and implementing .NET interfaces is less reliable (references/pyrevit.md).
 - `numpy`, `pandas` and other compiled packages exist only for CPython, and only when installed for the interpreter pyRevit uses. Not checked here.
 
