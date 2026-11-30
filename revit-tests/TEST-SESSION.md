@@ -12,8 +12,8 @@ Time: about 60 minutes in total. The tests are independent; stop after any of th
 
 ### S1. pyRevit test extension
 
-1. On GitHub, open the repository, the **Actions** tab, the newest run named **Checks** with a green tick, and scroll to **Artifacts** at the bottom.
-2. Download **MyTools-pyRevit-tests**. It is a zip.
+1. Choose the exact commit you want to test. In GitHub Actions, open a successful **Checks** run for that commit, not just the newest green run. Record its commit SHA.
+2. Download **MyTools-pyRevit-tests** from that run. Use the `TEST-SESSION.md` included in that ZIP, so the procedure and buttons come from the same revision. If you cannot verify the revision, skip T4. If the ZIP is unavailable, generate the extension from a checkout of the desired commit with `python tools/make_test_extension.py --out revit-test-build` and use the guide copied there.
 3. Close Revit.
 4. If `D:\pyRevit-Extensions\MyTools.extension` already exists, move it to a dated backup **outside every pyRevit extension directory**. Do not delete it. After testing, close Revit, move the test copy out and restore the original.
 5. Unzip the download so that `D:\pyRevit-Extensions\MyTools.extension` exists again.
@@ -25,7 +25,7 @@ If the tab is missing: pyRevit tab, Settings, Custom Extension Directories must 
 
 ### S2. C# test add-in
 
-1. From the same Artifacts list download **DbTestAddin-Revit2024**.
+1. Download **DbTestAddin-Revit2024** from the same verified Checks run. If no matching C# artifact is available, skip the C# section.
 2. Right-click the downloaded zip, **Properties**, tick **Unblock** if it is shown, OK.
 3. Unzip it anywhere, for example the Desktop.
 4. Close Revit.
