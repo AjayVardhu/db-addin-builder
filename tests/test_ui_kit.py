@@ -54,6 +54,14 @@ class Helpers(unittest.TestCase):
             self.assertEqual(blocked.get("value"), 1)
 
 
+    def test_to_json_is_ascii_and_reads_back(self):
+        value = {"value": u"Gepr\u00fcft \"q\" \\ \n\t \U0001F600 \u4e2d", "n": 3, "f": 1.5, "b": True,
+                 "none": None, "list": [1, "a", False], "neg": -2, "nested": {"k": u"\u00e9"}}
+        text = dbui.to_json(value)
+        self.assertTrue(all(ord(ch) < 127 for ch in text))
+        self.assertEqual(json.loads(text), value)
+
+
 class Xaml(unittest.TestCase):
     def test_window_xaml(self):
         text = (ASSETS / "window.xaml").read_text(encoding="utf-8")

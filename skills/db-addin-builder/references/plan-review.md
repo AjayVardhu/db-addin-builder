@@ -16,6 +16,7 @@ Use this when someone has an idea ("a tool that renumbers doors"), a description
    - Read only or writes; to roughly how many elements.
    - One real run from click to result: what is selected, what the tool asks, what it shows before writing, what it changes, what it reports, what one Ctrl+Z does (references/ux-defaults.md).
    - The cards that will apply (SKILL.md section 2).
+   - The nearest common job and its trap (references/recipes.md), and which model traps apply when the scope is the whole model: groups, links, design options, phases, type parameters (references/model-traps.md).
 5. **Risks and the first test.** The two or three things most likely to go wrong in Revit for this tool, and the smallest test that would show them on a test model.
 
 ## Report format

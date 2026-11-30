@@ -385,4 +385,92 @@ namespace Db.CompileCheck
             return changed;
         }
     }
+
+    // ---- Card 11: model traps ------------------------------------------------
+    public static class ModelTraps
+    {
+        public static string ModelReason(Element element, bool willMoveOrDelete)
+        {
+            if (element.GroupId != ElementId.InvalidElementId)
+                return "In a group - edit the group type";
+            if (willMoveOrDelete && element.Pinned)
+                return "Pinned";
+            DesignOption option = element.DesignOption;
+            if (option != null && !option.IsPrimary)
+                return "In design option '" + option.Name + "' (not primary)";
+            if (element.HasPhases() && element.DemolishedPhaseId != ElementId.InvalidElementId)
+                return "Demolished";
+            FamilyInstance instance = element as FamilyInstance;
+            if (instance != null && instance.SuperComponent != null)
+                return "Nested in another family";
+            return null;
+        }
+
+        public static int LinkCount(Document doc)
+        {
+            return new FilteredElementCollector(doc).OfClass(typeof(RevitLinkInstance)).GetElementCount();
+        }
+
+        public static int UsersOfType(Document doc, Element sample)
+        {
+            ElementId typeId = sample.GetTypeId();
+            int count = 0;
+            foreach (Element other in new FilteredElementCollector(doc)
+                         .OfCategoryId(sample.Category.Id).WhereElementIsNotElementType())
+                if (other.GetTypeId() == typeId) count++;
+            return count;
+        }
+    }
+
+    // ---- Common jobs (references/recipes.md): the members that page names ----
+    public static class Recipes
+    {
+        public static readonly BuiltInCategory[] Categories =
+        {
+            BuiltInCategory.OST_Doors, BuiltInCategory.OST_Windows, BuiltInCategory.OST_Walls,
+            BuiltInCategory.OST_Floors, BuiltInCategory.OST_Rooms,
+            BuiltInCategory.OST_StructuralFraming, BuiltInCategory.OST_StructuralColumns,
+            BuiltInCategory.OST_StructuralFoundation, BuiltInCategory.OST_Rebar,
+            BuiltInCategory.OST_DuctCurves, BuiltInCategory.OST_DuctFitting,
+            BuiltInCategory.OST_MechanicalEquipment, BuiltInCategory.OST_DuctTerminal, BuiltInCategory.OST_MEPSpaces,
+            BuiltInCategory.OST_PipeCurves, BuiltInCategory.OST_PipeFitting, BuiltInCategory.OST_PlumbingFixtures,
+            BuiltInCategory.OST_CableTray, BuiltInCategory.OST_Conduit, BuiltInCategory.OST_ElectricalEquipment,
+            BuiltInCategory.OST_ElectricalFixtures, BuiltInCategory.OST_LightingFixtures,
+            BuiltInCategory.OST_Sheets, BuiltInCategory.OST_Views, BuiltInCategory.OST_Grids, BuiltInCategory.OST_Levels
+        };
+
+        public static bool CanPlace(Document doc, ViewSheet sheet, View view)
+        {
+            return Viewport.CanAddViewToSheet(doc, sheet.Id, view.Id);
+        }
+
+        public static ViewSheet NewSheet(Document doc, ElementId titleBlockTypeId, string number, string name)
+        {
+            ViewSheet sheet = ViewSheet.Create(doc, titleBlockTypeId);
+            sheet.SheetNumber = number;
+            sheet.Name = name;
+            return sheet;
+        }
+
+        public static int WarningCount(Document doc)
+        {
+            IList<FailureMessage> warnings = doc.GetWarnings();
+            return warnings.Count;
+        }
+
+        public static int DeleteAndCount(Document doc, ICollection<ElementId> ids)
+        {
+            ICollection<ElementId> removed = doc.Delete(ids);     // includes everything that depended on them
+            return removed.Count;
+        }
+
+#if !PRE2022
+        public static bool ExportPdf(Document doc, string folder, IList<ElementId> sheetIds)
+        {
+            var options = new PDFExportOptions();
+            options.Combine = false;
+            return doc.Export(folder, sheetIds, options);
+        }
+#endif
+    }
 }
