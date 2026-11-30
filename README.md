@@ -215,7 +215,7 @@ Every card carries evidence per Revit year, and a level is never rounded up:
 |---|---|
 | **Ran in Revit** | Revit 2024.3, pyRevit 6.5.4, IronPython 2.7.12 (28 Nov 2026): the read-only starter (doors with no Mark); card 2, 13 doors changed as one Undo entry; card 3, typed lengths read correctly in metric and imperial projects. |
 | **Compiles** | The C# of cards 1 to 7, 9, 10 and 11, the API members named on the common jobs page, the data exchange page and the generated C# starter, for every year 2021 to 2027, on every push. The starter's installer also runs on GitHub's Windows machines. |
-| **Tested outside Revit** | The CSV helpers and the interface helper (`dbui.py`) in IronPython 2.7.12 and CPython 3, the CSV helper also in .NET Framework 4.8 and .NET 8; the dialog's XAML loaded by WPF; the dialog starter's logic with Revit replaced by stand-ins; all five scripts; the modeless test window's logic with Revit replaced by stand-ins. |
+| **Tested outside Revit** | The pyRevit starters and helpers parse, and the interface and environment helpers run, in IronPython 2.7.12, IronPython 3.4.2, CPython 3.8 and CPython 3.12 on every push; the CSV helpers in IronPython 2.7.12 and CPython 3, the CSV helper also in .NET Framework 4.8 and .NET 8; the dialog's XAML loaded by WPF; the dialog starter's logic with Revit replaced by stand-ins; all five scripts; the modeless test window's logic with Revit replaced by stand-ins. |
 
 **Next to be run in Revit.** These are built, compile or pass their tests outside Revit, and have a written Revit test ready. Results are added to [TESTING.md](TESTING.md) as each one runs:
 

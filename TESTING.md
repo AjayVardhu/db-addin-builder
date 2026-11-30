@@ -177,6 +177,16 @@ Checked with the C# compiler and stand-in classes shaped like the documented Rev
 - Finding from the IronPython run: the first version of `Settings` used `json.dumps`, and the save failed on the value `Geprüft` with "UnicodeDecodeError: 'unknown' codec can't decode byte 0xfc" (the helper caught it, so a tool would have carried on without remembering the value). CPython 3 did not show it. `Settings` now writes with `dbui.to_json`; the test keeps checking that `json.dumps` still fails there, so the note in `references/pyrevit.md` stays true.
 - Not covered: everything inside Revit. Whether `CommandSwitchWindow` shows the three choices as written, how the dialog looks in Revit's dark and light theme and at 125% and 150% scaling, focus and Enter and Esc in the real window, the `TaskDialog` command links. Tests T1, T1w, T6 and T7.
 
+### 30 Nov 2026 - Python engines and tool versions (pull request #16)
+
+- CI job `engines` on GitHub (Windows): IronPython 2.7.12, IronPython 3.4.2, CPython 3.8.10 and CPython 3.12.10. In each one: the six pyRevit starters and helpers parse (`tests/parse_assets.py`); the environment check of `dbcompat.py` runs with pyRevit replaced by stand-ins (`tests/ipy_env.py`); the `dbui.py` helpers run (`tests/ipy_dbui.py`); and a probe records which code the engine accepts (`tests/engine_probe.py`). PASS in all four.
+- The engine table in `references/tool-versions.md` is those probe results. The probe compares the table with the engine on every push and fails if they differ.
+- Finding from the first run: IronPython 3.4.2 reports `sys.platform` as `win32`; IronPython 2.7.12 reports `cli`. The first version of `dbcompat.engine_name()` tested `sys.platform` and called IronPython 3.4.2 "CPython". It now reads `sys.version`, which is how pyRevit itself tells the engines apart from 5.3.1 on.
+- Recorded by the probe: `json.dumps` on accented text fails only in IronPython 2.7.12; IronPython 3.4.2 accepts f-strings, type hints and `pathlib`, and refuses `async def` and the walrus operator; `1 / 2` is 0 only in IronPython 2.7.12.
+- pyRevit facts on the page (Revit years, engines, `forms` under CPython, member names) were read in the pyRevit source at tags 4.8.16, 5.3.1, 6.5.5 and 7.1.0. From source: it shows that a file or member exists in that release, nothing about behaviour.
+- Dynamo per Revit year: the Dynamo Primer's Host Integration Map. Visual Studio and .NET SDK per target: Microsoft's version table. From docs.
+- Not covered: everything inside Revit. No pyRevit release other than 6.5.4 has run these starters, and no engine other than IronPython 2.7.12. The line the starters add in an untested setup (`dbcompat.untested_note()`) has not been seen in Revit; in Revit 2024 with pyRevit 6.5 and IronPython 2.7 it adds nothing, and that also needs one look (test T1).
+
 ### 30 Nov 2026 - card 11 (model traps) and the common jobs page
 
 - Written from Autodesk's API reference (2026) and Revit help; the sources are listed on the card. From docs.
