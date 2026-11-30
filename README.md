@@ -1,6 +1,8 @@
 <p align="center">
-  <img src="assets/brand/banner.png" alt="db.Addin Builder" width="100%">
+  <img src="assets/brand/logo.png" alt="" width="96" height="96">
 </p>
+
+<h1 align="center">db.Addin Builder</h1>
 
 <p align="center">
   <b>Build and review Revit tools with an AI assistant.<br>Check model scope, Undo, project units and what was actually tested.</b>
