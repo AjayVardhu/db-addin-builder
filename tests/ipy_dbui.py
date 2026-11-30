@@ -26,8 +26,8 @@ folder = tempfile.mkdtemp()
 try:
     first = dbui.Settings("Set Comments / v2", folder=folder)
     assert first.get("value", "d") == "d"
-    assert first.set("value", u"Geprüft") is True
-    assert first.set("count", 3) is True
+    assert first.set("value", u"Geprüft") is True, first.last_error
+    assert first.set("count", 3) is True, first.last_error
     again = dbui.Settings("Set Comments / v2", folder=folder)
     assert again.get("value") == u"Geprüft", repr(again.get("value"))
     assert again.get("count") == 3
@@ -36,6 +36,7 @@ try:
     assert dbui.Settings("Set Comments / v2", folder=folder).get("value", "d") == "d"
     blocked = dbui.Settings("x", folder=os.path.join(first.path, "sub"))
     assert blocked.set("value", 1) is False
+    assert blocked.last_error
 finally:
     shutil.rmtree(folder)
 print("dbui helpers OK")
