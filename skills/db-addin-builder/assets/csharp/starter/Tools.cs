@@ -3,35 +3,91 @@ using System.Collections.Generic;
 using System.Text;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
+using Autodesk.Revit.UI.Selection;
 
 namespace DbStarter
 {
     public static class Tools
     {
         /// <summary>
-        /// The ids to work on: the selection if there is one, otherwise (after asking) what is visible
-        /// in the active view. Returns null when the user says no. scope says which one was used.
+        /// The ids to work on. With a selection: the selection (only the given category, when one is
+        /// given). With no selection the user chooses: pick now, active view or whole model, each with
+        /// its count. Whole model is offered only with a category. Returns null when the user backs out.
+        /// scope says which one was used. Call this before the transaction starts (card 9).
         /// </summary>
-        public static ICollection<ElementId> Targets(UIDocument uidoc, string title, out string scope)
+        public static ICollection<ElementId> Targets(UIDocument uidoc, string title, out string scope,
+                                                     BuiltInCategory? category = null, string noun = "element")
         {
+            Document doc = uidoc.Document;
             ICollection<ElementId> selected = uidoc.Selection.GetElementIds();
             if (selected.Count > 0)
             {
-                scope = "selection";
-                return selected;
+                ICollection<ElementId> kept = category == null
+                    ? selected
+                    : new FilteredElementCollector(doc, selected).OfCategory(category.Value)
+                          .WhereElementIsNotElementType().ToElementIds();
+                int ignored = selected.Count - kept.Count;
+                scope = ignored == 0 ? "selection" : "selection (" + ignored + " other element(s) ignored)";
+                return kept;
             }
 
-            scope = "active view";
+            ICollection<ElementId> inView = Collect(doc, uidoc.ActiveView.Id, category);
+            ICollection<ElementId> inModel = category == null ? null : Collect(doc, null, category);
+
             var ask = new TaskDialog(title);
             ask.MainInstruction = "Nothing is selected.";
-            ask.MainContent = "Use every element visible in the active view instead?";
-            ask.CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No;
-            ask.DefaultButton = TaskDialogResult.No;
-            if (ask.Show() != TaskDialogResult.Yes) return null;
+            ask.MainContent = "Choose what to work on.";
+            ask.AddCommandLink(TaskDialogCommandLinkId.CommandLink1, "Pick elements now");
+            ask.AddCommandLink(TaskDialogCommandLinkId.CommandLink2, "Active view (" + Count(inView.Count, noun) + ")");
+            if (inModel != null)
+                ask.AddCommandLink(TaskDialogCommandLinkId.CommandLink3, "Whole model (" + Count(inModel.Count, noun) + ")");
+            ask.CommonButtons = TaskDialogCommonButtons.Cancel;
 
-            return new FilteredElementCollector(uidoc.Document, uidoc.ActiveView.Id)
-                .WhereElementIsNotElementType()
-                .ToElementIds();
+            scope = null;
+            switch (ask.Show())
+            {
+                case TaskDialogResult.CommandLink1:
+                    try
+                    {
+                        IList<Reference> picked = uidoc.Selection.PickObjects(
+                            ObjectType.Element, "Select elements, then click Finish (Esc to cancel)");
+                        var ids = new List<ElementId>();
+                        foreach (Reference reference in picked) ids.Add(reference.ElementId);
+                        if (ids.Count == 0) return null;
+                        scope = "picked elements";
+                        return category == null
+                            ? ids
+                            : new FilteredElementCollector(doc, ids).OfCategory(category.Value)
+                                  .WhereElementIsNotElementType().ToElementIds();
+                    }
+                    catch (Autodesk.Revit.Exceptions.OperationCanceledException)
+                    {
+                        return null;        // Esc is a normal answer
+                    }
+                case TaskDialogResult.CommandLink2:
+                    scope = "active view";
+                    return inView;
+                case TaskDialogResult.CommandLink3:
+                    scope = "whole model";
+                    return inModel;
+                default:
+                    return null;
+            }
+        }
+
+        private static ICollection<ElementId> Collect(Document doc, ElementId viewId, BuiltInCategory? category)
+        {
+            FilteredElementCollector collector = viewId == null
+                ? new FilteredElementCollector(doc)
+                : new FilteredElementCollector(doc, viewId);
+            if (category != null) collector.OfCategory(category.Value);
+            return collector.WhereElementIsNotElementType().ToElementIds();
+        }
+
+        /// <summary>1 -> "1 door", 42 -> "42 doors".</summary>
+        public static string Count(int count, string noun)
+        {
+            return count + " " + noun + (count == 1 ? "" : "s");
         }
 
         /// <summary>Why a workshared element cannot be edited now, or null if it can.</summary>

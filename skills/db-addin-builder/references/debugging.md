@@ -64,6 +64,18 @@ Work down this list. Each line is a separate cause.
 
 For any error text, decode it first: `python scripts/db_decode.py -`.
 
+## Three tools that save hours
+
+None of them is part of this skill; all three are free and widely used by Revit developers. Check the company's rules before installing an add-in.
+
+| Tool | What it is for | When to reach for it |
+|---|---|---|
+| **RevitLookup** (open source) | Shows every property and parameter of the selected element as Revit stores it | Before writing code that reads or writes a parameter: find its real name, whether it is on the instance or the type, its storage type and whether it is read-only. This replaces guessing (rule 10, rule 11). |
+| **Revit Add-In Manager** (open source, by Chuong Ho) | Loads and runs a built DLL in a running Revit, and again after a rebuild | While developing a C# command: no restart of Revit for every change. A final test still installs the add-in the normal way, because that is how users get it. |
+| **Revit's journal file** | A text file Revit writes for every session, with errors and add-in loading | When Revit crashes, or an add-in does not load and shows no message. Folder: `%LOCALAPPDATA%\Autodesk\Revit\Autodesk Revit <year>\Journals`; the highest number is the latest session. Search it for the add-in's name. Remove project and user names before pasting any of it into an AI assistant. |
+
+For someone who is not a programmer, RevitLookup is the one to suggest: "select the door, open RevitLookup, and tell me what it shows for the parameter".
+
 ## pyRevit has no build step
 
 A pyRevit script runs as it is; there is nothing to compile or attach to. Print values to the output window, or use `script.get_logger()` and its `debug` messages. Reload pyRevit after changing files in `lib/`. See references/pyrevit.md.

@@ -13,7 +13,7 @@ The skill targets Revit 2021 to 2027. Each card earns evidence per year at three
 
 ## 1. Compiles (C#) - filled by CI
 
-Result of the GitHub run on 28 Nov 2026 (pull request #7): every year built. This covers the C# in `compile-check/Cards.cs` (cards 1 to 7, 9 and 10, and the data exchange pattern) and the helper `assets/csharp/DbCsv.cs`. It does not cover the pyRevit or Dynamo code, or the project file template in the versions card. The earlier run on 27 Nov 2026 (commit b113f83) covered cards 1 to 7.
+Result of the GitHub run on 28 Nov 2026 (pull request #7): every year built. This covers the C# in `compile-check/Cards.cs` (cards 1 to 7, 9 and 10, and the data exchange pattern; cards 11 and the common jobs members were added on 30 Nov 2026) and the helper `assets/csharp/DbCsv.cs`. It does not cover the pyRevit or Dynamo code, or the project file template in the versions card. The earlier run on 27 Nov 2026 (commit b113f83) covered cards 1 to 7.
 
 | | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 | 2027 |
 |---|---|---|---|---|---|---|---|
@@ -104,6 +104,10 @@ Each entry: date, who, Revit build, pyRevit version and engine, button and the c
 
 After the runs above, `read_script.py` and `write_script.py` were changed to find Mark and Comments by `BuiltInParameter` through `dbcompat.find_param` (Revit translates built-in parameter names, so name lookup fails in other languages). The logic tested above is otherwise unchanged, but the changed files have not run in Revit. Re-run Doors Without Mark and Set Comments before relying on the PASS entries for the current starters.
 
+### 30 Nov 2026 - starters changed again: the scope question
+
+`read_script.py` and `write_script.py` now take their elements from `dbui.choose_scope`. With a selection the behaviour is as tested on 28 Nov. With nothing selected they now ask (pick now, active view, whole model, each with a count) through `forms.CommandSwitchWindow` and `revit.pick_elements`; before, the read starter used the whole model without asking, which is the case that passed on 28 Nov. That question has not run in Revit. The members it uses were checked in the pyRevit source for 6.5.5 and the development branch (From docs). Test T1 steps 1, 1a and 1b cover it.
+
 ## 4. Ran outside Revit
 
 Some parts of the skill are plain file handling or plain C#, with no Revit in them. Those can be run for real without Revit. This is its own evidence level: it proves the helper, never the Revit behavior around it.
@@ -164,6 +168,22 @@ Checked with the C# compiler and stand-in classes shaped like the documented Rev
 - The GitHub Action ran on the skill's own starter files in strict mode. PASS.
 - Not covered: the annotations as they appear on a pull request in another repository; the hook on Windows.
 
+### 30 Nov 2026 - interface kit (`dbui.py`, the `--kind window` starter)
+
+- `dbui.py` (counts, scope choices, grouped skip reasons, remembered values with accents, a damaged settings file, a folder that cannot be written): CPython 3 on Linux, PASS (`tests/test_ui_kit.py`, `tests/ipy_dbui.py`). IronPython 2.7.12: run by the `ui-kit` job on GitHub (Windows); see the Checks run of the commit for the result.
+- `window_script.py` itself, run with pyRevit, Revit and WPF replaced by stand-ins: OK writes once in one transaction and remembers the value; Cancel opens no transaction and writes nothing; OK is off when nothing would change; the preview follows the typed value and is cut at 200 rows; no scope means no window. PASS. Stand-ins prove the script's own logic, not WPF or Revit.
+- `window.xaml`: loaded by WPF's own XAML reader on GitHub (Windows), every control the script uses found, OK is the default and Cancel the cancel button (`ui-kit` job).
+- C# `Tools.Targets` (three choices, pick with Esc handled) and `ReportCommand`: Compiles for 2021 to 2027 through the starter build.
+- Finding from the IronPython run: the first version of `Settings` used `json.dumps`, and the save failed on the value `Geprüft` with "UnicodeDecodeError: 'unknown' codec can't decode byte 0xfc" (the helper caught it, so a tool would have carried on without remembering the value). CPython 3 did not show it. `Settings` now writes with `dbui.to_json`; the test keeps checking that `json.dumps` still fails there, so the note in `references/pyrevit.md` stays true.
+- Not covered: everything inside Revit. Whether `CommandSwitchWindow` shows the three choices as written, how the dialog looks in Revit's dark and light theme and at 125% and 150% scaling, focus and Enter and Esc in the real window, the `TaskDialog` command links. Tests T1, T1w, T6 and T7.
+
+### 30 Nov 2026 - card 11 (model traps) and the common jobs page
+
+- Written from Autodesk's API reference (2026) and Revit help; the sources are listed on the card. From docs.
+- The C# of card 11 (`ModelReason`, `LinkCount`, `UsersOfType`) and the API members named in `references/recipes.md` (`Viewport.CanAddViewToSheet`, `ViewSheet.Create`, `Document.GetWarnings`, `Document.Delete` returning the removed ids, PDF export from Revit 2022, 26 `BuiltInCategory` names): Compiles for 2021 to 2027 in `compile-check/Cards.cs`.
+- Not run in Revit: every behaviour on card 11. No test button exists yet. The card's Verify section is the test to build: a group placed twice, a demolished door, a door in a secondary design option, a pinned door, a linked model.
+- Two statements on the card are marked as the author's understanding with no source: parameter writes on pinned elements, and "values can vary by group instance".
+
 ## Revit tests waiting for a session (Phase 2 and 3)
 
 The steps, with the expected result of each, are in `revit-tests/TEST-SESSION.md`. GitHub builds both downloads on every push: `MyTools-pyRevit-tests` (from `tools/make_test_extension.py`) and `DbTestAddin-Revit2024`.
@@ -173,6 +193,8 @@ The steps, with the expected result of each, are in `revit-tests/TEST-SESSION.md
 |---|---|---|
 | Card 9, Esc during a pick | `revit-tests/pick_esc_script.py` (tests A, B, C) | The exception type and message text Revit gives on Esc; that the handled pattern and `revit.pick_element` end quietly |
 | Data exchange | `revit-tests/csv_exchange/export_script.py`, `import_script.py` | The whole round trip through a real Excel: accents, `001`, sorted rows, the preview, only changed cells written, one Undo entry, a file open in Excel |
+| Interface kit | the **Set With Window** button (`--kind window` starter), and the scope question in both starters | Test T1w and T1 steps 1 to 1b: the dialog opens, previews, Enter and Esc, remembered value, OK greyed out, one Undo entry, readable in the user's theme |
+| Card 11, model traps | none yet | Whether each trap behaves as the documentation says, and the exact messages Revit shows for groups |
 | Card 10, speed | none yet | Needs a large model and timings before and after |
 | C# starter | the `DbTestAddin-Revit2024` package built by GitHub | The add-in loads in Revit 2024; the four commands behave as the Verify list in `references/debugging.md` says (cards 1, 2, 9 in C#) |
 

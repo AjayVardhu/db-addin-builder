@@ -13,6 +13,7 @@ jobs:
           python-version: '3.12'
       - run: python tests/check_package.py
       - run: python -m unittest discover -s tests -v
+      - run: python tests/ipy_dbui.py
 
   # Compiles the rule cards' C# against each Revit year's API. No Revit needed.
   # A green year means "Compiles", not "Ran in Revit". Uses the reusable workflow others can call.
@@ -33,6 +34,35 @@ jobs:
       - run: dotnet run --project tests/csharp/CsvTest.csproj -f net48
       - run: dotnet run --project tests/csharp/CsvTest.csproj -f net8.0
 
+
+  # The interface kit outside Revit: the dialog's XAML is loaded by WPF itself, and the helper runs in
+  # IronPython 2.7.12, the engine pyRevit uses by default. Neither proves anything inside Revit.
+  ui-kit:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: WPF loads the dialog and finds every control the script uses
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName PresentationFramework
+          $xaml = Get-Content skills/db-addin-builder/assets/pyrevit/window.xaml -Raw
+          $xaml = $xaml -replace ' Click="ok_click"', ''     # the handler lives in the script, not in WPF
+          $window = [Windows.Markup.XamlReader]::Parse($xaml)
+          foreach ($name in 'scope_tb', 'value_label', 'value_tb', 'summary_tb', 'preview_lb', 'ok_btn', 'cancel_btn') {
+            if ($null -eq $window.FindName($name)) { Write-Error "control $name not found"; exit 1 }
+          }
+          if (-not $window.FindName('ok_btn').IsDefault) { Write-Error "OK is not the default button"; exit 1 }
+          if (-not $window.FindName('cancel_btn').IsCancel) { Write-Error "Cancel is not the cancel button"; exit 1 }
+          Write-Output "window.xaml loaded: $($window.GetType().FullName)"
+      - name: The helper runs in IronPython 2.7.12
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/IronLanguages/ironpython2/releases/download/ipy-2.7.12/IronPython.2.7.12.zip -OutFile ipy.zip
+          Expand-Archive ipy.zip -DestinationPath ipy
+          ./ipy/net45/ipy.exe tests/ipy_dbui.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./ipy/net45/ipy.exe -c "import ast, glob; files = glob.glob('skills/db-addin-builder/assets/pyrevit/*.py'); [ast.parse(open(f).read(), f) for f in files]; print('parsed as Python 2.7: %d files' % len(files))"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   # Generates the C# starter, builds it for every Revit year, and for Revit 2024 packages it,
   # runs its installer on the build machine and keeps the package for a test in Revit.

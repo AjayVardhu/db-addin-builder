@@ -8,6 +8,7 @@
 from pyrevit import revit, DB, forms, script
 
 import dbcompat
+import dbui
 
 TOOL_TITLE = "__TITLE__"
 PARAM = DB.BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS   # the parameter to write. Revit's own parameters
@@ -21,17 +22,11 @@ output = script.get_output()
 
 
 def get_targets():
-    """Use the selection. With no selection, offer the active view and say so."""
-    elements = list(revit.get_selection().elements)
-    if elements:
-        return elements, "selection"
-    use_view = forms.alert(
-        "Nothing is selected.\n\nUse every element visible in the active view instead?",
-        title=TOOL_TITLE, yes=True, no=True)
-    if not use_view:
+    """Use the selection. With no selection, the user chooses: pick now or the active view."""
+    found, scope = dbui.choose_scope(TOOL_TITLE)
+    if not found:
         script.exit()
-    collector = DB.FilteredElementCollector(doc, doc.ActiveView.Id)
-    return list(collector.WhereElementIsNotElementType()), "active view"
+    return found, scope
 
 
 def worksharing_reason(el):
