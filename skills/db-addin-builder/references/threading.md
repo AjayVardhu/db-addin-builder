@@ -2,6 +2,8 @@
 
 **Status:** C# pattern: From docs. pyRevit pattern: Untested.
 
+**Preview limitation:** Use the snippets to learn the dispatch pattern, not as a drop-in modeless writer. Before enabling Apply, pin the originating open document and intended targets, reject stale previews, do not let a second click replace an in-flight payload, and exercise document switch, close and Undo in Revit. If those guards are missing, keep the example write disabled on real models.
+
 ## Symptom
 
 A floating window opens fine. Clicking Apply crashes Revit, throws "Starting a transaction from an external application running outside of API context is not permitted", or does nothing.

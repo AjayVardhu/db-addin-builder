@@ -4,6 +4,8 @@
 
 Use this when a tool exports a list to Excel, reads a spreadsheet to set parameters, or does both (export, edit in Excel, import).
 
+**Preview limitation:** The snippets and test buttons below are disposable teaching examples, not production write-back. A copied model can retain element UniqueIds, and comparing CSV with today's value can overwrite an edit made after export. Keep production import read-only until it verifies the source document and revision/baseline, rejects duplicate rows or ambiguous headers, preserves typed units and reports conflicts rather than overwriting them. A blank cell, missing column and explicit clear are separate decisions. The standalone CSV encoding helpers do not provide these write guarantees.
+
 ## Symptom
 
 - The export stops half way with `UnicodeEncodeError`, or opens in Excel with `TÃ¼r` instead of `Tür`.
