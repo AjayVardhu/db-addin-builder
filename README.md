@@ -1,9 +1,11 @@
 <p align="center">
-  <img src="assets/brand/banner.png" alt="db.Addin Builder" width="100%">
+  <img src="assets/brand/logo.png" alt="" width="96" height="96">
 </p>
 
+<h1 align="center">db.Addin Builder</h1>
+
 <p align="center">
-  <b>Make any AI assistant build Revit tools that don't crash, undo in one step,<br>speak the project's units and tell the user exactly what changed.</b>
+  <b>Build and review Revit tools with an AI assistant.<br>Check model scope, Undo, project units and what was actually tested.</b>
 </p>
 
 <p align="center">
@@ -17,16 +19,18 @@
 <p align="center">
   <a href="https://github.com/AjayVardhu/db-addin-builder/actions/workflows/checks.yml"><img src="https://github.com/AjayVardhu/db-addin-builder/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
-  <img src="https://img.shields.io/badge/Revit-2021%E2%80%932027-FFB800.svg" alt="Revit 2021 to 2027">
-  <img src="https://img.shields.io/badge/version-0.6-12161D.svg" alt="Version 0.6">
+  <a href="#honest-status"><img src="https://img.shields.io/badge/C%23%20compile%20coverage-Revit%202021%E2%80%932027-FFB800.svg" alt="C# compile coverage: Revit 2021 to 2027"></a>
+  <img src="https://img.shields.io/badge/version-0.6%20preview-12161D.svg" alt="Version 0.6 public preview">
 </p>
 
 db.Addin Builder is an open-source AI skill for anyone who builds tools for Autodesk® Revit®: architects and BIM coordinators who have never coded, and developers who ship add-ins to whole offices. It works in **C#, pyRevit and Dynamo**, for **new tools, half-built tools and tools that already exist**, at every stage from the first idea to the release.
 
 - **The rule cards** tell the assistant the Revit rules general coding knowledge misses.
-- **The scripts** check its code, decode your errors and create tested starter projects, so nothing depends on the assistant remembering.
+- **The scripts** flag known code patterns, look up likely error causes and generate starter projects.
 - **The evidence** says, card by card, what has run in Revit, what compiles, and what comes from Autodesk's documentation.
 - **You** describe the job in Revit terms and run the result in Revit.
+
+> **Public preview:** Selected pyRevit workflows ran in Revit 2024.3. C# compile coverage is not an in-Revit result. For your first try, use the read-only example on a disposable synthetic model. See [what is still pending](#honest-status).
 
 ## The problem
 
