@@ -695,8 +695,14 @@ class TestExtension(unittest.TestCase):
             self.assertEqual(len(buttons), 8, buttons)
             a = (panel / "Modeless A.pushbutton" / "script.py").read_text(encoding="utf-8")
             b = (panel / "Modeless B.pushbutton" / "script.py").read_text(encoding="utf-8")
-            self.assertNotIn("__persistentengine__ = True", a)
-            self.assertIn("__persistentengine__ = True", b)
+            self.assertEqual(a, b)
+            self.assertNotIn("__persistentengine__", a)
+            for variant, expected in (("A", "false"), ("B", "true")):
+                bundle = panel / ("Modeless " + variant + ".pushbutton") / "bundle.yaml"
+                self.assertEqual(re.findall(r"(?m)^  persistent: (true|false)$",
+                                            bundle.read_text(encoding="utf-8")), [expected])
+            self.assertEqual((panel / "Modeless A.pushbutton" / "ui.xaml").read_bytes(),
+                             (panel / "Modeless B.pushbutton" / "ui.xaml").read_bytes())
             self.assertTrue((panel / "Modeless B.pushbutton" / "ui.xaml").is_file())
             self.assertIn("OperationCanceledException", (panel / "Pick Esc Test.pushbutton" / "script.py").read_text())
             for helper in ("dbcompat.py", "dbcsv.py"):

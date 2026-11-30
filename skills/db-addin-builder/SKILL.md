@@ -26,7 +26,7 @@ Rules for every stage:
 
 - Read what they supplied before asking anything. Ask one question at a time, only when the answer changes the work.
 - Keep what already exists: their naming, structure and choices. Do not rewrite working parts that were not asked about.
-- If something from an earlier stage makes the requested work unsafe (for example a fix that would still write to the wrong scope), say it in one line, then carry on with what they asked.
+- If an earlier issue makes a write unsafe (for example it can target the wrong model), explain it and keep the write disabled or read-only until its scope is fixed.
 - A small request gets a small answer. Renaming a button does not need a design review.
 
 ## 1. Establish the target before writing code
@@ -78,7 +78,7 @@ If a fact stays unknown, state the assumption in one line and continue.
 5. Respect the current selection. If nothing is selected, say what scope will be used before writing.
 6. A command that writes ends with a result: how many changed, how many skipped and why. Count a change only after the commit returned `Committed`.
 7. Error text names the elements and the next action. Never show a raw exception to the user.
-8. Store `ElementId` and re-fetch elements; do not keep `Element` objects between user actions.
+8. Keep target IDs tied to the intended open document and re-fetch elements; do not keep `Element` objects between user actions. Before writing, recheck the approved target and relevant current values.
 9. Write code that works in every supported Revit year. Where years differ (element id numbers, theme, data types), put the difference in one compatibility helper and call that everywhere.
 10. Do not invent API members. If unsure a member exists in the target Revit or pyRevit version, say so and give the user a one-line check.
 11. Revit translates the names of its own parameters. Get them by `BuiltInParameter` (C# `get_Parameter(BuiltInParameter.ALL_MODEL_MARK)`, pyRevit `dbcompat.find_param(el, DB.BuiltInParameter.ALL_MODEL_MARK)`), shared parameters by GUID, and use a name only for project parameters. The same applies to categories: `BuiltInCategory`, never a category name.
@@ -93,7 +93,7 @@ Every piece of Revit code you write or review goes through the safety check firs
 
 Fix every ERROR before the user sees the code. Fix each WARN or say why it is acceptable here. In one line, tell the user the result. A clean check means no known fault was found; it does not mean the tool was run in Revit.
 
-To review an existing codebase, run the check on the whole folder first and read only the files it flags, then the entry points.
+For a review, run the check on the whole folder first. Even when green, trace every affected write entry point through its final document, targets, validation and commit. Use references/review.md for the acceptance cases.
 
 ## 5. Start new tools from the starters
 
