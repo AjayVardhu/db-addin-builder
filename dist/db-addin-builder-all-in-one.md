@@ -1445,7 +1445,7 @@ Sources: the `pyRevitfile` at each tag (engines) and the per-year folders `dev/p
 
 What follows from the table:
 
-- Revit 2025 and newer need pyRevit 5 or newer. Revit 2027 needs pyRevit 6 or newer.
+- Revit 2025 and 2026 are not in 4.8.16, and Revit 2027 is not in 5.3.1. For those years the user needs a newer line. Only the last tag of each line was read, so for an earlier release check its release notes.
 - pyRevit 7 has no runtime for Revit 2020 and older. A user on such a year stays on pyRevit 6 or older.
 - The default engine is IronPython 2.7 in every line. Code written for IronPython 2.7 is the safe choice everywhere.
 
@@ -1522,7 +1522,7 @@ Which Dynamo each Revit year ships with. Source: the Dynamo Primer, "Host Integr
 
 Sources for the engines: the Dynamo team's blog says CPython3 was built in from Dynamo 2.7, and that from Dynamo 2.13 IronPython2 is removed and available as the DynamoIronPython2.7 package. A reseller's walk-through of Revit 2023 shows the package as missing until installed. Not checked on a machine. Because of that, the rule in references/no-install.md stays: open the Python node, read the engine name shown there, and write for that engine.
 
-A graph saved in a newer Dynamo may not open correctly in an older one. Build and test a graph in the oldest Revit year that must run it.
+A graph is not guaranteed to work in another Dynamo version, in either direction. Test it in every Revit year that must run it.
 
 ## C#: what must be installed to build
 
@@ -1530,7 +1530,7 @@ The C# starter is one project with a build configuration per Revit year.
 
 | Target | Revit years | To build it you need | Source and evidence |
 |---|---|---|---|
-| `net48` | 2021 to 2024 | A .NET SDK, plus the .NET Framework 4.8 targeting files | Compiles: this project's checks build R21 to R24 with the .NET 10 SDK on GitHub's Windows machines |
+| `net48` | 2021 to 2024 | A .NET SDK. If the build says the reference assemblies for .NET Framework 4.8 are missing, install the .NET Framework 4.8 Developer Pack | Compiles: this project's checks build R21 to R24 with the .NET 10 SDK on GitHub's Windows machines. Other machines: not tried |
 | `net8.0-windows` | 2025, 2026 | .NET 8 SDK or newer. In Visual Studio: 2022 version 17.8 or newer | Microsoft's SDK and Visual Studio version table. Compiles: R25, R26 |
 | `net10.0-windows` | 2027 | .NET 10 SDK. In Visual Studio: 2026 (version 18.0) or newer. Visual Studio 2022 cannot target `net10.0` | Microsoft's SDK and Visual Studio version table. Compiles: R27 |
 
@@ -1538,7 +1538,7 @@ Source: https://learn.microsoft.com/en-us/dotnet/core/porting/versioning-sdk-msb
 
 What follows:
 
-- A user with Visual Studio 2022 can build Revit 2021 to 2026 there. For Revit 2027 they need Visual Studio 2026, or the command line: `dotnet build -c R27` with the .NET 10 SDK installed.
+- By Microsoft's table, Visual Studio 2022 (17.8 or newer) can build Revit 2021 to 2026, and Revit 2027 needs Visual Studio 2026. The starter has been built only from the command line (`dotnet build -c R27` with the .NET 10 SDK); opening it in either Visual Studio has not been tried.
 - When a build fails on one year only, check the SDK before the code: `dotnet --list-sdks`.
 - Building needs no Revit when the API comes from NuGet (`-p:RevitApiFromNuGet=true`, references/debugging.md). Running always needs that Revit year.
 
