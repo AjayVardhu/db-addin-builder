@@ -10,6 +10,7 @@ Use this when someone asks to review, audit or check an existing tool, add-in, s
 2. **Size it.** Script, team tool or product (references/architecture.md step 1). Apply only the checks for that size.
 3. **Run the safety check on the whole folder:** `python scripts/db_check.py <folder>`. Without code execution, read the code against references/safety-check.md and say so in the report.
 4. **Read the entry points**, then every file the check flagged: each command, each window's button handlers, startup code and event handlers.
+   Trace every affected write to the final document, target identity, current value, transaction and reported outcome even when the checker is green. A target switching models or a value changing after preview must not silently redirect or overwrite the write.
 5. **Walk one real job** from click to result as a user would: what is selected, what the tool says before it writes, what it changes, what it reports, what one Ctrl+Z does.
 6. **Check the interface** with references/ux-review.md if the tool has a dialog, window or messages.
 7. **Write the report.**
@@ -33,7 +34,7 @@ Rank by severity, then by how many users hit it. A finding the safety check repo
 Reviewed: <files or commit>, <size: script / team tool / product>
 Runs in: <Revit years>, <engine/runtime>
 Safety check: <N errors, N warnings, N notes> (run / read by hand)
-Verdict: <Do not run on a live model | Use with care | Safe to use> - <one sentence why>
+Verdict: <Blocked | Ready for disposable pilot | Ready for the verified scope> - <evidence and limits>
 
 ### Findings
 1. [Critical] <title in Revit terms>
@@ -52,7 +53,7 @@ Verdict: <Do not run on a live model | Use with care | Safe to use> - <one sente
 - <what was not run, which Revit years have no evidence, what needs a workshared model>
 ```
 
-Verdict rules: any Critical gives "Do not run on a live model". Any High gives "Use with care". Otherwise "Safe to use", which still means "safe as far as this review can tell", never "tested".
+Verdict rules: an unresolved Critical or High finding on an affected path blocks rollout. If the evidence is source, mock or build only, the best supported verdict is readiness for a disposable pilot, with prerequisites. Readiness for a verified scope requires observed host evidence for consequential behavior in that scope and a recovery path. Never infer host coverage from the absence of findings.
 
 ## Rules
 

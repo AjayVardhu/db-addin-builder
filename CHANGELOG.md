@@ -4,6 +4,8 @@ All notable changes to db.Addin Builder. Dates are when the change reached `main
 
 ## Unreleased (towards 1.0)
 
+- Public preview: clearer stage routing, cross-check and recovery guidance, evidence-scoped review verdicts, and a reproducible independent evaluation. Modeless and CSV write-back examples remain restricted to disposable testing.
+
 ### Added
 - C# starter: `scripts/db_new_csharp.py` and `assets/csharp/starter/`. One project for Revit 2021 to 2027 (.NET Framework 4.8, .NET 8, .NET 10), a new AddInId per add-in, ribbon with light and dark icons chosen from Revit's theme (compiles; not seen in Revit yet), four commands (read only, write, pick, a window that stays open with an external event), `Install.cmd` for handing a build to someone else, and Visual Studio launch profiles per Revit year.
 - `references/debugging.md`: build, install and debug a C# add-in; what to check when the button does not appear.
