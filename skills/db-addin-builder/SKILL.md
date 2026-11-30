@@ -13,7 +13,7 @@ People arrive at any stage, with anything from a rough idea to a failing tool. D
 
 | They bring | They want | Do this |
 |---|---|---|
-| A problem or idea, no code | To know if and what to build | Follow references/plan-review.md: the job today, whether Revit or the office already does it, then Build, Narrow or Use what exists, in its report format. |
+| A problem or idea, no code | To know if and what to build | If the request is vague, ask for the tool brief in references/recipes.md once. Follow references/plan-review.md: the job today, whether Revit or the office already does it, then Build, Narrow or Use what exists, in its report format. |
 | A described tool or a written plan, no code | A design, or a check of the plan | Follow references/plan-review.md steps 4 and 5: size, route, one real run from click to result, cards, risks, first test. Use references/ux-defaults.md for the run. |
 | A new window, dialog or ribbon layout to design | A screen that is clear and safe to use | Start from a screen the user already knows: references/ux-patterns.md (which Revit dialog to follow, four ready screens, the words, and how to improve it with users' feedback). Show the screen as text before coding. Apply references/ux-defaults.md (scope shown before writing, preview, units, Revit words, Cancel changes nothing), then score your own draft with the checklist in references/ux-review.md before showing it. |
 | A tool for a team or office, or a question about structure | An architecture that will last | Follow references/architecture.md: size the tool first, then only the checks for that size (logic apart from Revit calls, startup, stored data, settings, events, one codebase for all years, install and update). |
@@ -58,6 +58,8 @@ If a fact stays unknown, state the assumption in one line and continue.
 | More than about 200 elements, or any run over 2 seconds | references/progress-cancel.md |
 | The user picks or clicks elements, points or faces in Revit while the tool waits | references/picking.md |
 | A tool that is slow, a model with many elements, any `FilteredElementCollector`, or `Regenerate` | references/speed.md |
+| A common job (renumber, set or copy a parameter, sheets from a list, rename views, place views, batch export, delete or purge, health report), a vague request, or elements of structure or MEP | references/recipes.md |
+| "All" elements of a kind from the whole model, a count that must match a schedule, groups, linked models, design options, phases, pinned elements, nested families, or a type parameter | references/model-traps.md |
 | Reading or writing Excel or CSV, or exporting a list and importing it back | references/data-exchange.md |
 | Moving a Dynamo graph to pyRevit or C#, or an existing tool to a newer Revit year | references/upgrade.md |
 | More than one Revit year, "any version", or a member that may not exist in the target year | references/version-matrix.md |

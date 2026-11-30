@@ -12,7 +12,7 @@ People arrive at any stage, with anything from a rough idea to a failing tool. D
 
 | They bring | They want | Do this |
 |---|---|---|
-| A problem or idea, no code | To know if and what to build | Follow references/plan-review.md: the job today, whether Revit or the office already does it, then Build, Narrow or Use what exists, in its report format. |
+| A problem or idea, no code | To know if and what to build | If the request is vague, ask for the tool brief in references/recipes.md once. Follow references/plan-review.md: the job today, whether Revit or the office already does it, then Build, Narrow or Use what exists, in its report format. |
 | A described tool or a written plan, no code | A design, or a check of the plan | Follow references/plan-review.md steps 4 and 5: size, route, one real run from click to result, cards, risks, first test. Use references/ux-defaults.md for the run. |
 | A new window, dialog or ribbon layout to design | A screen that is clear and safe to use | Start from a screen the user already knows: references/ux-patterns.md (which Revit dialog to follow, four ready screens, the words, and how to improve it with users' feedback). Show the screen as text before coding. Apply references/ux-defaults.md (scope shown before writing, preview, units, Revit words, Cancel changes nothing), then score your own draft with the checklist in references/ux-review.md before showing it. |
 | A tool for a team or office, or a question about structure | An architecture that will last | Follow references/architecture.md: size the tool first, then only the checks for that size (logic apart from Revit calls, startup, stored data, settings, events, one codebase for all years, install and update). |
@@ -57,6 +57,8 @@ If a fact stays unknown, state the assumption in one line and continue.
 | More than about 200 elements, or any run over 2 seconds | references/progress-cancel.md |
 | The user picks or clicks elements, points or faces in Revit while the tool waits | references/picking.md |
 | A tool that is slow, a model with many elements, any `FilteredElementCollector`, or `Regenerate` | references/speed.md |
+| A common job (renumber, set or copy a parameter, sheets from a list, rename views, place views, batch export, delete or purge, health report), a vague request, or elements of structure or MEP | references/recipes.md |
+| "All" elements of a kind from the whole model, a count that must match a schedule, groups, linked models, design options, phases, pinned elements, nested families, or a type parameter | references/model-traps.md |
 | Reading or writing Excel or CSV, or exporting a list and importing it back | references/data-exchange.md |
 | Moving a Dynamo graph to pyRevit or C#, or an existing tool to a newer Revit year | references/upgrade.md |
 | More than one Revit year, "any version", or a member that may not exist in the target year | references/version-matrix.md |
@@ -130,6 +132,83 @@ This skill covers runtime safety. If the host exposes a Revit API reference skil
 
 ---
 
+# references/recipes.md - Common jobs: the route, the cards and the trap for each
+
+**Status:** The choice of jobs and the advice are the author's judgment, from the cards they point to. API members named here: Compiles for Revit 2021 to 2027 (`compile-check/Cards.cs`, class `Recipes`), except PDF export which needs Revit 2022 or later. No recipe on this page has been run in Revit as written. Each card carries its own evidence.
+
+Most requests for a Revit tool are one of a small number of jobs. Find the job below before designing anything: it gives the starter to begin from, the cards to read and the trap that is particular to that job. The examples say "doors", but the pattern is the same for every discipline: the category table at the end gives the names for architecture, structure and MEP.
+
+## Start with a tool brief
+
+When the request is vague, or the user is not a programmer, ask for this once instead of asking questions one by one. The user fills in what they know and leaves the rest.
+
+```
+1. What I do by hand today, and how often:
+2. Which elements (doors, ducts, sheets, views...) and how I choose them
+   (selected / the active view / the whole model):
+3. What should change, or what I want listed (parameter name, from what to what):
+4. About how many elements:
+5. Revit year. pyRevit installed? Can I install software?
+6. Is the model workshared? Are linked models part of the job?
+7. What must never happen (for example: never touch the structural model, never renumber issued sheets):
+```
+
+Do not ask for model files, client names or project names (references/beginner.md).
+
+## The jobs
+
+| The job | Start from | Cards | The trap in this job |
+|---|---|---|---|
+| **List what is wrong**: elements with an empty or wrong parameter, untagged, unplaced, duplicated | `--kind read` | 10, 11 | A count that disagrees with the schedule. Say what was counted and what was left out (card 11). |
+| **Set one value on many elements** | `--kind window` | 2, 5, 11 | The parameter is a type parameter, so every element of that type changes. Show the count first (card 11). |
+| **Renumber**: door marks, room numbers, sheets, grids | `--kind write` | 2, 4, 11 | Order. Ask how to order them (by level, then left to right; along a path; by room) and show the first five new numbers before writing. Duplicate numbers raise a warning for each element (card 4): write through temporary values or number in one pass. |
+| **Copy one parameter into another** | `--kind write` | 2, 3, 5 | The two parameters store different kinds of value (text, number, length, an element). Convert through the parameter's own unit and formatting (card 3), and skip read-only targets with a reason. |
+| **Fill parameters from Excel**, or export a list and bring it back | references/data-exchange.md | 2, 3, 5 | Matching rows to elements. Use `UniqueId`, never the row order or the Mark. Preview before writing; write only the cells that changed. |
+| **Create sheets from a list** | `--kind window` or data exchange | 2, 4 | A sheet number must be unique, and the title block is a type the user must choose from the model. Check every number against the existing sheets before the transaction, and report the ones that exist. |
+| **Rename views or sheets in bulk** (prefix, find and replace, case) | `--kind window` | 2 | View names must be unique within their kind. Show old and new names side by side, mark the ones that would clash, and write none of the clashing ones. |
+| **Place views on sheets** | `--kind write` | 2 | A view can be placed on one sheet only (legends and schedules are the exceptions). Ask Revit before placing: `Viewport.CanAddViewToSheet(doc, sheetId, viewId)`, and report the views that are already placed. |
+| **Batch export**: PDF, DWG, IFC, images | `--kind window` | 6 | It is a long run with files as its result. Progress with Cancel (card 6); file names from the sheet number and name with characters Windows forbids removed; never overwrite without saying so; report where the files are. PDF export through the API exists from Revit 2022 (`PDFExportOptions`); earlier years print through a PDF printer. |
+| **Delete or purge**: unused views, empty sheets, unplaced rooms | `--kind window` | 2, 6, 11 | Deleting one element also deletes what depends on it. `doc.Delete(ids)` returns every id it removed: show that total, not the number the user ticked. The button says what it does ("Delete 12 sheets"), is not the default, and pinned elements are skipped (card 11). |
+| **Model health report**: warnings, counts by category, file facts | `--kind read` | 10 | It must only read. `doc.GetWarnings()` gives the warnings Revit lists under Review Warnings; group them by text with counts. On a large model, filter every collector (card 10). |
+| **Move, align or rotate elements** | `--kind write` | 2, 3, 9, 11 | Distances are typed in project units (card 3); pinned elements and group members are skipped (card 11); every pick comes before the transaction (card 9). |
+| **A tool that stays open** while the user works (a palette, a live checker) | C# starter `ModelessCommand.cs` | 1 | Everything on card 1. Ask first whether a normal dialog that closes would do the job; it usually does, and it needs none of this. |
+
+Whatever the job: scope question with counts when nothing is selected, one Undo step, skips reported with reasons, a result at the end (references/ux-patterns.md).
+
+## When the job is not in the table
+
+Describe it as: which elements, read or write, what input from the user, how many. Then pick the nearest row. If it reads only, start from `--kind read`; if it needs input, `--kind window`; if it is a table of values, data exchange. Check first that Revit does not already do it (references/plan-review.md step 2).
+
+## The same patterns in every discipline
+
+Use `BuiltInCategory`, never a category name (rule 11). Common ones:
+
+| Discipline | Elements | BuiltInCategory |
+|---|---|---|
+| Architecture | Doors, windows, walls, floors, rooms | `OST_Doors`, `OST_Windows`, `OST_Walls`, `OST_Floors`, `OST_Rooms` |
+| Structure | Framing (beams, braces), columns, foundations, rebar | `OST_StructuralFraming`, `OST_StructuralColumns`, `OST_StructuralFoundation`, `OST_Rebar` |
+| Mechanical | Ducts, duct fittings, mechanical equipment, air terminals, spaces | `OST_DuctCurves`, `OST_DuctFitting`, `OST_MechanicalEquipment`, `OST_DuctTerminal`, `OST_MEPSpaces` |
+| Plumbing and piping | Pipes, pipe fittings, plumbing fixtures | `OST_PipeCurves`, `OST_PipeFitting`, `OST_PlumbingFixtures` |
+| Electrical | Cable trays, conduits, electrical equipment and fixtures, lighting fixtures | `OST_CableTray`, `OST_Conduit`, `OST_ElectricalEquipment`, `OST_ElectricalFixtures`, `OST_LightingFixtures` |
+| Documentation | Sheets, views, grids, levels | `OST_Sheets`, `OST_Views`, `OST_Grids`, `OST_Levels` |
+
+Discipline points to say before building:
+
+- **MEP:** elements belong to systems and are connected. Changing a size or moving one element can resize or move its neighbours. Try on three connected elements first, and count what changed, not what was targeted.
+- **Structure:** an analytical model may follow the physical elements, and rebar is hosted. After a write, check a host and what it hosts.
+- **Rooms and spaces:** a room exists in one phase and can be unplaced or not enclosed. A tool that reads "the room of this door" must say which phase it used.
+
+To find the internal name of a parameter or category for the user's own element, use RevitLookup (references/debugging.md) instead of guessing.
+
+## Verify (5 minutes)
+
+1. The answer names the row of the table it follows, or says why none fits.
+2. The trap of that row is handled in the code and visible in the result message.
+3. The first test is written: three elements on a disposable model, the expected result, and one Ctrl+Z.
+
+
+---
+
 # references/plan-review.md - Review a plan or idea before building
 
 **Status:** Process and format are the author's design. Cards it routes to carry their own evidence levels.
@@ -148,6 +227,7 @@ Use this when someone has an idea ("a tool that renumbers doors"), a description
    - Read only or writes; to roughly how many elements.
    - One real run from click to result: what is selected, what the tool asks, what it shows before writing, what it changes, what it reports, what one Ctrl+Z does (references/ux-defaults.md).
    - The cards that will apply (SKILL.md section 2).
+   - The nearest common job and its trap (references/recipes.md), and which model traps apply when the scope is the whole model: groups, links, design options, phases, type parameters (references/model-traps.md).
 5. **Risks and the first test.** The two or three things most likely to go wrong in Revit for this tool, and the smallest test that would show them on a test model.
 
 ## Report format
@@ -868,7 +948,7 @@ Use this when someone asks to review, audit or check an existing tool, add-in, s
 2. **Size it.** Script, team tool or product (references/architecture.md step 1). Apply only the checks for that size.
 3. **Run the safety check on the whole folder:** `python scripts/db_check.py <folder>`. Without code execution, read the code against references/safety-check.md and say so in the report.
 4. **Read the entry points**, then every file the check flagged: each command, each window's button handlers, startup code and event handlers.
-5. **Trace each affected write path**, even with a clean check: launch or preview, queued UI work if any, final document and element identity, changed values, transaction result, and what one Ctrl+Z restores. Walk one representative job for each distinct path. State whether the command targets an approved snapshot or the live selection and verify it does not silently switch models or broaden scope.
+5. **Trace each affected write path**, even with a clean check: launch or preview, queued UI work if any, final document and element identity, changed values, transaction result, and what one Ctrl+Z restores. Walk one representative job for each distinct path. State whether the command targets an approved snapshot or the live selection and verify it does not silently switch models or broaden scope. For a whole-model scope, check what the collector really returns against references/model-traps.md (groups, links, design options, demolished elements, type parameters).
    - Immediately before the write, recheck the approved model, targets and relevant current values. If preview proposes A → B but the live value became C, preserve C and report the conflict unless a separately approved policy applies. Check that changing or closing the model does not retarget a queued command.
    - Check rejected Apply, cancellation, no-op, partial failure and Undo against the declared commit policy. Run host checks on disposable models only; distinguish source review, fixture test, compilation and observed in-Revit evidence.
 6. **Check the interface** with references/ux-review.md if the tool has a dialog, window or messages.
@@ -1332,7 +1412,7 @@ Signs: they describe the job in Revit terms and never in code terms; they ask "w
 
 ## Rules for the conversation
 
-1. **Start from the job, not the technology.** Ask what they do by hand today and how often. Do not ask them to choose between C# and pyRevit.
+1. **Start from the job, not the technology.** Ask what they do by hand today and how often. Do not ask them to choose between C# and pyRevit. When the request is vague, give them the tool brief in references/recipes.md to fill in, once, instead of a string of questions.
 2. **Choose the route for them.** Ask once whether they can install software. If yes, pyRevit: no compiler, edit the file and click the button again. If no, a Dynamo Python node, which ships with Revit: see references/no-install.md and use its steps instead of the pyRevit steps below.
 3. **Check Revit can't already do it.** A schedule, a filter, a view template or an existing free tool may solve it. Say so before building.
 4. **Give whole files, never fragments.** Each file complete, with its exact name and the folder it goes in. Never "add this to your existing code".
@@ -2257,6 +2337,143 @@ The safety check reports these: `collector-no-filter`, `collector-whole-model`, 
 
 ---
 
+# references/model-traps.md - Card 11 - Model traps: the elements a tool finds are not always the elements the user means
+
+**Status:** From docs (Revit API reference 2026 and Autodesk's Revit help; each fact names its source below). The C# compiles for Revit 2021 to 2027. Nothing on this card has been run in Revit yet. The pyRevit code is not run in Revit either.
+
+## Symptom
+
+The tool runs with no error and the count looks wrong, or the model is wrong afterwards:
+
+- "It says 240 doors. The schedule says 212."
+- "It missed every door in the linked model."
+- "It changed doors we demolished two phases ago."
+- "It failed on the apartments" (they are groups), or it stopped with *Changes to groups are allowed only in group edit mode*.
+- "I selected three doors and every door of that type changed."
+
+## Why
+
+A `FilteredElementCollector` returns what is stored in this model file, not what the user sees in a view or a schedule. A view applies a phase filter, a design option and visibility; a collector on the whole model applies none of them. Code written by an AI assistant usually treats "all doors" as one simple list.
+
+## The seven traps
+
+| Trap | What the tool gets | How to tell | What to do |
+|---|---|---|---|
+| **Linked models** | Nothing from a link. A collector on the open model does not search linked files. | Count `RevitLinkInstance` elements. Each link's own elements are in `link.GetLinkDocument()` (null when the link is not loaded). | Elements in a link cannot be changed from the host model. If the model has links, say so in the result: "3 linked models were not checked." Read from a link only when the user asks for it. |
+| **Groups** | Group members come back like any element. Changing one outside group edit mode is refused by Revit when the group type has more than one instance; with a single instance Revit allows it and shows a warning. The API has no group edit mode. | `element.GroupId` is not `ElementId.InvalidElementId`. | Skip group members by default and report them: "In a group - edit the group type". Do not ungroup to get around it unless the user asks. |
+| **Design options** | Elements of every option, primary and secondary, together with the main model. | `element.DesignOption` is not null; `DesignOption.IsPrimary`. | Leave out elements of secondary options unless the user chose that option. Say how many were left out. |
+| **Phases** | Demolished and future elements with everything else. | `element.HasPhases()`, then `element.DemolishedPhaseId` and `element.CreatedPhaseId`. | Leave out demolished elements by default and say how many. Ask when the tool is about phases. |
+| **Pinned elements** | They are returned. Moving one fails: `ElementTransformUtils.MoveElement` throws `InvalidOperationException`, and deleting raises a warning. | `element.Pinned` | A tool that moves, rotates or deletes skips pinned elements and reports them. Never unpin without asking. A tool that only writes a text or number parameter does not need this check. |
+| **Nested families** | A family nested inside another and marked Shared appears as its own element, so it is counted beside its parent. | `familyInstance.SuperComponent` is not null. | Decide with the user whether nested parts count. Say which was done: "38 doors (4 nested panels not counted)". |
+| **Type parameters** | A parameter can belong to the type, not the element. Writing it changes every element of that type, selected or not. | The instance has no such parameter; the type element (`doc.GetElement(element.GetTypeId())`) has it. | Before writing a type parameter, count the elements of that type in the model and show it: "This changes 3 types, used by 146 doors." |
+
+When the scope is the **active view**, the view has already applied its own phase filter, design option and visibility, because the collector is given the view id. Whole model is the scope where these traps bite. That is one more reason the scope question shows counts (references/ux-patterns.md).
+
+## Wrong code AI usually writes
+
+```csharp
+// "All doors" - also demolished doors, doors in rejected design options and nested panels,
+// and none from the linked architect's model. Group members will stop the transaction.
+foreach (Element door in new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Doors)
+                                                          .WhereElementIsNotElementType())
+    door.get_Parameter(BuiltInParameter.ALL_MODEL_MARK).Set(next++.ToString());
+```
+
+## Right pattern - C#
+
+One function gives the reason an element is left out, or null when it stays in. Put it beside the worksharing check, so every skip lands in the same report.
+
+```csharp
+/// <summary>Why this element is left out of a whole-model job, or null when it stays in.</summary>
+public static string ModelReason(Element element, bool willMoveOrDelete)
+{
+    if (element.GroupId != ElementId.InvalidElementId)
+        return "In a group - edit the group type";
+    if (willMoveOrDelete && element.Pinned)
+        return "Pinned";
+    DesignOption option = element.DesignOption;
+    if (option != null && !option.IsPrimary)
+        return "In design option '" + option.Name + "' (not primary)";
+    if (element.HasPhases() && element.DemolishedPhaseId != ElementId.InvalidElementId)
+        return "Demolished";
+    FamilyInstance instance = element as FamilyInstance;
+    if (instance != null && instance.SuperComponent != null)
+        return "Nested in another family";
+    return null;
+}
+
+/// <summary>How many Revit links are placed in this model. Their elements were not searched.</summary>
+public static int LinkCount(Document doc)
+{
+    return new FilteredElementCollector(doc).OfClass(typeof(RevitLinkInstance)).GetElementCount();
+}
+
+/// <summary>How many elements in the model use this type. Show it before writing a type parameter.</summary>
+public static int UsersOfType(Document doc, Element sample)
+{
+    ElementId typeId = sample.GetTypeId();
+    int count = 0;
+    foreach (Element other in new FilteredElementCollector(doc)
+                 .OfCategoryId(sample.Category.Id).WhereElementIsNotElementType())
+        if (other.GetTypeId() == typeId) count++;
+    return count;
+}
+```
+
+## Right pattern - pyRevit (IronPython 2.7)
+
+```python
+def model_reason(element, will_move_or_delete=False):
+    """Why this element is left out of a whole-model job, or None when it stays in."""
+    if element.GroupId != DB.ElementId.InvalidElementId:
+        return "In a group - edit the group type"
+    if will_move_or_delete and element.Pinned:
+        return "Pinned"
+    option = element.DesignOption
+    if option is not None and not option.IsPrimary:
+        return "In design option '{}' (not primary)".format(option.Name)
+    if element.HasPhases() and element.DemolishedPhaseId != DB.ElementId.InvalidElementId:
+        return "Demolished"
+    if isinstance(element, DB.FamilyInstance) and element.SuperComponent is not None:
+        return "Nested in another family"
+    return None
+
+
+link_count = DB.FilteredElementCollector(doc).OfClass(DB.RevitLinkInstance).GetElementCount()
+```
+
+Use it where the starters build their skip list (`split_editable` in `write_script.py`, the loop in `WriteCommand.cs`): add the model reason before the worksharing reason. The starters do not include it yet, because it has not been run in Revit.
+
+## Rules
+
+- For a whole-model scope, apply the checks above and report every element left out, with its reason, in the same result as the other skips. Never leave elements out silently.
+- If the model has links, say that linked models were not searched.
+- If a count will be compared with a schedule, say what the tool counted and what it left out; a schedule has its own phase, filter and "Include elements in links" setting, so the two can differ for good reasons.
+- Before writing a type parameter, show how many elements use those types.
+- Do not ungroup, unpin, or change a design option or phase to make a write succeed, unless that is the job the user asked for.
+- These are defaults. When the user's job is about demolished elements, a design option or groups, do what the job needs and say so.
+
+## Sources
+
+- Links: Revit API Developer's Guide, "Revit Links" (`RevitLinkInstance.GetLinkDocument()`); API reference, `FilteredElementCollector(Document, ElementId, ElementId)` for a link's visible elements in a host view.
+- Groups: API reference, `BuiltInFailures.GroupFailures` - `AtomViolationWhenMultiPlacedInstances` ("Changes to groups are allowed only in group edit mode...") and `AtomViolationWhenOnePlaceInstance` ("...The change is being allowed because there is only one instance of the type."). That the API has no group edit mode: The Building Coder, "Editing Elements inside Groups", and the open Revit Ideas request "Group Edit mode in API".
+- Design options: API reference, `ElementDesignOptionFilter` ("an invalid id will filter elements not associated to a design option") and `PrimaryDesignOptionMemberFilter`.
+- Phases: API reference, `Element.CreatedPhaseId`, `Element.DemolishedPhaseId`, `Element.HasPhases`, `ElementPhaseStatusFilter`; Revit help, "Phase Properties for Elements".
+- Pinned: API reference, `Element.Pinned` ("may not be moved, and warnings will be issued when an attempt is made to delete it") and `ElementTransformUtils.MoveElement` (throws `InvalidOperationException` "if it is pinned").
+- Nested families: The Building Coder, "Nested Family Instance" (shared nested families are exposed at project level; `SuperComponent`).
+- Not sourced, the author's understanding, check before relying on it: that a parameter write on a pinned element is allowed; that instance parameters set to "values can vary by group instance" can be written on group members.
+
+## Verify (10 minutes, on a disposable model)
+
+1. Make a model group of two doors and place it twice. Demolish one other door. Put one door in a secondary design option. Pin one door.
+2. Run the tool on the whole model. The result lists the four group doors as "In a group", the demolished door as "Demolished" and the option door by its option name. Nothing stops with a group error.
+3. Run a tool that moves elements: the pinned door is listed as "Pinned" and stays where it was.
+4. Link another model that contains doors and run again: the result says the linked model was not searched, and the count is unchanged.
+5. Compare the tool's count with a door schedule of the same phase and explain every difference from the skip list.
+
+
+---
+
 # references/data-exchange.md - Excel and CSV: data out of Revit and back in
 
 **Status:** Not run in Revit yet. The "UTF-8 mark" on this page is the byte order mark (BOM): three hidden bytes at the start of a file that tell Excel the text is UTF-8. The pyRevit file helper `assets/pyrevit/dbcsv.py` ran in IronPython 2.7.12 (pyRevit's default engine) and CPython 3 outside Revit; the C# helper `assets/csharp/DbCsv.cs` ran on .NET Framework 4.8 and .NET 8 outside Revit, and each reads the other's files. The C# pattern compiles 2021-2027. Revit API facts: From docs. pyRevit facts: from the pyRevit 6.5.4 and 7.1.0 source. See TESTING.md.
@@ -2606,6 +2823,18 @@ Work down this list. Each line is a separate cause.
 
 For any error text, decode it first: `python scripts/db_decode.py -`.
 
+## Three tools that save hours
+
+None of them is part of this skill; all three are free and widely used by Revit developers. Check the company's rules before installing an add-in.
+
+| Tool | What it is for | When to reach for it |
+|---|---|---|
+| **RevitLookup** (open source) | Shows every property and parameter of the selected element as Revit stores it | Before writing code that reads or writes a parameter: find its real name, whether it is on the instance or the type, its storage type and whether it is read-only. This replaces guessing (rule 10, rule 11). |
+| **Revit Add-In Manager** (open source, by Chuong Ho) | Loads and runs a built DLL in a running Revit, and again after a rebuild | While developing a C# command: no restart of Revit for every change. A final test still installs the add-in the normal way, because that is how users get it. |
+| **Revit's journal file** | A text file Revit writes for every session, with errors and add-in loading | When Revit crashes, or an add-in does not load and shows no message. Folder: `%LOCALAPPDATA%\Autodesk\Revit\Autodesk Revit <year>\Journals`; the highest number is the latest session. Search it for the add-in's name. Remove project and user names before pasting any of it into an AI assistant. |
+
+For someone who is not a programmer, RevitLookup is the one to suggest: "select the door, open RevitLookup, and tell me what it shows for the parameter".
+
 ## pyRevit has no build step
 
 A pyRevit script runs as it is; there is nothing to compile or attach to. Print values to the output window, or use `script.get_logger()` and its `debug` messages. Reload pyRevit after changing files in `lib/`. See references/pyrevit.md.
@@ -2651,7 +2880,10 @@ from pathlib import Path              # not in the 2.7 standard library
 import numpy, pandas                  # not available in IronPython
 forms.show_message("Done")            # invented function
 forms.select_elements(...)            # invented function
+json.dumps({"note": u"Gepr\u00fcft"})    # fails on accented text in IronPython 2.7.12: "'unknown' codec can't decode byte"
 ```
+
+For the last one, write JSON with `dbui.to_json(value)` from `lib/dbui.py` (reading with `json.load` is fine), or keep the text ASCII. Reproduced in IronPython 2.7.12 outside Revit by this project's checks.
 
 ## Right pattern - IronPython 2.7
 

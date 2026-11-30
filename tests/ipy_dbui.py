@@ -39,4 +39,19 @@ try:
     assert blocked.last_error
 finally:
     shutil.rmtree(folder)
+# to_json: every character survives, the text is plain ASCII, and json can read it back
+import json  # noqa: E402
+ACCENT = b"Gepr\xc3\xbcft \xe4\xb8\xad".decode("utf-8")     # u-umlaut and a Chinese character
+sample = {"value": ACCENT + u' "q" \\ end', "n": 3, "f": 1.5, "yes": True, "none": None, "list": [1, u"a", False]}
+text = dbui.to_json(sample)
+assert all(ord(ch) < 127 for ch in text), text
+assert json.loads(text) == sample, text
+if sys.platform == "cli":      # IronPython: record why to_json exists
+    try:
+        json.dumps({"value": ACCENT})
+        failed = False
+    except Exception as error:
+        failed = True
+        print("json.dumps on accented text in this engine: {}: {}".format(type(error).__name__, error))
+    assert failed, "json.dumps now works here; to_json may no longer be needed"
 print("dbui helpers OK")
