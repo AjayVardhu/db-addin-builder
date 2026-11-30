@@ -2,7 +2,9 @@
 
 For Revit 2024 with pyRevit. Written so the session needs no planning: do one test, write down or screenshot the result, go to the next. Every test says what should happen. Anything different is a finding, not a failure on your side: note it and continue.
 
-**Use a copy of a model, never a live project.** A copy with at least 10 doors and a few walls is enough. Save the copy before you start.
+**Use a saved disposable synthetic model, never a live or client project.** Ten doors and a few walls are enough.
+
+**Preview holds:** Limit T3 to a disposable same-model CSV exercise; it does not validate model binding or conflict handling. Do not run T4 with the old main-branch package. The corrected T4 procedure and build are tracked in [PR #10](https://github.com/AjayVardhu/db-addin-builder/pull/10); its in-Revit result is still pending.
 
 Time: about 60 minutes in total. The tests are independent; stop after any of them.
 
@@ -13,7 +15,7 @@ Time: about 60 minutes in total. The tests are independent; stop after any of th
 1. On GitHub, open the repository, the **Actions** tab, the newest run named **Checks** with a green tick, and scroll to **Artifacts** at the bottom.
 2. Download **MyTools-pyRevit-tests**. It is a zip.
 3. Close Revit.
-4. Delete the old folder `D:\pyRevit-Extensions\MyTools.extension`.
+4. Move any existing test extension to a backup folder outside pyRevit’s configured extension directories. Keep it so you can restore it.
 5. Unzip the download so that `D:\pyRevit-Extensions\MyTools.extension` exists again.
 6. Start Revit 2024 and open the copy of the model.
 
@@ -33,7 +35,7 @@ Expected: a black window that says `Installed DbTestAddin for Revit 2024.` Press
 
 6. Start Revit 2024.
 
-Expected: Revit asks about an unsigned add-in named DbTestAddin. Choose **Always Load**. A **Db Test Addin** tab appears with 4 buttons: Doors Without Mark, Set Comments, Pick Wall, Comment Editor.
+Expected: Revit asks about an unsigned add-in named DbTestAddin. On your disposable test setup, verify the artifact provenance and use a one-session load choice if available. Do not change a managed workstation’s security policy. A **Db Test Addin** tab appears with 4 buttons: Doors Without Mark, Set Comments, Pick Wall, Comment Editor.
 
 Record for S2: the exact text of the unsigned add-in question (screenshot), and whether the buttons have icons.
 
