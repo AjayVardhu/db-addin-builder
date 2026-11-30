@@ -63,13 +63,14 @@ class Settings(object):
         safe = "".join(ch if ch.isalnum() else "_" for ch in tool_name) or "tool"
         self.path = os.path.join(base, safe + ".settings.json")
         self._values = {}
+        self.last_error = None        # why the last load or save failed, for the log; None when it worked
         try:
             with io.open(self.path, "r", encoding="utf-8") as handle:
                 loaded = json.load(handle)
             if isinstance(loaded, dict):
                 self._values = loaded
-        except (IOError, OSError, ValueError):
-            pass
+        except Exception as error:    # no file yet, a damaged file, no access: start from the defaults
+            self.last_error = "{}: {}".format(type(error).__name__, error)
 
     def get(self, key, default=None):
         return self._values.get(key, default)
@@ -85,8 +86,10 @@ class Settings(object):
                 text = text.decode("utf-8")
             with io.open(self.path, "w", encoding="utf-8") as handle:
                 handle.write(text)
+            self.last_error = None
             return True
-        except (IOError, OSError, ValueError, TypeError):
+        except Exception as error:    # IronPython can raise .NET errors here that are not IOError
+            self.last_error = "{}: {}".format(type(error).__name__, error)
             return False
 
 
