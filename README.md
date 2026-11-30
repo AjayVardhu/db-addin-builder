@@ -1,16 +1,32 @@
-# db.Addin Builder
+<p align="center">
+  <img src="assets/brand/banner.png" alt="db.Addin Builder" width="100%">
+</p>
 
-[![Checks](https://github.com/AjayVardhu/db-addin-builder/actions/workflows/checks.yml/badge.svg)](https://github.com/AjayVardhu/db-addin-builder/actions/workflows/checks.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Revit 2021 to 2027](https://img.shields.io/badge/Revit-2021%E2%80%932027-0696D7.svg)
+<p align="center">
+  <b>Make any AI assistant build Revit tools that don't crash, undo in one step,<br>speak the project's units and tell the user exactly what changed.</b>
+</p>
 
-**An open-source AI skill that makes any AI assistant build Revit tools that don't crash, undo in one step, speak the project's units and tell the user exactly what changed - in C#, pyRevit or Dynamo.**
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#quickstart">Quickstart</a> ·
+  <a href="#choose-your-stage">Choose your stage</a> ·
+  <a href="#honest-status">Honest status</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
 
-It works at every stage: an idea, a plan, a design, code, a bug, a review, an upgrade or a release. For new tools, half-built tools and tools that already exist. For Autodesk® Revit® 2021 to 2027.
+<p align="center">
+  <a href="https://github.com/AjayVardhu/db-addin-builder/actions/workflows/checks.yml"><img src="https://github.com/AjayVardhu/db-addin-builder/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/Revit-2021%E2%80%932027-FFB800.svg" alt="Revit 2021 to 2027">
+  <img src="https://img.shields.io/badge/version-0.6-12161D.svg" alt="Version 0.6">
+</p>
 
-By Ajay Vardhu · [MIT](LICENSE) · Version 0.6
+db.Addin Builder is an open-source AI skill for anyone who builds tools for Autodesk® Revit®: architects and BIM coordinators who have never coded, and developers who ship add-ins to whole offices. It works in **C#, pyRevit and Dynamo**, for **new tools, half-built tools and tools that already exist**, at every stage from the first idea to the release.
 
-> **Every claim here is backed by evidence you can check.** Each rule card states whether it was run in Revit, compiled against the Revit API, or written from Autodesk's documentation. See [Honest status](#honest-status).
+- **The rule cards** tell the assistant the Revit rules general coding knowledge misses.
+- **The scripts** check its code, decode your errors and create tested starter projects, so nothing depends on the assistant remembering.
+- **The evidence** says, card by card, what has run in Revit, what compiles, and what comes from Autodesk's documentation.
+- **You** describe the job in Revit terms and run the result in Revit.
 
 ## The problem
 
@@ -24,26 +40,106 @@ Ask an AI for a Revit tool and the code usually compiles. Then, inside Revit:
 - on a big model Revit shows "Not Responding" and the user ends the process
 - it loads in Revit 2024 and fails in 2025
 
-These are not coding mistakes. They are Revit rules that a general assistant does not apply unless it is told. This skill tells it, checks its work with scripts, and makes it say what was really tested.
+These are not coding mistakes. They are Revit rules a general assistant does not apply unless it is told. This skill tells it, checks its work with scripts, and makes it say what was really tested.
 
-## Every stage, from idea to release
+## Install
 
-Start wherever you are. The skill does that stage and does not make you repeat earlier ones.
+The skill is the folder [`skills/db-addin-builder`](skills/db-addin-builder/). Copy the **whole folder**, not only `SKILL.md`.
 
-| You bring | You get |
+### Claude Code
+
+```sh
+git clone https://github.com/AjayVardhu/db-addin-builder
+cp -r db-addin-builder/skills/db-addin-builder ~/.claude/skills/
+```
+
+For one project only, copy it into `<project>/.claude/skills/` instead.
+
+### Codex
+
+```sh
+git clone https://github.com/AjayVardhu/db-addin-builder
+cp -r db-addin-builder/skills/db-addin-builder ~/.codex/skills/
+```
+
+### Cursor and other Agent Skills tools
+
+Copy the same folder into `~/.cursor/skills/`, or `<project>/.agents/skills/` for other tools that read Agent Skills. Confirm the folder in your tool's documentation.
+
+### Chat only: Copilot, ChatGPT, Claude.ai, Gemini
+
+Attach [`dist/db-addin-builder-all-in-one.md`](dist/db-addin-builder-all-in-one.md) to the chat, or paste [`PROMPT.md`](PROMPT.md) into custom instructions. [COPILOT.md](COPILOT.md) shows how to share it as a Copilot agent with a whole office, and how to build tools in Dynamo when nobody can install anything.
+
+Start a new session after installing. The skill loads by itself when a request is about a Revit tool.
+
+## Quickstart
+
+### Review or fix a tool you already have
+
+🔍 **Review** - point the assistant at your script or add-in folder:
+
+> Review this pyRevit tool before we roll it out to the office.
+
+It runs the safety check, follows one real job from click to result, and gives findings ranked by harm with the line, the fix and a check in Revit, then a verdict.
+
+🩺 **Fix** - paste the error exactly as Revit shows it:
+
+> My tool shows "Starting a transaction from an external application running outside of API context is not permitted". Revit 2024, pyRevit.
+
+It decodes the message, names the cause, changes only what the fix needs and tells you how to confirm it in Revit.
+
+### Build your first tool, no coding needed
+
+💡 **1. Idea** - say what you do by hand today:
+
+> I'm an architect and have never coded. Every week I check which doors have no Mark. Is a tool worth it?
+
+It checks whether a schedule or a filter already does the job, then says Build, Narrow or Use what exists.
+
+🧭 **2. Plan** - if it says Build:
+
+> Plan it as a read-only pyRevit button for Revit 2024.
+
+You get one run from click to result, the risks and the first test.
+
+🛠️ **3. Build** - ask for the code:
+
+> Build it.
+
+It starts from the tested pyRevit starter, runs the safety check and gives you whole files with exact folder paths.
+
+✅ **4. Test** - run it in Revit on a test model and paste back what you see. Read-only first, then the version that writes.
+
+## How it works
+
+| Part | What it holds | What it does |
+|---|---|---|
+| **Rule cards** | 10 cards, each with the symptom, the wrong code AI usually writes, the right pattern in C# and pyRevit, and a check in Revit | Stops the faults that compile but fail inside Revit |
+| **Stage guides** | Plan review, architecture, UX defaults, UX review, code review, upgrade, data exchange, debugging, beginner mode, no-install route | Starts the work at the stage you bring |
+| **Scripts** | Safety check, error decoder, Dynamo inspector, pyRevit and C# project generators | Checks and builds, so nothing relies on memory |
+| **Evidence log** | Ran in Revit, Compiles, Tested outside Revit, From docs, per card and per Revit year | Tells you what has really been tested |
+
+**When the assistant gets stuck**, the skill tells it what to do instead of guessing: check the fact for your exact Revit year in Autodesk's or pyRevit's documentation, name the two likeliest causes, run or give you the smallest test that tells them apart, carry on with the parts that are safe, and keep any write to your model switched off until the doubt is settled. It then writes a status note so you, another assistant or a new chat can continue where it stopped ([verify-and-resume.md](skills/db-addin-builder/references/verify-and-resume.md)).
+
+## Choose your stage
+
+You never have to follow every stage. Start wherever you are; the skill does that stage and does not make you repeat earlier ones.
+
+| Stage | Use it to... |
 |---|---|
-| **An idea** | Whether it is worth building: how the job is done today, whether Revit or your office already does it, then Build, Narrow, Use what exists, or Test the risky part first. |
-| **A plan or a design** | The route (pyRevit, C#, Dynamo or no-install), one run from click to result, the risks, and the first test in Revit. |
-| **Architecture** | Checks sized to the tool (script, team tool, product): logic apart from Revit calls, startup, stored data, settings, events, one codebase for every Revit year, install and update. |
-| **A window or dialog** | A design with scope, preview, units and Revit's own words; or a 21-point review of a screenshot with exact before-and-after changes. |
-| **A request for code** | Code from tested starters, checked by the safety script before you see it. |
-| **A half-built or existing tool** | Changes that keep what already works: it follows the command to every model change first, then changes the smallest part. |
-| **An error or a crash** | The likely cause from a decoder of 28 common messages, the fix, and a check in Revit. |
-| **Code to review** | Findings ranked by harm to the user and the model, each with the line, the fix and a check, and a clear verdict. |
-| **A Dynamo graph or an old tool** | A record of what it does now, the move to pyRevit, C# or a newer Revit year, and a comparison afterwards. |
-| **A finished tool** | Builds per Revit year, an install path, and a statement of which years have real evidence. |
-
-**When the assistant gets stuck**, the skill tells it what to do instead of guessing: check the fact for your exact Revit year in Autodesk's or pyRevit's documentation, name the two likeliest causes, run or give you the smallest test that tells them apart, carry on with the parts that are safe, and keep any write to your model switched off until the doubt is settled. It then writes a status note so you, another assistant or a new chat can continue where it stopped. See [verify-and-resume.md](skills/db-addin-builder/references/verify-and-resume.md).
+| 💡 [**Idea**](skills/db-addin-builder/references/plan-review.md) | Decide whether a tool is worth building, or whether Revit or your office already does the job |
+| 🧭 [**Plan**](skills/db-addin-builder/references/plan-review.md) | Choose pyRevit, C#, Dynamo or a no-install route; one run from click to result; the risks and the first test |
+| 🏗️ [**Architecture**](skills/db-addin-builder/references/architecture.md) | Structure a team tool or product: logic apart from Revit calls, startup, data, settings, events, one codebase for every Revit year |
+| 🎨 [**UI design**](skills/db-addin-builder/references/ux-defaults.md) | Design a dialog, window or ribbon button with scope, preview, units and Revit's own words |
+| 🖼️ [**UI review**](skills/db-addin-builder/references/ux-review.md) | Score a screenshot or XAML against 21 checks and get exact before-and-after changes |
+| 🛠️ [**Build**](skills/db-addin-builder/SKILL.md) | Get code from tested starters, checked by the safety script before you see it |
+| 🧩 [**Continue**](skills/db-addin-builder/SKILL.md#0-start-where-the-user-is) | Extend a half-built or existing tool without breaking what already works |
+| 🩺 [**Debug**](skills/db-addin-builder/references/errors.md) | Decode an error from Revit, pyRevit, Visual Studio or a build: cause, fix and a check |
+| 🔍 [**Review**](skills/db-addin-builder/references/review.md) | Rank findings by harm to the user and the model, with a clear verdict |
+| 📊 [**Excel and CSV**](skills/db-addin-builder/references/data-exchange.md) | Export a list, edit it in Excel and bring it back safely |
+| 🔁 [**Upgrade**](skills/db-addin-builder/references/upgrade.md) | Move a Dynamo graph to pyRevit or C#, or a tool to a newer Revit year |
+| 🚀 [**Release**](skills/db-addin-builder/references/versions.md) | Build for each Revit year, install for an office, and state which years have evidence |
+| 🧱 [**Stuck**](skills/db-addin-builder/references/verify-and-resume.md) | Cross-check, test the likeliest causes, continue the safe parts and hand over cleanly |
 
 ## Rule cards
 
@@ -86,33 +182,6 @@ python skills/db-addin-builder/scripts/db_dyn.py path/to/graph.dyn
 
 **For developers.** The safety check also runs as a GitHub Action (`uses: AjayVardhu/db-addin-builder@main`, findings shown as annotations) and as a [pre-commit](https://pre-commit.com) hook (`id: db-check`); both skip files with no Revit code. A [reusable workflow](.github/workflows/revit-build.yml) builds an add-in for every Revit year without Revit installed. `pip install git+https://github.com/AjayVardhu/db-addin-builder` gives `db-check`, `db-decode` and `db-dyn`. Pin a release tag or commit instead of `@main` in production pipelines.
 
-## Install
-
-The skill is the folder [skills/db-addin-builder](skills/db-addin-builder/). Copy the **whole folder**, not only `SKILL.md`, into your assistant's skills directory. Common locations (confirm in your tool's documentation):
-
-| Assistant | Folder |
-|---|---|
-| Claude Code | `~/.claude/skills/` or `<project>/.claude/skills/` |
-| Codex | `~/.codex/skills/` |
-| Cursor | `~/.cursor/skills/` or `<project>/.cursor/skills/` |
-| Other Agent Skills clients | `<project>/.agents/skills/` |
-
-Then ask for a Revit tool as usual. The skill loads when the request matches.
-
-**Chat only (Copilot, ChatGPT, Claude.ai and others)?** Attach [the all-in-one file](dist/db-addin-builder-all-in-one.md), or paste [PROMPT.md](PROMPT.md) into custom instructions. [COPILOT.md](COPILOT.md) explains a shared Copilot agent and tools that run in Dynamo, which ships with Revit, for offices where nobody can install anything.
-
-## Try it
-
-- "I'm an architect and have never coded. I want a button that lists doors with no Mark."
-- "Our coordinator renumbers doors by hand every week. Is a tool worth it?"
-- "Plan a sheet-checking add-in for two offices on Revit 2024 and 2026."
-- "Make a pyRevit tool that renumbers the selected doors clockwise."
-- "Here is a screenshot of my dialog. What would you change?"
-- "This script freezes Revit on our 900 MB model. Fix it."
-- "My add-in works in Revit 2024 but will not load in 2025. Here is the csproj."
-- "Review this add-in before we roll it out to the office."
-- "Turn this Dynamo graph into a pyRevit button."
-
 ## Honest status
 
 Every card carries evidence per Revit year, and a level is never rounded up:
@@ -144,6 +213,14 @@ The next test session in Revit 2024 is written out step by step in [revit-tests/
 ## Check it yourself
 
 Don't take this README's word for it. [benchmark/independent-review.md](benchmark/independent-review.md) describes a fair comparison anyone, person or AI, can repeat: the same prompts with and without the skill, on the same model, answers scored blind against written criteria. Report where the skill helps, where it makes no difference, and where it makes an answer worse. All three are useful. A first static run on one assistant is in [benchmark/results](benchmark/results/2026-11-27-claude-fable-5.2/README.md); it is one observation, not proof.
+
+## Learn more
+
+- [SKILL.md](skills/db-addin-builder/SKILL.md): what the assistant reads, start to finish.
+- [TESTING.md](TESTING.md): the evidence log, per card and per Revit year.
+- [revit-tests/TEST-SESSION.md](revit-tests/TEST-SESSION.md): the next tests in Revit, step by step.
+- [benchmark/independent-review.md](benchmark/independent-review.md): how to compare answers with and without the skill.
+- [CHANGELOG.md](CHANGELOG.md): what changed and when.
 
 ## Security and privacy
 
