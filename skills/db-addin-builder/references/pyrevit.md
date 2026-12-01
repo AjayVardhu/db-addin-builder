@@ -1,6 +1,6 @@
 # Card 8 - pyRevit: the engine decides what code is valid
 
-**Status:** Ran in Revit 2024 (pyRevit 6.5.4, IronPython 2.7.12) for the calls the read starter uses: `forms.alert`, `output.print_table`, `output.linkify`, `revit.get_selection()`. Other `forms` members and other years: from docs. Confirm against the pyRevit version installed.
+**Status:** Ran in Revit 2024 (pyRevit 6.5.4, IronPython 2.7.12) for the calls the read starter uses: `forms.alert`, `output.print_table`, `output.linkify`, `revit.get_selection()`. Other `forms` members and other years: from docs. The `forms` members in the table below exist in the pyRevit source at 4.8.16, 5.3.1, 6.5.5 and 7.1.0 (existence only). Confirm against the pyRevit version installed: references/tool-versions.md.
 
 ## Symptom
 
@@ -14,7 +14,9 @@ pyRevit runs a script in one of several Python engines. The default is IronPytho
 
 - No special first line: IronPython 2.7 (default).
 - First line `#! python3`: CPython 3.
-- Newer pyRevit releases also offer an IronPython 3 engine, chosen in pyRevit settings or bundle metadata.
+- IronPython 3 is chosen for the whole pyRevit installation when it is attached to Revit, not by a script. Assume it only when the user confirms the office runs it.
+
+Which pyRevit release ships which engine, and what code each engine accepts: references/tool-versions.md. The user can read their pyRevit version and engine in the pyRevit tab > About.
 
 If the engine is unknown, write for IronPython 2.7 and say so.
 
@@ -78,7 +80,8 @@ output.print_table(
 Choose `#! python3` only when a CPython-only library is the point of the tool. Costs to state up front:
 
 - Implementing .NET interfaces (such as `IExternalEventHandler` or `IFailuresPreprocessor`) and WPF event binding are less reliable than in IronPython.
-- Some `pyrevit` helper modules behave differently or are unavailable.
+- `pyrevit.forms` is not available: in pyRevit 5.3.1 the import fails, and in 6.5.5 and 7.1.0 every `forms` call raises `PyRevitCPythonNotSupported` (from source). A CPython button cannot show a pyRevit form.
+- Some other `pyrevit` helper modules behave differently or are unavailable.
 - Extra packages must be installed for the interpreter pyRevit uses, on every user's machine.
 
 A common split: keep the Revit-facing button in IronPython, and move heavy data work to a separate CPython step that exchanges files.
@@ -96,7 +99,7 @@ MyTools.extension/
       Door Audit.pushbutton/
         script.py
         icon.png          (and icon.dark.png for the dark theme)
-        bundle.yaml       (title, tooltip, author, min_revit_version)
+        bundle.yaml       (title, tooltip, author, min_revit_version, max_revit_version)
   lib/                    (shared modules, importable from every script)
 ```
 

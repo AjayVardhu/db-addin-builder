@@ -115,3 +115,7 @@ if skipped:
         title="Skipped elements")
 if changed:
     output.print_md("One Ctrl+Z undoes this whole change.")
+
+note = dbcompat.environment_note()   # names the setup when it is not the reference one
+if note:
+    output.print_md("*{}*".format(note))

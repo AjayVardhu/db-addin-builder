@@ -6,7 +6,7 @@ Most requests for a Revit tool are one of a small number of jobs. Find the job b
 
 ## Start with a tool brief
 
-When the request is vague, or the user is not a programmer, ask for this once instead of asking questions one by one. The user fills in what they know and leaves the rest.
+The default is to ask one question at a time, with a suggested answer when the user does not know: references/ask-first.md. Some users would rather answer everything in one go. Offer them this brief then. They fill in what they know and leave the rest; ask about the gaps one by one afterwards, or suggest an answer.
 
 ```
 1. What I do by hand today, and how often:
@@ -14,7 +14,7 @@ When the request is vague, or the user is not a programmer, ask for this once in
    (selected / the active view / the whole model):
 3. What should change, or what I want listed (parameter name, from what to what):
 4. About how many elements:
-5. Revit year. pyRevit installed? Can I install software?
+5. Revit year. pyRevit installed (which version, from pyRevit tab > About)? Can I install software?
 6. Is the model workshared? Are linked models part of the job?
 7. What must never happen (for example: never touch the structural model, never renumber issued sheets):
 ```

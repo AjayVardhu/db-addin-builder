@@ -55,3 +55,7 @@ if missing:
         revit.get_selection().set_to([el.Id for el in missing])
 else:
     output.print_md("Nothing to fix.")
+
+note = dbcompat.environment_note()   # names the setup when it is not the reference one
+if note:
+    output.print_md("*{}*".format(note))

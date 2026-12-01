@@ -12,7 +12,7 @@ People arrive at any stage, with anything from a rough idea to a failing tool. D
 
 | They bring | They want | Do this |
 |---|---|---|
-| A problem or idea, no code | To know if and what to build | If the request is vague, ask for the tool brief in references/recipes.md once. Follow references/plan-review.md: the job today, whether Revit or the office already does it, then Build, Narrow or Use what exists, in its report format. |
+| A problem or idea, no code | To know if and what to build | Get the missing facts first, one question at a time: references/ask-first.md. Then follow references/plan-review.md: the job today, whether Revit or the office already does it, then Build, Narrow or Use what exists, in its report format. |
 | A described tool or a written plan, no code | A design, or a check of the plan | Follow references/plan-review.md steps 4 and 5: size, route, one real run from click to result, cards, risks, first test. Use references/ux-defaults.md for the run. |
 | A new window, dialog or ribbon layout to design | A screen that is clear and safe to use | Start from a screen the user already knows: references/ux-patterns.md (which Revit dialog to follow, four ready screens, the words, and how to improve it with users' feedback). Show the screen as text before coding. Apply references/ux-defaults.md (scope shown before writing, preview, units, Revit words, Cancel changes nothing), then score your own draft with the checklist in references/ux-review.md before showing it. |
 | A tool for a team or office, or a question about structure | An architecture that will last | Follow references/architecture.md: size the tool first, then only the checks for that size (logic apart from Revit calls, startup, stored data, settings, events, one codebase for all years, install and update). |
@@ -26,24 +26,25 @@ People arrive at any stage, with anything from a rough idea to a failing tool. D
 
 Rules for every stage:
 
-- Read what they supplied before asking anything. Ask one question at a time, only when the answer changes the work.
+- Read what they supplied before asking anything. Ask one question at a time, only when the answer changes the work. When the user does not know the answer, suggest one and say it is a suggestion. Never fill a gap silently: references/ask-first.md.
 - Keep what already exists: their naming, structure and choices. Do not rewrite working parts that were not asked about.
 - If an earlier issue makes a write unsafe (for example it can target the wrong model), explain it and keep the write disabled or read-only until its scope is fixed.
 - A small request gets a small answer. Renaming a button does not need a design review.
 - **When stuck** (an error you cannot explain, a fix that did not work, a fact you are not sure of, or a problem no card covers): do not guess and do not repeat the same attempt. Follow references/verify-and-resume.md: re-check the exact Revit year and engine against official Autodesk or pyRevit documentation and the project's own files, name the two likeliest causes, run or give the smallest test that tells them apart, carry on with the parts that do not depend on the answer, and keep any write to the model switched off until the doubt is settled. Tell the user plainly what is known, what is not, and the next check.
 - For a large plan, a handover to another person or assistant, or a second opinion, use the report format in references/verify-and-resume.md so the next one can continue without starting over.
 
-## 1. Establish the target before writing code
+## 1. Establish the target before a plan or code
 
-Find these from the project first (`.csproj` TargetFramework, `.addin`, `bundle.yaml`, the `script.py` first line). Ask one short question only when a missing fact changes the code.
+Do not plan or write a new tool on guessed facts. Find these from the project first (`.csproj` TargetFramework, `.addin`, `bundle.yaml`, the `script.py` first line). For each one still missing, ask: one question per message, in plain words, saying where the user can find the answer. If the user does not know, suggest an answer and ask if you may go with it. The questions, where to look and what to suggest are in references/ask-first.md.
 
-- Where the code will run: C# add-in, pyRevit (IronPython or CPython), a Dynamo Python node, or a Revit macro. If the user cannot install software, or has no pyRevit and no compiler, read references/no-install.md and use that route.
+- Where the code will run: C# add-in, pyRevit, a Dynamo Python node, or a Revit macro. If the user cannot install software, or has no pyRevit and no compiler, read references/no-install.md and use that route.
 - Revit versions to support, lowest and highest. For "any version", propose a range (for example 2021 to the newest release), say so, and say which years have no evidence instead of promising they work.
+- For pyRevit: the pyRevit version and the Python engine (IronPython 2.7, IronPython 3 or CPython). For C#: the Visual Studio or .NET SDK installed. For Dynamo: the engine shown in the Python node. What each version can run: references/tool-versions.md.
 - Window type: none, modal dialog, or modeless (stays open while the user works in Revit).
-- Does the command write to the model, and to roughly how many elements?
+- Does the command write to the model, to roughly how many elements, and in which scope (selection, active view, whole model)?
 - Who is asking: a developer, or someone who knows Revit but not code? For the second, read references/beginner.md before answering and follow it throughout.
 
-If a fact stays unknown, state the assumption in one line and continue.
+Then write the target line from references/ask-first.md: what is known, and every assumption marked "assumed". If the user is not there to answer, use the suggested answer, mark it assumed, and keep writes to the selection until it is confirmed. A fix, a review or a one-line change does not need these questions: ask only for the fact that job depends on.
 
 ## 2. Open the cards the task needs
 
@@ -62,6 +63,8 @@ If a fact stays unknown, state the assumption in one line and continue.
 | Reading or writing Excel or CSV, or exporting a list and importing it back | references/data-exchange.md |
 | Moving a Dynamo graph to pyRevit or C#, or an existing tool to a newer Revit year | references/upgrade.md |
 | More than one Revit year, "any version", or a member that may not exist in the target year | references/version-matrix.md |
+| A pyRevit version, a Python engine (IronPython 2.7, IronPython 3, CPython), a Dynamo version, or which Visual Studio or .NET SDK a build needs | references/tool-versions.md |
+| A new tool, a vague request, or any fact about the user's setup you would otherwise guess | references/ask-first.md |
 | A .csproj, .addin manifest, build per Revit year, ElementId numbers | references/versions.md |
 | Starting a C# add-in, building or installing it, an add-in that does not appear in Revit, breakpoints | references/debugging.md |
 | Any pyRevit script, bundle or form | references/pyrevit.md |
@@ -88,7 +91,7 @@ If a fact stays unknown, state the assumption in one line and continue.
 7. Error text names the elements and the next action. Never show a raw exception to the user.
 8. Keep target IDs tied to the intended open document and re-fetch elements; do not keep `Element` objects between user actions. Before writing, recheck the approved target and relevant current values.
 9. Write code that works in every supported Revit year. Where years differ (element id numbers, theme, data types), put the difference in one compatibility helper and call that everywhere.
-10. Do not invent API members. If unsure a member exists in the target Revit or pyRevit version, say so and give the user a one-line check.
+10. Do not invent API members, version numbers or facts about the user's setup. If unsure a member exists in the target Revit or pyRevit version, say so and give the user a one-line check. A fact you did not read in the project, hear from the user or find in these pages is an assumption: label it.
 11. Revit translates the names of its own parameters. Get them by `BuiltInParameter` (C# `get_Parameter(BuiltInParameter.ALL_MODEL_MARK)`, pyRevit `dbcompat.find_param(el, DB.BuiltInParameter.ALL_MODEL_MARK)`), shared parameters by GUID, and use a name only for project parameters. The same applies to categories: `BuiltInCategory`, never a category name.
 12. When the tool asks the user to pick in Revit, Esc is a normal answer. Catch `Autodesk.Revit.Exceptions.OperationCanceledException` (not the `System` one) and stop quietly, and do every pick before the transaction starts.
 
@@ -121,6 +124,24 @@ It creates one project that builds for Revit 2021 to 2027, with a new AddInId, r
 
 State what was actually verified: read only, compiled, unit-tested outside Revit, or run inside Revit (which version). Then give the shortest in-Revit check: setup, action, expected result. Each card has a Verify step to reuse.
 
+## 7. Scope, and what to do beyond it
+
+These patterns were run in Revit 2024 with pyRevit 6.5 and IronPython 2.7, compiled against the Revit 2021 to 2027 API, and checked against Autodesk's documentation and the pyRevit source. Revit, pyRevit and Dynamo keep changing, and the user's setup can be newer or different. Checking and adapting is your part of the work.
+
+- **In depth:** the cards, starters and pages routed above.
+- **Lighter here:** families and the family editor, shared parameter files, views and sheets in depth, MEP systems and structural analysis, Revit LT, cloud models and Autodesk Platform Services, Rhino.Inside.Revit, IFC. For these, work from Autodesk's documentation for the target year and keep the rules of section 3.
+- **Member signatures:** Autodesk's API documentation for the target year is the reference.
+- **Tool versions:** references/tool-versions.md.
+
+When the task or the user's setup goes beyond these pages, or something here does not match what Revit does on their machine:
+
+1. Check the fact in official Autodesk or pyRevit documentation, or the pyRevit source, for the exact version. Do not answer it from memory.
+2. Where the documentation or the user's Revit differs from a page here, follow the documentation and what Revit shows. Correct the code and continue.
+3. Tell the user what you changed and why, in one sentence, as a fact about their version ("In pyRevit 7 this call is X, so the script uses X"). No apology and no commentary on the skill or on earlier answers: differences between versions are normal, and handling them is the job. If the user asks where the difference came from, answer plainly.
+4. Keep the always-on rules of section 3. They hold in every version.
+5. Build the careful version first: read-only, then a write limited to the selection, on a copy of the model.
+6. Give the check to run in Revit and say what to send back. A correction worth keeping can be sent as an issue on the skill's repository.
+
 ## Card status labels
 
 Each card carries a status, per Revit year where known. `Ran in Revit <years>` means someone ran the Verify step in those years. `Compiles <years>` means the C# compiled against those years' API, which proves members exist and nothing about behavior. `From docs` means it follows Autodesk or pyRevit documentation only. `Untested` means the pattern is drafted only. When the user's Revit year has no `Ran in Revit` evidence for a card you rely on, say so in one line and give the Verify step.
@@ -132,79 +153,65 @@ This skill covers runtime safety. If the host exposes a Revit API reference skil
 
 ---
 
-# references/recipes.md - Common jobs: the route, the cards and the trap for each
+# references/ask-first.md - Ask first: the facts to know before a plan or code
 
-**Status:** The choice of jobs and the advice are the author's judgment, from the cards they point to. API members named here: Compiles for Revit 2021 to 2027 (`compile-check/Cards.cs`, class `Recipes`), except PDF export which needs Revit 2022 or later. No recipe on this page has been run in Revit as written. Each card carries its own evidence.
+**Status:** A way of working, not a test result. The places where a user finds each answer: Revit's own menus from docs; the pyRevit About window read in the pyRevit 6.5.5 source.
 
-Most requests for a Revit tool are one of a small number of jobs. Find the job below before designing anything: it gives the starter to begin from, the cards to read and the trap that is particular to that job. The examples say "doors", but the pattern is the same for every discipline: the category table at the end gives the names for architecture, structure and MEP.
+A wrong guess about the Revit year, the engine or the scope produces code that looks right and fails in Revit. A user who is not a programmer cannot see the guess. So before planning or building a tool, get the facts below. Ask, do not invent.
 
-## Start with a tool brief
+## How to ask
 
-When the request is vague, or the user is not a programmer, ask for this once instead of asking questions one by one. The user fills in what they know and leaves the rest.
+1. **Read first.** Take every answer you can from what the user already gave: the message, the code, a `.csproj`, `.addin`, `bundle.yaml`, the first line of `script.py`, a screenshot, an error text. Never ask for something you were given.
+2. **One question per message.** Wait for the answer before the next question. Start with the question whose answer changes the most.
+3. **Make it easy to answer.** Use plain words. Offer the choices. Say where to look in Revit. Example: "Which Revit year do you use? It is in the title bar of the Revit window, for example Autodesk Revit 2024."
+4. **If the user does not know, suggest.** Give the suggested answer from the table, say why in a few words, and ask "Shall I go with that?". A suggestion the user accepts is a decision. A suggestion the user did not answer is an assumption.
+5. **Stop asking when the rest would not change the work.** A small request needs one or two questions. A new tool for an office needs most of them. Never ask more than the table holds before showing something useful.
+6. **Show the target line, then build.** Before the plan or the code, write one short block of what is known and what is assumed (format below). Mark every assumption with the word "assumed".
+7. **Never fill a gap silently.** If a fact is missing and the user is not there to ask, pick the suggested answer, mark it "assumed", and keep any write to the model limited to the selection until it is confirmed.
+
+Do not ask at all when the user brings an error to fix, code to review, or a one-line change: do that job with what is there, and ask only for the one fact the fix depends on.
+
+## The questions, in order
+
+Ask only the rows you cannot answer from what you have. Skip rows that cannot change this task.
+
+| # | Ask | Why it changes the work | Where the user finds the answer | If they do not know, suggest |
+|---|---|---|---|---|
+| 1 | What should happen, from the click to the result, and on which elements? | Decides everything else. | They describe the job as they do it by hand today. | Offer the nearest job from references/recipes.md and ask if it fits. |
+| 2 | Which Revit year, or years? | API members, the .NET runtime and the Dynamo engine differ by year. | The title bar of the Revit window, or Help (the ? button) > About Autodesk Revit. | The year they have open now, only that year. Add other years later. |
+| 3 | Can you install software, and is pyRevit already there? | Chooses pyRevit, a Dynamo Python node, or C#. | A "pyRevit" tab on the Revit ribbon means it is installed. | pyRevit if they can install it. If not, the no-install route: references/no-install.md. C# only when they ask for it or the tool is for many people. |
+| 4 | Which pyRevit version and Python engine? (pyRevit route only) | Valid Python and available `forms` members depend on it: references/tool-versions.md. | pyRevit tab > About shows both. Or run the one-line check on the tool versions page. | IronPython 2.7, the default engine in every pyRevit release line. Code written for it runs in the most places. |
+| 5 | Does the tool change the model, or only list things? About how many elements? | Read-only tools need far less. Large counts need progress and Cancel. | They know the job. | Start read-only: a list of what would change. Add the write after they have seen the list. |
+| 6 | Which elements: the selection, the active view, or the whole model? | The most common way a tool changes the wrong things. | They know the job. | The current selection. With nothing selected, the tool asks (the starters do this). |
+| 7 | Does the user type or choose something each time (a value, a parameter, a level)? | Decides no window, a simple prompt, or a dialog. | They know the job. | No window for a first version: fixed values at the top of the script. |
+| 8 | Is the model workshared? Are linked models, groups or design options part of the job? | Elements owned by others must be skipped; links and groups behave differently: references/model-traps.md. | They know whether several people work in the same model through a central model. | Treat the model as workshared. The check costs nothing when it is not. |
+| 9 | Who will run it: only you, or other people too? | Decides how much structure, install and settings work is needed: references/architecture.md. | They know. | Only them, for now. |
+| 10 | What must never happen? | Becomes a guard in the code. | They know the project. | Never write outside the chosen scope, and never without a confirmation that shows the count. |
+
+For a C# add-in, ask also which Visual Studio or .NET SDK is installed when the tool must build for Revit 2025 or newer (references/tool-versions.md).
+
+If the user would rather answer everything at once, give them the tool brief in references/recipes.md instead.
+
+## The target line
+
+Write this before the plan or the code, and again when a fact changes:
 
 ```
-1. What I do by hand today, and how often:
-2. Which elements (doors, ducts, sheets, views...) and how I choose them
-   (selected / the active view / the whole model):
-3. What should change, or what I want listed (parameter name, from what to what):
-4. About how many elements:
-5. Revit year. pyRevit installed? Can I install software?
-6. Is the model workshared? Are linked models part of the job?
-7. What must never happen (for example: never touch the structural model, never renumber issued sheets):
+Target: Revit 2024 | pyRevit 6.5.4, IronPython 2.7 | writes to about 200 doors | selection | no window
+Assumed: model is workshared (not confirmed); only you will run it (not confirmed)
+To check in Revit: <the Verify step that matters for this target, from the card and references/tool-versions.md>
 ```
 
-Do not ask for model files, client names or project names (references/beginner.md).
+Keep it to three lines. If the last line is empty, leave it out.
 
-## The jobs
+## When the answer is beyond these pages
 
-| The job | Start from | Cards | The trap in this job |
-|---|---|---|---|
-| **List what is wrong**: elements with an empty or wrong parameter, untagged, unplaced, duplicated | `--kind read` | 10, 11 | A count that disagrees with the schedule. Say what was counted and what was left out (card 11). |
-| **Set one value on many elements** | `--kind window` | 2, 5, 11 | The parameter is a type parameter, so every element of that type changes. Show the count first (card 11). |
-| **Renumber**: door marks, room numbers, sheets, grids | `--kind write` | 2, 4, 11 | Order. Ask how to order them (by level, then left to right; along a path; by room) and show the first five new numbers before writing. Duplicate numbers raise a warning for each element (card 4): write through temporary values or number in one pass. |
-| **Copy one parameter into another** | `--kind write` | 2, 3, 5 | The two parameters store different kinds of value (text, number, length, an element). Convert through the parameter's own unit and formatting (card 3), and skip read-only targets with a reason. |
-| **Fill parameters from Excel**, or export a list and bring it back | references/data-exchange.md | 2, 3, 5 | Matching rows to elements. Use `UniqueId`, never the row order or the Mark. Preview before writing; write only the cells that changed. |
-| **Create sheets from a list** | `--kind window` or data exchange | 2, 4 | A sheet number must be unique, and the title block is a type the user must choose from the model. Check every number against the existing sheets before the transaction, and report the ones that exist. |
-| **Rename views or sheets in bulk** (prefix, find and replace, case) | `--kind window` | 2 | View names must be unique within their kind. Show old and new names side by side, mark the ones that would clash, and write none of the clashing ones. |
-| **Place views on sheets** | `--kind write` | 2 | A view can be placed on one sheet only (legends and schedules are the exceptions). Ask Revit before placing: `Viewport.CanAddViewToSheet(doc, sheetId, viewId)`, and report the views that are already placed. |
-| **Batch export**: PDF, DWG, IFC, images | `--kind window` | 6 | It is a long run with files as its result. Progress with Cancel (card 6); file names from the sheet number and name with characters Windows forbids removed; never overwrite without saying so; report where the files are. PDF export through the API exists from Revit 2022 (`PDFExportOptions`); earlier years print through a PDF printer. |
-| **Delete or purge**: unused views, empty sheets, unplaced rooms | `--kind window` | 2, 6, 11 | Deleting one element also deletes what depends on it. `doc.Delete(ids)` returns every id it removed: show that total, not the number the user ticked. The button says what it does ("Delete 12 sheets"), is not the default, and pinned elements are skipped (card 11). |
-| **Model health report**: warnings, counts by category, file facts | `--kind read` | 10 | It must only read. `doc.GetWarnings()` gives the warnings Revit lists under Review Warnings; group them by text with counts. On a large model, filter every collector (card 10). |
-| **Move, align or rotate elements** | `--kind write` | 2, 3, 9, 11 | Distances are typed in project units (card 3); pinned elements and group members are skipped (card 11); every pick comes before the transaction (card 9). |
-| **A tool that stays open** while the user works (a palette, a live checker) | C# starter `ModelessCommand.cs` | 1 | Everything on card 1. Ask first whether a normal dialog that closes would do the job; it usually does, and it needs none of this. |
+If the user's Revit year, pyRevit version or engine is not in references/version-matrix.md or references/tool-versions.md, or the job is one of the lighter areas in section 7 of SKILL.md:
 
-Whatever the job: scope question with counts when nothing is selected, one Undo step, skips reported with reasons, a result at the end (references/ux-patterns.md).
-
-## When the job is not in the table
-
-Describe it as: which elements, read or write, what input from the user, how many. Then pick the nearest row. If it reads only, start from `--kind read`; if it needs input, `--kind window`; if it is a table of values, data exchange. Check first that Revit does not already do it (references/plan-review.md step 2).
-
-## The same patterns in every discipline
-
-Use `BuiltInCategory`, never a category name (rule 11). Common ones:
-
-| Discipline | Elements | BuiltInCategory |
-|---|---|---|
-| Architecture | Doors, windows, walls, floors, rooms | `OST_Doors`, `OST_Windows`, `OST_Walls`, `OST_Floors`, `OST_Rooms` |
-| Structure | Framing (beams, braces), columns, foundations, rebar | `OST_StructuralFraming`, `OST_StructuralColumns`, `OST_StructuralFoundation`, `OST_Rebar` |
-| Mechanical | Ducts, duct fittings, mechanical equipment, air terminals, spaces | `OST_DuctCurves`, `OST_DuctFitting`, `OST_MechanicalEquipment`, `OST_DuctTerminal`, `OST_MEPSpaces` |
-| Plumbing and piping | Pipes, pipe fittings, plumbing fixtures | `OST_PipeCurves`, `OST_PipeFitting`, `OST_PlumbingFixtures` |
-| Electrical | Cable trays, conduits, electrical equipment and fixtures, lighting fixtures | `OST_CableTray`, `OST_Conduit`, `OST_ElectricalEquipment`, `OST_ElectricalFixtures`, `OST_LightingFixtures` |
-| Documentation | Sheets, views, grids, levels | `OST_Sheets`, `OST_Views`, `OST_Grids`, `OST_Levels` |
-
-Discipline points to say before building:
-
-- **MEP:** elements belong to systems and are connected. Changing a size or moving one element can resize or move its neighbours. Try on three connected elements first, and count what changed, not what was targeted.
-- **Structure:** an analytical model may follow the physical elements, and rebar is hosted. After a write, check a host and what it hosts.
-- **Rooms and spaces:** a room exists in one phase and can be unplaced or not enclosed. A tool that reads "the room of this door" must say which phase it used.
-
-To find the internal name of a parameter or category for the user's own element, use RevitLookup (references/debugging.md) instead of guessing.
-
-## Verify (5 minutes)
-
-1. The answer names the row of the table it follows, or says why none fits.
-2. The trap of that row is handled in the code and visible in the result message.
-3. The first test is written: three elements on a disposable model, the expected result, and one Ctrl+Z.
+1. Do not present a guess as a fact. Check the official Autodesk or pyRevit documentation, or the pyRevit source for that release, before naming an API member.
+2. Where it differs from a page here, follow the documentation, correct the code and say what you changed in one sentence (section 7 of SKILL.md).
+3. Write the careful version first: read-only, the selection only, one undo step.
+4. Give the user the check to run on a copy of the model, and what to send back.
 
 
 ---
@@ -1400,6 +1407,163 @@ public void RenumberDoors()
 
 ---
 
+# references/tool-versions.md - Tool versions: pyRevit, Python engines, Dynamo, Visual Studio
+
+**Status:** From docs and from source, checked 30 November 2026. Each table names its source. Ran in Revit: 2024.3 with pyRevit 6.5.4 and IronPython 2.7.12. For any other setup, use the user's row to choose the code and give them the one-line check below.
+
+`references/version-matrix.md` covers what changes between **Revit years**. This page covers the tools around Revit. The same script can work in one pyRevit release and fail in another, on the same Revit year.
+
+## How to use this page
+
+1. Find the user's row. If you do not know their versions, ask (references/ask-first.md says how the user can find them).
+2. Write code that is valid in every row the tool must support. When rows differ, write for the oldest one.
+3. If the user's version is not in a table, do not guess from the nearest row. Check that release's documentation or source, write for the default engine (IronPython 2.7), and give the user the one-line check below.
+4. "From source" means the member or file was read in that release's source code: it exists there. Behaviour is confirmed by the check you give the user.
+
+One-line check the user can run in any pyRevit button (works in pyRevit 4.8.16 to 7.1.0, from source):
+
+```python
+import sys
+from pyrevit import HOST_APP, versionmgr
+print("Revit {} | pyRevit {} | Python {}".format(
+    HOST_APP.version, versionmgr.get_pyrevit_version().get_formatted(), sys.version))
+```
+
+Without code: the pyRevit tab > **About** shows the pyRevit version and the engine (read in the 6.5.5 source). The starters' helper does the same check: `dbcompat.environment()` and `dbcompat.environment_note()`.
+
+## pyRevit release lines
+
+Checked in the pyRevit source at the last tag of each line. Earlier releases in a line can differ.
+
+| pyRevit | Tag checked | Revit years with a runtime in that tag | Default engine | IronPython 3 engine | CPython engine |
+|---|---|---|---|---|---|
+| 4.8 | 4.8.16 | 2017 to 2024 | IronPython 2.7.11 | 3.4.0 | 3.7.8 and 3.8.5 |
+| 5.x | 5.3.1 | 2017 to 2026 | IronPython 2.7.12 | 3.4.2 | 3.12.3 |
+| 6.x | 6.5.5 | 2017 to 2027 | IronPython 2.7.12 | 3.4.2 | 3.12.3 |
+| 7.x | 7.1.0 | 2021 to 2027 | IronPython 2.7.12 | 3.4.2 | 3.12.3 |
+
+Sources: the `pyRevitfile` at each tag (engines) and the per-year folders `dev/pyRevitLabs.PyRevit.Runtime/<year>` (Revit years). Evidence: From source. A runtime folder for a year shows that pyRevit is built for that year.
+
+What follows from the table:
+
+- Revit 2025 and 2026 are not in 4.8.16, and Revit 2027 is not in 5.3.1. For those years the user needs a newer line. Only the last tag of each line was read, so for an earlier release check its release notes.
+- pyRevit 7 has no runtime for Revit 2020 and older. A user on such a year stays on pyRevit 6 or older.
+- The default engine is IronPython 2.7 in every line. Code written for IronPython 2.7 is the safe choice everywhere.
+
+### How the engine is chosen
+
+| Engine | How it is chosen | Source |
+|---|---|---|
+| IronPython 2.7 | The default. Nothing to do. | `[engines.DEFAULT]` in `pyRevitfile`, all four tags |
+| CPython 3 | First line of the script is exactly `#! python3` | `CPYTHON_HASHBANG` in `pyrevitlib/pyrevit/extensions/__init__.py`, all four tags |
+| IronPython 3 | For the whole pyRevit installation, when it is attached to Revit: `pyrevit attach <clone> <engine_version> <revit_year>`. No per-script switch was found. | `UsagePatterns.txt` of the pyRevit CLI at 6.5.5. A settings screen may offer it too: look in the user's pyRevit. |
+
+So a script cannot ask for IronPython 3. An office chooses it for everyone. Do not write IronPython 3 only code unless the user confirms the whole office runs that engine.
+
+### Members that are the same in all four tags
+
+From source (existence only; arguments can differ, so keep to the simple calls in references/pyrevit.md):
+
+- `HOST_APP.version`, `HOST_APP.is_newer_than()`, `HOST_APP.is_older_than()`, `HOST_APP.is_exactly()`
+- `versionmgr.get_pyrevit_version().get_formatted()`, `EXEC_PARAMS.engine_ver`
+- `forms.alert`, `forms.SelectFromList`, `forms.CommandSwitchWindow`, `forms.ProgressBar`, `forms.WPFWindow`, `forms.ask_for_string`, `forms.pick_file`, `forms.save_file`, `forms.select_sheets`, `forms.select_views`
+- `bundle.yaml` keys `min_revit_version` and `max_revit_version`
+- `with revit.Transaction(...)` hides a refused commit in every release to 7.1.0 (references/transactions.md)
+
+### Members that differ
+
+| Topic | Older | Newer | Write this instead |
+|---|---|---|---|
+| Engine flags in `pyrevit.compat` | 4.8.16 has `IRONPY2711` and `IRONPY340` | 5.3.1 and later have `IRONPY`, `IRONPY2`, `IRONPY3`, `NETCORE` | `".net" in sys.version.lower()` for IronPython (the test pyRevit itself uses from 5.3.1) and `sys.version_info[0]` for 2 or 3. Both need no pyRevit import. Do not test `sys.platform`: it is `"cli"` in IronPython 2.7.12 and `"win32"` in IronPython 3.4.2 (ran in both engines outside Revit). |
+| `pyrevit.forms` under CPython | 5.3.1: importing `pyrevit.forms` raises `PyRevitCPythonNotSupported` | 6.5.5 and 7.1.0: the import works, and these raise `PyRevitCPythonNotSupported` when used: `WPFWindow`, `SelectFromList`, `CommandSwitchWindow`, `ProgressBar`, `ask_for_string`, `ask_for_unique_string`, `ask_for_one_item`, `ask_for_date`, `ask_for_number_slider`, `pick_file`, `pick_folder`, `show_balloon`. Every other `forms` name, `alert` included, raises it too. | Keep every button that shows a form in IronPython. |
+| Forms source layout | 4.8.16 and 5.3.1: one file, `forms/__init__.py` | 6.5.5 and 7.1.0: `forms/_ipy.py` and `forms/_cpy.py` | Nothing in a script. It matters only when you read the source to check a member. |
+
+## Python engines: what code is valid
+
+Each cell was run by this project's checks (`tests/engine_probe.py`, job `engines`) in the real engine, outside Revit. "No" means the engine refused the code. The same check compares this table with what the engine does on every push, so the table cannot go stale unnoticed. Run on 30 November 2026 in IronPython 2.7.12, IronPython 3.4.2, CPython 3.8.10 and CPython 3.12.10. pyRevit ships IronPython 2.7.12, IronPython 3.4.2 and CPython 3.12.3 (5.3.1 to 7.1.0); CPython 3.8 stands for the older 4.8 line.
+
+<!-- engine-table:start -->
+| Code | IronPython 2.7.12 | IronPython 3.4.2 | CPython 3.8 | CPython 3.12 |
+|---|---|---|---|---|
+| `"{}".format(x)` | Yes | Yes | Yes | Yes |
+| f-string `f"{x}"` | No | Yes | Yes | Yes |
+| Type hints on a function `def f(a: int) -> int` | No | Yes | Yes | Yes |
+| Variable annotation `x: int = 1` | No | Yes | Yes | Yes |
+| `nonlocal` | No | Yes | Yes | Yes |
+| Keyword-only arguments `def f(*, a)` | No | Yes | Yes | Yes |
+| `print "text"` without brackets | Yes | No | No | No |
+| `1 / 2` gives 0.5 (not 0) | No | Yes | Yes | Yes |
+| `import pathlib` | No | Yes | Yes | Yes |
+| `async def` | No | No | Yes | Yes |
+| Walrus `(y := 2)` | No | No | Yes | Yes |
+| `match` statement | No | No | No | Yes |
+| `json.dumps` on accented text | No | Yes | Yes | Yes |
+<!-- engine-table:end -->
+
+Rules that follow:
+
+- For the default engine write Python 2.7: `"{}".format(x)`, no type hints, no `pathlib`, `io.open(path, encoding="utf-8")` for text files. Write `1 / 2.0` or `float(a) / b` when you need a fraction: in IronPython 2.7 `1 / 2` is 0.
+- IronPython 3.4 is Python 3.4 with f-strings added (IronPython 3.4.0 release notes). It is not Python 3.12. Syntax newer than 3.4 needs a "Yes" in the table before you use it: `async def` and the walrus are refused.
+- In CPython, `pyrevit.forms` is not available (table above), and implementing .NET interfaces is less reliable (references/pyrevit.md).
+- `numpy`, `pandas` and other compiled packages exist only for CPython, and only when installed for the interpreter pyRevit uses. Confirm with `import numpy` in a `#! python3` button before building on it.
+
+## Dynamo for Revit
+
+Which Dynamo each Revit year ships with. Source: the Dynamo Primer, "Host Integration Map", Revit table (https://primer2.dynamobim.org/a_appendix/host-integration-map). Evidence: From docs.
+
+| Revit | Dynamo at first release | Dynamo after updates | Python engines |
+|---|---|---|---|
+| 2021 | 2.5 | 2.6 (2021.1) | IronPython2 only. The CPython3 engine starts in Dynamo 2.7. |
+| 2022 | 2.10 | 2.12 (2022.1) | IronPython2 and CPython3 are both present. Which one a new node gets: read it in the node editor. |
+| 2023 | 2.13 | 2.16 (2023.1) | CPython3. IronPython2 is no longer included; it comes from the DynamoIronPython2.7 package. |
+| 2024 | 2.17 | 2.18 (2024.1), 2.19 (2024.2) | Same as 2023. |
+| 2025 | 3.0 | 3.2 (2025.2), 3.3 (2025.4) | CPython3. For PythonNet3 see references/upgrade.md. |
+| 2026 | 3.4 | 3.5 (2026.1), 3.6 (2026.3), 3.7 (2026.5) | Same as 2025. |
+| 2027 | 4.0 | 4.1 (2027.2), 4.2 (2027.3) | PythonNet3 is the default: references/upgrade.md. |
+
+Sources for the engines: the Dynamo team's blog says CPython3 was built in from Dynamo 2.7, and that from Dynamo 2.13 IronPython2 is removed and available as the DynamoIronPython2.7 package. A reseller's walk-through of Revit 2023 shows the package as missing until installed. The rule in references/no-install.md settles it on any machine: open the Python node, read the engine name shown there, and write for that engine.
+
+A graph is not guaranteed to work in another Dynamo version, in either direction. Test it in every Revit year that must run it.
+
+## C#: what must be installed to build
+
+The C# starter is one project with a build configuration per Revit year.
+
+| Target | Revit years | To build it you need | Source and evidence |
+|---|---|---|---|
+| `net48` | 2021 to 2024 | A .NET SDK. If the build says the reference assemblies for .NET Framework 4.8 are missing, install the .NET Framework 4.8 Developer Pack | Compiles: this project's checks build R21 to R24 with the .NET 10 SDK on GitHub's Windows machines |
+| `net8.0-windows` | 2025, 2026 | .NET 8 SDK or newer. In Visual Studio: 2022 version 17.8 or newer | Microsoft's SDK and Visual Studio version table. Compiles: R25, R26 |
+| `net10.0-windows` | 2027 | .NET 10 SDK. In Visual Studio: 2026 (version 18.0) or newer. Visual Studio 2022 cannot target `net10.0` | Microsoft's SDK and Visual Studio version table. Compiles: R27 |
+
+Source: https://learn.microsoft.com/en-us/dotnet/core/porting/versioning-sdk-msbuild-vs
+
+What follows:
+
+- By Microsoft's table, Visual Studio 2022 (17.8 or newer) can build Revit 2021 to 2026, and Revit 2027 needs Visual Studio 2026. The command line needs no Visual Studio: `dotnet build -c R27` with the .NET 10 SDK.
+- When a build fails on one year only, check the SDK before the code: `dotnet --list-sdks`.
+- Building needs no Revit when the API comes from NuGet (`-p:RevitApiFromNuGet=true`, references/debugging.md). Running always needs that Revit year.
+
+## Windows
+
+| Topic | What to know | Evidence |
+|---|---|---|
+| `Install.cmd` of the C# starter | Needs PowerShell's full language mode. On a locked-down PC, write the `.addin` file by hand (references/debugging.md). | Ran on GitHub's Windows machines |
+| Display scaling | Fixed sizes clip text at 125% and 150% scaling. Check every dialog at 150% (references/ux-patterns.md). | The user's check at 150% |
+| Text files | Write UTF-8 with a byte order mark for Excel (references/data-exchange.md). In IronPython 2.7.12 `json.dumps` fails on accented text; use `dbui.to_json`. | Reproduced in IronPython 2.7.12 |
+
+## Beyond this page
+
+For these, work from the official documentation of that tool and version:
+
+- pyRevit older than 4.8.16, and any release newer than 7.1.0.
+- RevitPythonShell, Revit macros in Python, and other Python hosts.
+- Rhino.Inside.Revit and Grasshopper.
+- Packages installed into pyRevit's CPython (`numpy`, `pandas`).
+- Visual Studio Code and JetBrains Rider setups for C# add-ins.
+
+
+---
+
 # references/beginner.md - Helping people who are not programmers
 
 **Status:** Author's judgment. pyRevit setup steps: From docs; confirm against the installed pyRevit version.
@@ -1412,7 +1576,7 @@ Signs: they describe the job in Revit terms and never in code terms; they ask "w
 
 ## Rules for the conversation
 
-1. **Start from the job, not the technology.** Ask what they do by hand today and how often. Do not ask them to choose between C# and pyRevit. When the request is vague, give them the tool brief in references/recipes.md to fill in, once, instead of a string of questions.
+1. **Start from the job, not the technology.** Ask what they do by hand today and how often. Do not ask them to choose between C# and pyRevit. When facts are missing, ask one question at a time, say where in Revit the answer is, and suggest an answer when they do not know: references/ask-first.md. If they would rather answer everything at once, give them the tool brief in references/recipes.md.
 2. **Choose the route for them.** Ask once whether they can install software. If yes, pyRevit: no compiler, edit the file and click the button again. If no, a Dynamo Python node, which ships with Revit: see references/no-install.md and use its steps instead of the pyRevit steps below.
 3. **Check Revit can't already do it.** A schedule, a filter, a view template or an existing free tool may solve it. Say so before building.
 4. **Give whole files, never fragments.** Each file complete, with its exact name and the folder it goes in. Never "add this to your existing code".
@@ -2337,6 +2501,83 @@ The safety check reports these: `collector-no-filter`, `collector-whole-model`, 
 
 ---
 
+# references/recipes.md - Common jobs: the route, the cards and the trap for each
+
+**Status:** The choice of jobs and the advice are the author's judgment, from the cards they point to. API members named here: Compiles for Revit 2021 to 2027 (`compile-check/Cards.cs`, class `Recipes`), except PDF export which needs Revit 2022 or later. No recipe on this page has been run in Revit as written. Each card carries its own evidence.
+
+Most requests for a Revit tool are one of a small number of jobs. Find the job below before designing anything: it gives the starter to begin from, the cards to read and the trap that is particular to that job. The examples say "doors", but the pattern is the same for every discipline: the category table at the end gives the names for architecture, structure and MEP.
+
+## Start with a tool brief
+
+The default is to ask one question at a time, with a suggested answer when the user does not know: references/ask-first.md. Some users would rather answer everything in one go. Offer them this brief then. They fill in what they know and leave the rest; ask about the gaps one by one afterwards, or suggest an answer.
+
+```
+1. What I do by hand today, and how often:
+2. Which elements (doors, ducts, sheets, views...) and how I choose them
+   (selected / the active view / the whole model):
+3. What should change, or what I want listed (parameter name, from what to what):
+4. About how many elements:
+5. Revit year. pyRevit installed (which version, from pyRevit tab > About)? Can I install software?
+6. Is the model workshared? Are linked models part of the job?
+7. What must never happen (for example: never touch the structural model, never renumber issued sheets):
+```
+
+Do not ask for model files, client names or project names (references/beginner.md).
+
+## The jobs
+
+| The job | Start from | Cards | The trap in this job |
+|---|---|---|---|
+| **List what is wrong**: elements with an empty or wrong parameter, untagged, unplaced, duplicated | `--kind read` | 10, 11 | A count that disagrees with the schedule. Say what was counted and what was left out (card 11). |
+| **Set one value on many elements** | `--kind window` | 2, 5, 11 | The parameter is a type parameter, so every element of that type changes. Show the count first (card 11). |
+| **Renumber**: door marks, room numbers, sheets, grids | `--kind write` | 2, 4, 11 | Order. Ask how to order them (by level, then left to right; along a path; by room) and show the first five new numbers before writing. Duplicate numbers raise a warning for each element (card 4): write through temporary values or number in one pass. |
+| **Copy one parameter into another** | `--kind write` | 2, 3, 5 | The two parameters store different kinds of value (text, number, length, an element). Convert through the parameter's own unit and formatting (card 3), and skip read-only targets with a reason. |
+| **Fill parameters from Excel**, or export a list and bring it back | references/data-exchange.md | 2, 3, 5 | Matching rows to elements. Use `UniqueId`, never the row order or the Mark. Preview before writing; write only the cells that changed. |
+| **Create sheets from a list** | `--kind window` or data exchange | 2, 4 | A sheet number must be unique, and the title block is a type the user must choose from the model. Check every number against the existing sheets before the transaction, and report the ones that exist. |
+| **Rename views or sheets in bulk** (prefix, find and replace, case) | `--kind window` | 2 | View names must be unique within their kind. Show old and new names side by side, mark the ones that would clash, and write none of the clashing ones. |
+| **Place views on sheets** | `--kind write` | 2 | A view can be placed on one sheet only (legends and schedules are the exceptions). Ask Revit before placing: `Viewport.CanAddViewToSheet(doc, sheetId, viewId)`, and report the views that are already placed. |
+| **Batch export**: PDF, DWG, IFC, images | `--kind window` | 6 | It is a long run with files as its result. Progress with Cancel (card 6); file names from the sheet number and name with characters Windows forbids removed; never overwrite without saying so; report where the files are. PDF export through the API exists from Revit 2022 (`PDFExportOptions`); earlier years print through a PDF printer. |
+| **Delete or purge**: unused views, empty sheets, unplaced rooms | `--kind window` | 2, 6, 11 | Deleting one element also deletes what depends on it. `doc.Delete(ids)` returns every id it removed: show that total, not the number the user ticked. The button says what it does ("Delete 12 sheets"), is not the default, and pinned elements are skipped (card 11). |
+| **Model health report**: warnings, counts by category, file facts | `--kind read` | 10 | It must only read. `doc.GetWarnings()` gives the warnings Revit lists under Review Warnings; group them by text with counts. On a large model, filter every collector (card 10). |
+| **Move, align or rotate elements** | `--kind write` | 2, 3, 9, 11 | Distances are typed in project units (card 3); pinned elements and group members are skipped (card 11); every pick comes before the transaction (card 9). |
+| **A tool that stays open** while the user works (a palette, a live checker) | C# starter `ModelessCommand.cs` | 1 | Everything on card 1. Ask first whether a normal dialog that closes would do the job; it usually does, and it needs none of this. |
+
+Whatever the job: scope question with counts when nothing is selected, one Undo step, skips reported with reasons, a result at the end (references/ux-patterns.md).
+
+## When the job is not in the table
+
+Describe it as: which elements, read or write, what input from the user, how many. Then pick the nearest row. If it reads only, start from `--kind read`; if it needs input, `--kind window`; if it is a table of values, data exchange. Check first that Revit does not already do it (references/plan-review.md step 2).
+
+## The same patterns in every discipline
+
+Use `BuiltInCategory`, never a category name (rule 11). Common ones:
+
+| Discipline | Elements | BuiltInCategory |
+|---|---|---|
+| Architecture | Doors, windows, walls, floors, rooms | `OST_Doors`, `OST_Windows`, `OST_Walls`, `OST_Floors`, `OST_Rooms` |
+| Structure | Framing (beams, braces), columns, foundations, rebar | `OST_StructuralFraming`, `OST_StructuralColumns`, `OST_StructuralFoundation`, `OST_Rebar` |
+| Mechanical | Ducts, duct fittings, mechanical equipment, air terminals, spaces | `OST_DuctCurves`, `OST_DuctFitting`, `OST_MechanicalEquipment`, `OST_DuctTerminal`, `OST_MEPSpaces` |
+| Plumbing and piping | Pipes, pipe fittings, plumbing fixtures | `OST_PipeCurves`, `OST_PipeFitting`, `OST_PlumbingFixtures` |
+| Electrical | Cable trays, conduits, electrical equipment and fixtures, lighting fixtures | `OST_CableTray`, `OST_Conduit`, `OST_ElectricalEquipment`, `OST_ElectricalFixtures`, `OST_LightingFixtures` |
+| Documentation | Sheets, views, grids, levels | `OST_Sheets`, `OST_Views`, `OST_Grids`, `OST_Levels` |
+
+Discipline points to say before building:
+
+- **MEP:** elements belong to systems and are connected. Changing a size or moving one element can resize or move its neighbours. Try on three connected elements first, and count what changed, not what was targeted.
+- **Structure:** an analytical model may follow the physical elements, and rebar is hosted. After a write, check a host and what it hosts.
+- **Rooms and spaces:** a room exists in one phase and can be unplaced or not enclosed. A tool that reads "the room of this door" must say which phase it used.
+
+To find the internal name of a parameter or category for the user's own element, use RevitLookup (references/debugging.md) instead of guessing.
+
+## Verify (5 minutes)
+
+1. The answer names the row of the table it follows, or says why none fits.
+2. The trap of that row is handled in the code and visible in the result message.
+3. The first test is written: three elements on a disposable model, the expected result, and one Ctrl+Z.
+
+
+---
+
 # references/model-traps.md - Card 11 - Model traps: the elements a tool finds are not always the elements the user means
 
 **Status:** From docs (Revit API reference 2026 and Autodesk's Revit help; each fact names its source below). The C# compiles for Revit 2021 to 2027. Nothing on this card has been run in Revit yet. The pyRevit code is not run in Revit either.
@@ -2853,7 +3094,7 @@ A pyRevit script runs as it is; there is nothing to compile or attach to. Print 
 
 # references/pyrevit.md - Card 8 - pyRevit: the engine decides what code is valid
 
-**Status:** Ran in Revit 2024 (pyRevit 6.5.4, IronPython 2.7.12) for the calls the read starter uses: `forms.alert`, `output.print_table`, `output.linkify`, `revit.get_selection()`. Other `forms` members and other years: from docs. Confirm against the pyRevit version installed.
+**Status:** Ran in Revit 2024 (pyRevit 6.5.4, IronPython 2.7.12) for the calls the read starter uses: `forms.alert`, `output.print_table`, `output.linkify`, `revit.get_selection()`. Other `forms` members and other years: from docs. The `forms` members in the table below exist in the pyRevit source at 4.8.16, 5.3.1, 6.5.5 and 7.1.0 (existence only). Confirm against the pyRevit version installed: references/tool-versions.md.
 
 ## Symptom
 
@@ -2867,7 +3108,9 @@ pyRevit runs a script in one of several Python engines. The default is IronPytho
 
 - No special first line: IronPython 2.7 (default).
 - First line `#! python3`: CPython 3.
-- Newer pyRevit releases also offer an IronPython 3 engine, chosen in pyRevit settings or bundle metadata.
+- IronPython 3 is chosen for the whole pyRevit installation when it is attached to Revit, not by a script. Assume it only when the user confirms the office runs it.
+
+Which pyRevit release ships which engine, and what code each engine accepts: references/tool-versions.md. The user can read their pyRevit version and engine in the pyRevit tab > About.
 
 If the engine is unknown, write for IronPython 2.7 and say so.
 
@@ -2931,7 +3174,8 @@ output.print_table(
 Choose `#! python3` only when a CPython-only library is the point of the tool. Costs to state up front:
 
 - Implementing .NET interfaces (such as `IExternalEventHandler` or `IFailuresPreprocessor`) and WPF event binding are less reliable than in IronPython.
-- Some `pyrevit` helper modules behave differently or are unavailable.
+- `pyrevit.forms` is not available: in pyRevit 5.3.1 the import fails, and in 6.5.5 and 7.1.0 every `forms` call raises `PyRevitCPythonNotSupported` (from source). A CPython button cannot show a pyRevit form.
+- Some other `pyrevit` helper modules behave differently or are unavailable.
 - Extra packages must be installed for the interpreter pyRevit uses, on every user's machine.
 
 A common split: keep the Revit-facing button in IronPython, and move heavy data work to a separate CPython step that exchanges files.
@@ -2949,7 +3193,7 @@ MyTools.extension/
       Door Audit.pushbutton/
         script.py
         icon.png          (and icon.dark.png for the dark theme)
-        bundle.yaml       (title, tooltip, author, min_revit_version)
+        bundle.yaml       (title, tooltip, author, min_revit_version, max_revit_version)
   lib/                    (shared modules, importable from every script)
 ```
 

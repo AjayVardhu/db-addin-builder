@@ -64,6 +64,66 @@ jobs:
           ./ipy/net45/ipy.exe -c "import ast, glob; files = glob.glob('skills/db-addin-builder/assets/pyrevit/*.py'); [ast.parse(open(f).read(), f) for f in files]; print('parsed as Python 2.7: %d files' % len(files))"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+  # The pyRevit helpers and starters in each Python engine pyRevit can run them in, outside Revit:
+  # IronPython 2.7.12 (the default), IronPython 3.4.2, and CPython (3.12 ships with pyRevit 5 to 7,
+  # 3.8 stands for the older 4.8 line). The probe prints which code each engine accepts; the table in
+  # references/tool-versions.md is filled from it. None of this proves anything inside Revit.
+  engines:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: IronPython 2.7.12
+            zip: https://github.com/IronLanguages/ironpython2/releases/download/ipy-2.7.12/IronPython.2.7.12.zip
+          - name: IronPython 3.4.2
+            zip: https://github.com/IronLanguages/ironpython3/releases/download/v3.4.2/IronPython.3.4.2.zip
+          - name: CPython 3.8
+            python: '3.8'
+          - name: CPython 3.12
+            python: '3.12'
+    name: engines (${{ matrix.name }})
+    steps:
+      - uses: actions/checkout@v4
+      - if: matrix.python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Find the engine
+        shell: pwsh
+        run: |
+          if ("${{ matrix.zip }}") {
+            Invoke-WebRequest "${{ matrix.zip }}" -OutFile ipy.zip
+            Expand-Archive ipy.zip -DestinationPath ipy
+            $all = Get-ChildItem ipy -Recurse -Filter ipy.exe
+            $exe = ($all | Where-Object { $_.FullName -match '\\net4' } | Select-Object -First 1).FullName
+            if (-not $exe) { $all | ForEach-Object { Write-Output $_.FullName }; Write-Error "no .NET Framework ipy.exe in the download"; exit 1 }
+          } else {
+            $exe = (Get-Command python).Source
+          }
+          Write-Output "engine: $exe"
+          "ENGINE_EXE=$exe" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Which code this engine accepts
+        shell: pwsh
+        run: |
+          & $env:ENGINE_EXE tests/engine_probe.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Starters and helpers parse
+        shell: pwsh
+        run: |
+          & $env:ENGINE_EXE tests/parse_assets.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: The environment check (dbcompat) runs
+        shell: pwsh
+        run: |
+          & $env:ENGINE_EXE tests/ipy_env.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: The interface helper (dbui) runs
+        shell: pwsh
+        run: |
+          & $env:ENGINE_EXE tests/ipy_dbui.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
   # Generates the C# starter, builds it for every Revit year, and for Revit 2024 packages it,
   # runs its installer on the build machine and keeps the package for a test in Revit.
   starter:
