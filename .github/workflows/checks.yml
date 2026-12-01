@@ -69,7 +69,12 @@ jobs:
       - name: The helper runs in IronPython 2.7.12
         shell: pwsh
         run: |
-          Invoke-WebRequest https://github.com/IronLanguages/ironpython2/releases/download/ipy-2.7.12/IronPython.2.7.12.zip -OutFile ipy.zip
+          # GitHub's release downloads sometimes fail with a short-lived link error (618 jwt:expired):
+          # ask again for a fresh link, up to 5 times.
+          for ($try = 1; $try -le 5; $try++) {
+            try { Invoke-WebRequest https://github.com/IronLanguages/ironpython2/releases/download/ipy-2.7.12/IronPython.2.7.12.zip -OutFile ipy.zip -ErrorAction Stop; break }
+            catch { if ($try -eq 5) { throw }; Write-Output "download failed (try $try): $_"; Start-Sleep -Seconds (10 * $try) }
+          }
           Expand-Archive ipy.zip -DestinationPath ipy
           ./ipy/net45/ipy.exe tests/ipy_dbui.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -105,7 +110,12 @@ jobs:
         shell: pwsh
         run: |
           if ("${{ matrix.zip }}") {
-            Invoke-WebRequest "${{ matrix.zip }}" -OutFile ipy.zip
+            # GitHub's release downloads sometimes fail with a short-lived link error (618 jwt:expired):
+            # ask again for a fresh link, up to 5 times.
+            for ($try = 1; $try -le 5; $try++) {
+              try { Invoke-WebRequest "${{ matrix.zip }}" -OutFile ipy.zip -ErrorAction Stop; break }
+              catch { if ($try -eq 5) { throw }; Write-Output "download failed (try $try): $_"; Start-Sleep -Seconds (10 * $try) }
+            }
             Expand-Archive ipy.zip -DestinationPath ipy
             $all = Get-ChildItem ipy -Recurse -Filter ipy.exe
             $exe = ($all | Where-Object { $_.FullName -match '\\net4' } | Select-Object -First 1).FullName

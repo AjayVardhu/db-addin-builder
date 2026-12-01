@@ -3,6 +3,6 @@
 <rect width="1280" height="320" rx="24" fill="none" stroke="#2C3542" stroke-width="2"/>
 <rect x="80" y="80" width="160" height="160" rx="35.2" fill="#1A2029" stroke="#2C3542" stroke-width="2"/><text x="102.4" y="185.60000000000002" font-family="Inter, 'Inter Display', sans-serif" font-weight="800" font-size="80.0" fill="#F5F7FA" letter-spacing="-2">db</text><rect x="192.0" y="169.60000000000002" width="19.2" height="19.2" rx="3.2" fill="#FFB800"/>
 <text x="290" y="160" font-family="Inter, 'Inter Display', sans-serif" font-weight="800" font-size="72" fill="#F5F7FA" letter-spacing="-1.5">db<tspan fill="#FFB800">.</tspan>Addin Builder</text>
-<text x="292" y="212" font-family="Inter, 'Inter Display', sans-serif" font-weight="500" font-size="28" fill="#9AA4B2">Revit tools that don't crash, undo in one step and speak your units.</text>
+<text x="292" y="212" font-family="Inter, 'Inter Display', sans-serif" font-weight="500" font-size="28" fill="#9AA4B2">The Revit rules your AI assistant doesn't know.</text>
 <text x="292" y="252" font-family="Inter, 'Inter Display', sans-serif" font-weight="600" font-size="20" fill="#FFB800" letter-spacing="1">AI SKILL · C# · PYREVIT · DYNAMO · REVIT 2021–2027</text>
 </svg>
