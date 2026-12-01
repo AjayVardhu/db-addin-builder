@@ -158,6 +158,31 @@ class GoodPatternsPass(unittest.TestCase):
         for rule in ("collector-whole-model", "collector-in-loop", "regenerate-in-loop", "collector-no-filter"):
             self.assertIn(rule, speed)
 
+    def test_cards_12_to_14(self):
+        """Families, shared parameters and IFC export: right patterns clean, wrong code caught."""
+        for reference in ("families.md", "shared-parameters.md", "ifc-export.md"):
+            for language, lang, index in (("csharp", "cs", 1), ("python", "pyrevit", 0)):
+                with self.subTest(reference=reference, language=language):
+                    found = [f["rule"] for f in db_check.check_text(code_blocks(reference, language)[index], lang)
+                             if f["severity"] in ("ERROR", "WARN")]
+                    self.assertEqual(found, [])
+        self.assertIn("inactive-symbol", rules(code_blocks("families.md", "csharp")[0], "cs"))
+        self.assertIn("shared-param-file-changed", rules(code_blocks("shared-parameters.md", "csharp")[0], "cs"))
+        self.assertIn("ifc-export-no-transaction", rules(code_blocks("ifc-export.md", "csharp")[0], "cs"))
+
+    def test_card_csharp_is_mirrored_in_compile_check(self):
+        """Every public method in a card's C# is in compile-check/Cards.cs with the same parameters,
+        so CI compiles what the cards teach. The no-install page's code runs as a Revit macro instead."""
+        norm = lambda text: re.sub(r"\s+", " ", text).strip()
+        compiled = norm((ROOT / "compile-check" / "Cards.cs").read_text(encoding="utf-8"))
+        for page in sorted((SKILL / "references").glob("*.md")):
+            if page.name == "no-install.md":
+                continue
+            for block in re.findall(r"```csharp\n(.*?)```", page.read_text(encoding="utf-8"), re.S):
+                for name, args in re.findall(r"public\s+(?:static\s+)?[\w<>\[\], .]+?\s+(\w+)\s*\(([^)]*)\)", block):
+                    with self.subTest(page=page.name, method=name):
+                        self.assertIn(norm("%s(%s)" % (name, args)), compiled)
+
     def test_compile_check_source(self):
         text = (ROOT / "compile-check" / "Cards.cs").read_text(encoding="utf-8")
         self.assertEqual(errors(text, "cs"), [])

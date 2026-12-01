@@ -13,7 +13,7 @@ The skill targets Revit 2021 to 2027. Each card earns evidence per year at three
 
 ## 1. Compiles (C#) - filled by CI
 
-Result of the GitHub run on 28 Nov 2026 (pull request #7): every year built. This covers the C# in `compile-check/Cards.cs` (cards 1 to 7, 9 and 10, and the data exchange pattern; cards 11 and the common jobs members were added on 30 Nov 2026) and the helper `assets/csharp/DbCsv.cs`. It does not cover the pyRevit or Dynamo code, or the project file template in the versions card. The earlier run on 27 Nov 2026 (commit b113f83) covered cards 1 to 7.
+Result of the GitHub run on 28 Nov 2026 (pull request #7): every year built. This covers the C# in `compile-check/Cards.cs` (cards 1 to 7, 9 and 10, and the data exchange pattern; card 11 and the common jobs members were added on 30 Nov 2026, cards 12 to 14 on 1 Dec 2026) and the helper `assets/csharp/DbCsv.cs`. It does not cover the pyRevit or Dynamo code, or the project file template in the versions card. The earlier run on 27 Nov 2026 (commit b113f83) covered cards 1 to 7.
 
 | | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 | 2027 |
 |---|---|---|---|---|---|---|---|
@@ -47,10 +47,18 @@ Write PASS or FAIL with date, Revit build and who ran it. Blank means not run.
 | 9 Picking | pyRevit | | | | | | | |
 | 10 Speed | C# | | | | | | | |
 | 10 Speed | pyRevit | | | | | | | |
+| 11 Model traps | C# | | | | | | | |
+| 11 Model traps | pyRevit | | | | | | | |
+| 12 Families | C# | | | | | | | |
+| 12 Families | pyRevit | | | | | | | |
+| 13 Shared parameters | C# | | | | | | | |
+| 13 Shared parameters | pyRevit | | | | | | | |
+| 14 IFC export | C# | | | | | | | |
+| 14 IFC export | pyRevit | | | | | | | |
 | Data exchange (CSV round trip) | C# | | | | | | | |
 | Data exchange (CSV round trip) | pyRevit | | | | | | | |
-| UX: dark-theme icon | C# | n/a | n/a | n/a | | | | |
-| UX: dark-theme icon | pyRevit | n/a | n/a | n/a | | | | |
+| UI/UX: dark-theme icon | C# | n/a | n/a | n/a | | | | |
+| UI/UX: dark-theme icon | pyRevit | n/a | n/a | n/a | | | | |
 
 For pyRevit rows also note the pyRevit version and engine.
 
@@ -202,6 +210,13 @@ Checked with the C# compiler and stand-in classes shaped like the documented Rev
 - Card 5 `CheckoutElements`, card 6 disabled main window, card 2 group example: compile in `compile-check/Cards.cs` (CI); not run in Revit.
 - Benchmark v0.2 on Claude Sonnet 5.5: static check 10 of 10 with the skill, 4 of 10 without ([results](benchmark/results/2026-12-01-claude-sonnet-5.5/README.md)). Static only.
 
+### 1 Dec 2026 - cards 12, 13 and 14 (families, shared parameters, IFC export)
+
+- Written from Autodesk's API reference (2026), the Revit API Developer's Guide, the Autodesk Platform Services blog and the pyRevit 6.5.5 source; each card lists its sources. From docs.
+- The C# of the three cards: Compiles for 2021 to 2027 in `compile-check/Cards.cs` (CI). Card 13 uses `BuiltInParameterGroup` for 2021 and `GroupTypeId` from 2022.
+- Safety check: three new rules (`inactive-symbol`, `shared-param-file-changed`, `ifc-export-no-transaction`); each card's wrong code is caught and its right pattern is clean (`tests/test_tools.py`).
+- Not run in Revit: every behaviour on cards 12 to 14.
+
 ## Revit tests waiting for a session (Phase 2 and 3)
 
 The steps, with the expected result of each, are in `revit-tests/TEST-SESSION.md`. GitHub builds both downloads on every push: `MyTools-pyRevit-tests` (from `tools/make_test_extension.py`) and `DbTestAddin-Revit2024`.
@@ -214,6 +229,7 @@ The steps, with the expected result of each, are in `revit-tests/TEST-SESSION.md
 | Interface kit | the **Set With Window** button (`--kind window` starter), and the scope question in both starters | Test T1w and T1 steps 1 to 1b: the dialog opens, previews, Enter and Esc, remembered value, OK greyed out, one Undo entry, readable in the user's theme |
 | Card 11, model traps | none yet | Whether each trap behaves as the documentation says, and the exact messages Revit shows for groups |
 | Card 10, speed | none yet | Needs a large model and timings before and after |
+| Cards 12 to 14: families, shared parameters, IFC export | none yet | Each card's Verify section is the test to build: an inactive type placed, a reload that keeps project values, the shared parameter file setting unchanged, an IFC export with no Undo entry |
 | C# starter | the `DbTestAddin-Revit2024` package built by GitHub | The add-in loads in Revit 2024; the four commands behave as the Verify list in `references/debugging.md` says (cards 1, 2, 9 in C#) |
 
 ### Modeless safety follow-up

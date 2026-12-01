@@ -1,6 +1,6 @@
 ---
 name: db-addin-builder
-description: Plan, design, build, fix, review and release tools for Autodesk Revit in C#, pyRevit or Dynamo so they are safe inside Revit - no crashes from modeless windows, one undo step, project units, handled warnings, worksharing skips, progress with cancel, correct builds per Revit year. Use for any Revit API code, pyRevit script or bundle, Revit dialog or form, .csproj or .addin file; when deciding whether a Revit tool is worth building, or checking a plan or an add-in's architecture; when a Revit tool crashes, freezes, is slow or misbehaves, or an error is pasted from Revit, pyRevit, Dynamo, Visual Studio or a build; when reviewing a Revit tool, script, pull request, or a screenshot of its dialog or ribbon; when a tool reads or writes Excel or CSV; when continuing work on an existing tool or moving a Dynamo graph or old tool to pyRevit, C# or a newer Revit year; and when an architect or BIM coordinator with no coding background wants to build a Revit tool with AI.
+description: Plan, design, build, fix, review and release tools for Autodesk Revit in C#, pyRevit or Dynamo so they are safe inside Revit - no crashes from modeless windows, one undo step, project units, handled warnings, worksharing skips, progress with cancel, correct builds per Revit year. Use for any Revit API code, pyRevit script or bundle, Revit dialog or form, .csproj or .addin file; when deciding whether a Revit tool is worth building, or checking a plan or an add-in's architecture; when a Revit tool crashes, freezes, is slow or misbehaves, or an error is pasted from Revit, pyRevit, Dynamo, Visual Studio or a build; when reviewing a Revit tool, script, pull request, or a screenshot of its dialog or ribbon, or designing its UI/UX; when a tool reads or writes Excel or CSV; when continuing work on an existing tool or moving a Dynamo graph or old tool to pyRevit, C# or a newer Revit year; and when an architect or BIM coordinator with no coding background wants to build a Revit tool with AI.
 ---
 
 # db.Addin Builder
@@ -15,7 +15,7 @@ People arrive at any stage, with anything from a rough idea to a failing tool. D
 |---|---|---|
 | A problem or idea, no code | To know if and what to build | Get the missing facts first, one question at a time: references/ask-first.md. Then follow references/plan-review.md: the job today, whether Revit or the office already does it, then Build, Narrow or Use what exists, in its report format. |
 | A described tool or a written plan, no code | A design, or a check of the plan | Follow references/plan-review.md steps 4 and 5: size, route, one real run from click to result, cards, risks, first test. Use references/ux-defaults.md for the run. |
-| A new window, dialog or ribbon layout to design | A screen that is clear and safe to use | Start from a screen the user already knows: references/ux-patterns.md (which Revit dialog to follow, four ready screens, the words, and how to improve it with users' feedback). Show the screen as text before coding. Apply references/ux-defaults.md (scope shown before writing, preview, units, Revit words, Cancel changes nothing), then score your own draft with the checklist in references/ux-review.md before showing it. |
+| A new window, dialog or ribbon layout to design (UI/UX) | A screen that is clear and safe to use | Start from a screen the user already knows: references/ux-patterns.md (which Revit dialog to follow, four ready screens, the words, and how to improve it with users' feedback). Show the screen as text before coding. Apply references/ux-defaults.md (scope shown before writing, preview, units, Revit words, Cancel changes nothing), then score your own draft with the checklist in references/ux-review.md before showing it. |
 | A tool for a team or office, or a question about structure | An architecture that will last | Follow references/architecture.md: size the tool first, then only the checks for that size (logic apart from Revit calls, startup, stored data, settings, events, one codebase for all years, install and update). |
 | A tool half built, or an existing tool to extend | To continue without breaking what works | Follow the command from its button to every model change. Write down what it does today, keep the choices already made, and change the smallest part that does the job. For a tool other people use, also check its structure, Revit years and install with references/architecture.md. |
 | A clear request | Code | Sections 1 to 6 below. |
@@ -62,6 +62,9 @@ Then write the target line from references/ask-first.md: what is known, and ever
 | A common job (renumber, set or copy a parameter, sheets from a list, rename views, place views, batch export, delete or purge, health report), a vague request, or elements of structure or MEP | references/recipes.md |
 | "All" elements of a kind from the whole model, a count that must match a schedule, groups, linked models, design options, phases, pinned elements, nested families, or a type parameter | references/model-traps.md |
 | Reading or writing Excel or CSV, or exporting a list and importing it back | references/data-exchange.md |
+| Loading, reloading, placing or editing a family, `FamilySymbol`, `NewFamilyInstance`, `EditFamily`, or a family document | references/families.md |
+| Shared parameters, a shared parameter file, adding a parameter to categories, project parameters, or a parameter found by GUID | references/shared-parameters.md |
+| Exporting to IFC, IFC export settings, or a batch IFC export | references/ifc-export.md |
 | Moving a Dynamo graph to pyRevit or C#, or an existing tool to a newer Revit year | references/upgrade.md |
 | More than one Revit year, "any version", or a member that may not exist in the target year | references/version-matrix.md |
 | A pyRevit version, a Python engine (IronPython 2.7, IronPython 3, CPython), a Dynamo version, or which Visual Studio or .NET SDK a build needs | references/tool-versions.md |
@@ -70,14 +73,14 @@ Then write the target line from references/ask-first.md: what is known, and ever
 | Starting a C# add-in, building or installing it, an add-in that does not appear in Revit, breakpoints | references/debugging.md |
 | Any pyRevit script, bundle or form | references/pyrevit.md |
 | Any dialog, message, ribbon button or icon | references/ux-defaults.md |
-| Designing or building a dialog or window, choosing its layout or wording, a tool that needs input from the user, or feedback from users about a screen | references/ux-patterns.md |
+| Designing or building a dialog or window (UI/UX), choosing its layout or wording, a tool that needs input from the user, or feedback from users about a screen | references/ux-patterns.md |
 | A tool with several commands, a tool other people will use, stored data, settings, startup code, events, or a review of an add-in's structure | references/architecture.md |
 | The user is not a programmer, or asks where to put a file or how to run it | references/beginner.md |
 | The user cannot install anything, has only a chat assistant, or asks for Dynamo or a macro | references/no-install.md |
 | An error message from Revit, pyRevit, Visual Studio or a build | references/errors.md (or run scripts/db_decode.py) |
 | Checking code when you cannot run the safety check script | references/safety-check.md |
 | Reviewing an existing tool, add-in, script or pull request | references/review.md |
-| Judging or improving a dialog, window, message or ribbon button | references/ux-review.md |
+| Judging or improving the UI/UX of a dialog, window, message or ribbon button | references/ux-review.md |
 | Deciding whether and how to build a tool, or checking a plan | references/plan-review.md |
 | Being stuck, a second opinion, or handing the work to someone else | references/verify-and-resume.md |
 
