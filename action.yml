@@ -1,5 +1,5 @@
 name: db.Addin Builder safety check
-description: Checks Revit add-in code (C#, pyRevit, Dynamo) for faults that compile fine and fail inside Revit, and prints them as GitHub annotations. Files with no Revit code are left out.
+description: Finds faults in Revit add-in code (C#, pyRevit, Dynamo) that compile fine but fail inside Revit.
 branding:
   icon: check-circle
   color: gray-dark
