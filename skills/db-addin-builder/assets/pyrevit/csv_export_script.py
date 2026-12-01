@@ -25,8 +25,9 @@ output = script.get_output()
 
 
 def model_name(document):
-    """Which model the file came from. A copy of a model keeps the same UniqueIds, so the import checks this."""
-    return document.PathName or document.Title
+    """Which model the file came from. A copy of a model keeps the same UniqueIds, so the import checks this.
+    Workshared and cloud models are named by their central or cloud path, so a colleague's export matches."""
+    return dbcompat.model_key(document)
 
 
 def cell_text(param):

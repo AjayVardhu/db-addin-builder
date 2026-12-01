@@ -27,7 +27,7 @@ If unsure, ask one question: "Who else will run this, and on how many machines?"
 
 - **Symptom:** Revit takes noticeably longer to start after the add-in is installed, for every user, every day.
 - **Wrong:** `IExternalApplication.OnStartup` reads files, calls a server, checks a licence online, loads large libraries or builds windows.
-- **Right:** `OnStartup` creates the ribbon and returns. Everything else loads the first time a command runs. Never show a dialog at startup. In pyRevit, keep `startup.py` and hooks minimal for the same reason.
+- **Right:** `OnStartup` creates the ribbon and returns. Everything else loads the first time a command runs. Never show a dialog at startup. In pyRevit, keep `startup.py` and hooks minimal for the same reason. One exception: a docked panel must be registered at startup (card 15, references/docked-panels.md). Register it hidden, build only its controls, and load no model data until it is shown.
 - **Verify:** time Revit's start with and without the add-in. The difference should not be noticeable.
 
 ## A3 - No documents or elements kept in static state

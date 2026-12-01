@@ -503,6 +503,87 @@ ERRORS = [
         "sample": "UnicodeEncodeError: 'ascii' codec can't encode character '\\u65E5' in position 9: ordinal not in "
                   "range(128)",
     },
+    {
+        "id": "symbol-not-active",
+        "title": "Family type placed before it was activated",
+        "patterns": [r"symbol is not active"],
+        "where": "C# or pyRevit, NewFamilyInstance",
+        "cause": "A family type that no instance in the model uses is inactive until something activates it, and "
+                 "NewFamilyInstance refuses an inactive type.",
+        "fix": "Inside the transaction, before placing: if not symbol.IsActive, call symbol.Activate() and "
+               "doc.Regenerate().",
+        "card": "references/families.md (card 12)",
+        "check": "Delete every instance of a door type, then run the tool with that type: it places the door, and one "
+                 "Ctrl+Z removes it.",
+        "source": "https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/4a037d33-8251-2a50-5470-c98320e2faff.htm",
+        "evidence": "From docs",
+        "sample": "Autodesk.Revit.Exceptions.ArgumentException: The symbol is not active. Parameter name: symbol",
+    },
+    {
+        "id": "editfamily-in-transaction",
+        "title": "EditFamily called while a transaction is open",
+        "patterns": [r"currently modifiable.*EditFamily", r"before calling EditFamily"],
+        "where": "C# or pyRevit, editing a loaded family",
+        "cause": "doc.EditFamily (and reloading the family into the project) needs the project to have no open "
+                 "transaction. The command's transaction was still open.",
+        "fix": "Commit or roll back the project's transaction first. Edit the family in its own transaction on the "
+               "family document, close it, then load it back with an IFamilyLoadOptions.",
+        "card": "references/families.md (card 12)",
+        "check": "Run the edit-and-reload on a family: no family document is left open, and the project gets one "
+                 "Undo entry.",
+        "source": "https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/56e636ee-5008-0ee5-9d6c-5f622dedfbcb.htm",
+        "evidence": "From docs",
+        "sample": "Autodesk.Revit.Exceptions.InvalidOperationException: The document is currently modifiable! Close "
+                  "the transaction before calling EditFamily.",
+    },
+    {
+        "id": "ifc-export-no-transaction",
+        "title": "IFC export without an open transaction",
+        "patterns": [r"forbidden because the document has no open transaction", r"\bIFC\b"],
+        "where": "C# or pyRevit, Document.Export with IFCExportOptions",
+        "cause": "IFC export may change the document while it works, so Revit requires an open transaction, even "
+                 "though PDF and DWG export do not.",
+        "fix": "Start a transaction, call doc.Export(folder, name, options), then roll the transaction back so the "
+               "model is unchanged and nothing lands in the Undo list.",
+        "card": "references/ifc-export.md (card 14)",
+        "check": "Export a 3D view: the .ifc file is written, and the Undo list has no Export IFC entry.",
+        "source": "https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/7efa4eb3-8d94-b8e7-f608-3dbae751331d.htm",
+        "evidence": "From docs",
+        "sample": "Autodesk.Revit.Exceptions.ModificationOutsideTransactionException: Modifying  is forbidden because "
+                  "the document has no open transaction. (IFC export)",
+    },
+    {
+        "id": "dockable-pane-registered",
+        "title": "Docked panel registered twice",
+        "patterns": [r"dockable pane .*already been registered", r"already been registered"],
+        "where": "C# add-in or pyRevit startup.py",
+        "cause": "Revit accepts one registration per panel id per session. The registration ran a second time: "
+                 "from a ribbon command clicked again, or from pyRevit's startup.py after a reload.",
+        "fix": "Register once at start-up: C# in IExternalApplication.OnStartup; pyRevit only when "
+               "forms.is_registered_dockable_panel(PanelType) is False. Keep one fixed GUID per panel.",
+        "card": "references/docked-panels.md (card 15)",
+        "check": "Reload pyRevit (or restart Revit for C#): no error, and the panel opens where the user left it.",
+        "source": "https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/3c913e04-4444-319e-04bb-61a4784b5d4d.htm",
+        "evidence": "From docs",
+        "sample": "Autodesk.Revit.Exceptions.ArgumentException: A dockable pane with identifier "
+                  "6f1c2a4e-3b7d-4c55-9a0e-2d8b7f41c9a3 has already been registered.",
+    },
+    {
+        "id": "dockable-pane-not-created",
+        "title": "Docked panel asked for with no model open",
+        "patterns": [r"dockable pane has not been created yet"],
+        "where": "C# or pyRevit, GetDockablePane or open_dockable_panel",
+        "cause": "Revit creates add-in panels only when a model is open. With no model open, the panel does not exist "
+                 "yet, even though it is registered.",
+        "fix": "Show the panel only from a ribbon button (available only with a model open), and catch the error "
+               "with a message: \"Open a project first.\"",
+        "card": "references/docked-panels.md (card 15)",
+        "check": "Close every model and click the panel button: a plain message, no error window.",
+        "source": "https://forums.autodesk.com/t5/revit-api-forum/getdockablepane-throws-exception-when-no-document-open/m-p/9058347",
+        "evidence": "From forum",
+        "sample": "Autodesk.Revit.Exceptions.ArgumentException: The requested dockable pane has not been created "
+                  "yet. Parameter name: id",
+    },
 ]
 
 REQUIRED = ("id", "title", "patterns", "where", "cause", "fix", "card", "check", "source", "evidence", "sample")

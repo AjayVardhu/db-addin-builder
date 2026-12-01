@@ -26,7 +26,7 @@ The skill is built for progressive loading, so a long chat does not carry pages 
 |---|---|---|
 | `SKILL.md` front matter (name, description) | 1 paragraph | Always: the host uses it to decide whether the skill applies |
 | `SKILL.md` body | about 155 lines | When the skill applies: the stage table (section 0), the questions to ask first (section 1), the **card index** (section 2), the twelve always-on rules (section 3), the checks before handing code over (sections 4 to 6) and what to do beyond the skill's scope (section 7) |
-| `references/*.md` | 32 pages, one job each | Only the pages whose row in the card index matches the task. A request to add a shared parameter opens card 13 and nothing about IFC or modeless windows |
+| `references/*.md` | 33 pages, one job each | Only the pages whose row in the card index matches the task. A request to add a shared parameter opens card 13 and nothing about IFC or docked panels |
 | `scripts/*.py` | 5 scripts | Run, not read: the assistant calls them and reads their output |
 | `assets/` | starters and helpers | Copied into the user's project when a new tool starts |
 
@@ -41,7 +41,7 @@ Two other forms exist for hosts without skill support. Neither is loaded by a ho
 
 | Folder | What it holds |
 |---|---|
-| `skills/db-addin-builder/` | The skill: `SKILL.md`, `references/` (14 rule cards and the stage guides), `scripts/`, `assets/` |
+| `skills/db-addin-builder/` | The skill: `SKILL.md`, `references/` (15 rule cards and the stage guides), `scripts/`, `assets/` |
 | `compile-check/` | `Cards.cs`, the C# of every card in one project, compiled by CI against each Revit year's API |
 | `tests/` | Unit tests for the scripts, the starters and the cards' code; checks that generated files are current |
 | `revit-tests/` | The written test session for Revit, and the test buttons it installs |

@@ -13,7 +13,7 @@ The skill targets Revit 2021 to 2027. Each card earns evidence per year at three
 
 ## 1. Compiles (C#) - filled by CI
 
-Result of the GitHub run on 28 Nov 2026 (pull request #7): every year built. This covers the C# in `compile-check/Cards.cs` (cards 1 to 7, 9 and 10, and the data exchange pattern; card 11 and the common jobs members were added on 30 Nov 2026, cards 12 to 14 on 1 Dec 2026) and the helper `assets/csharp/DbCsv.cs`. It does not cover the pyRevit or Dynamo code, or the project file template in the versions card. The earlier run on 27 Nov 2026 (commit b113f83) covered cards 1 to 7.
+Result of the GitHub run on 28 Nov 2026 (pull request #7): every year built. This covers the C# in `compile-check/Cards.cs` (cards 1 to 7, 9 and 10, and the data exchange pattern; card 11 and the common jobs members were added on 30 Nov 2026, cards 12 to 15 on 1 Dec 2026) and the helper `assets/csharp/DbCsv.cs`. It does not cover the pyRevit or Dynamo code, or the project file template in the versions card. The earlier run on 27 Nov 2026 (commit b113f83) covered cards 1 to 7.
 
 | | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 | 2027 |
 |---|---|---|---|---|---|---|---|
@@ -55,6 +55,8 @@ Write PASS or FAIL with date, Revit build and who ran it. Blank means not run.
 | 13 Shared parameters | pyRevit | | | | | | | |
 | 14 IFC export | C# | | | | | | | |
 | 14 IFC export | pyRevit | | | | | | | |
+| 15 Docked panels | C# | | | | | | | |
+| 15 Docked panels | pyRevit | | | | | | | |
 | Data exchange (CSV round trip) | C# | | | | | | | |
 | Data exchange (CSV round trip) | pyRevit | | | | | | | |
 | UI/UX: dark-theme icon | C# | n/a | n/a | n/a | | | | |
@@ -217,6 +219,13 @@ Checked with the C# compiler and stand-in classes shaped like the documented Rev
 - Safety check: three new rules (`inactive-symbol`, `shared-param-file-changed`, `ifc-export-no-transaction`); each card's wrong code is caught and its right pattern is clean (`tests/test_tools.py`).
 - Not run in Revit: every behaviour on cards 12 to 14.
 
+### 1 Dec 2026 - card 15 (docked panels), cloud models, and the audit of cards 1 to 14
+
+- Card 15 written from Autodesk's API reference (2026), the Revit API Developer's Guide, the Autodesk forum and the pyRevit source of 4.8.16, 5.3.1, 6.5.5 and 7.1.0. From docs. C#: Compiles for 2021 to 2027 in `compile-check/Cards.cs` (CI).
+- `assets/pyrevit/panel_startup.py` runs outside Revit with stand-ins (`tests/test_panel.py`): registered once across a reload, Apply disabled with no project or a family open, the model name follows `ViewActivated`, the work runs on the model active when Revit runs it, one request at a time, a refused request re-enables Apply. `panel_ui.xaml` is loaded by WPF in CI. It parses in IronPython 2.7.12, IronPython 3.4.2, CPython 3.8 and 3.12. Not run in Revit; test T4p is written.
+- `dbcompat.model_key` (central or cloud path for workshared and cloud models) runs with stand-ins in every engine (`tests/ipy_env.py`); the CSV round trip uses it, so an export by a colleague from the same central model is accepted. Not run on a workshared or cloud model.
+- Card 4 has a pyRevit pattern; cards 1 to 6 have their sources listed. Checker: `dockable-pane-not-at-startup`, `dockable-pane-random-id`, `dockable-pane-no-guard`. Decoder: five messages for cards 12, 14 and 15.
+
 ## Revit tests waiting for a session (Phase 2 and 3)
 
 The steps, with the expected result of each, are in `revit-tests/TEST-SESSION.md`. GitHub builds both downloads on every push: `MyTools-pyRevit-tests` (from `tools/make_test_extension.py`) and `DbTestAddin-Revit2024`.
@@ -229,6 +238,7 @@ The steps, with the expected result of each, are in `revit-tests/TEST-SESSION.md
 | Interface kit | the **Set With Window** button (`--kind window` starter), and the scope question in both starters | Test T1w and T1 steps 1 to 1b: the dialog opens, previews, Enter and Esc, remembered value, OK greyed out, one Undo entry, readable in the user's theme |
 | Card 11, model traps | none yet | Whether each trap behaves as the documentation says, and the exact messages Revit shows for groups |
 | Card 10, speed | none yet | Needs a large model and timings before and after |
+| Card 15, docked panel | the **Open Panel** button and the extension's `startup.py` | Test T4p: opens tabbed, names the model, writes to the active model only, disabled with no model, survives a pyRevit reload, remembers where it was docked |
 | Cards 12 to 14: families, shared parameters, IFC export | none yet | Each card's Verify section is the test to build: an inactive type placed, a reload that keeps project values, the shared parameter file setting unchanged, an IFC export with no Undo entry |
 | C# starter | the `DbTestAddin-Revit2024` package built by GitHub | The add-in loads in Revit 2024; the four commands behave as the Verify list in `references/debugging.md` says (cards 1, 2, 9 in C#) |
 

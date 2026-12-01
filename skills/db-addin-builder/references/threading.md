@@ -1,6 +1,6 @@
 # Card 1 - Modeless windows and the API context
 
-**Status:** C# pattern: From docs. pyRevit pattern: Untested.
+**Status:** From docs (Revit API reference 2026 and Developer's Guide; sources below). C#: Compiles 2021-2027. pyRevit: the window's logic runs outside Revit with stand-ins (`tests/test_modeless.py`). Not yet run in Revit by this project; test T4 in revit-tests/TEST-SESSION.md is written for it. A window that stays docked in Revit's frame follows references/docked-panels.md (card 15).
 
 **Guards for a window that writes:** the external event alone stops the crash; these stop wrong edits. Tie the work to the document and elements the user saw, and refuse to write if the user has switched to another model. Recheck the values just before writing and refuse a stale preview. Let only one Apply run at a time; a second click must not replace the first. Before handing the tool over, check switching models, closing the window and Ctrl+Z in Revit.
 
@@ -134,6 +134,12 @@ def apply_click(self, sender, args):
 The complete button is `assets/pyrevit/modeless_script.py` with `assets/pyrevit/modeless_ui.xaml`: copy them into a button folder as `script.py` and `ui.xaml`, with the `bundle.yaml` above. It refuses to open when the persistent engine did not take effect, guards the opening document, lets one Apply run at a time, cancels a queued Apply on close and skips elements owned by other users. It applies to the selection **when Revit starts Apply** in the original model. That is not the same contract as editing a previously displayed element. For a tool with a preview, freeze the preview's document, element IDs and relevant values and recheck them before the transaction, as in the C# excerpt. Never substitute the latest selection for an approved preview.
 
 If the user does not need to work in Revit while the window is open, use a modal dialog and avoid this event/engine machinery.
+
+## Sources
+
+- `ExternalEvent.Create`, `ExternalEvent.Raise` returning `ExternalEventRequest`, `IExternalEventHandler.Execute` and `GetName` (API reference 2026).
+- Modeless dialogs reach the API through the `Idling` event or an `ExternalEvent`: Revit API Developer's Guide, "External Events" and "Dockable Dialog Panes".
+- That pyRevit needs a persistent engine for a window that outlives its script: the pyRevit source, read for `tests/test_modeless.py` and the starter `assets/pyrevit/modeless_script.py`.
 
 ## Verify on disposable models
 

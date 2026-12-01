@@ -68,7 +68,7 @@ doc = revit.doc
 
 # ---- Export: one row per element, the UniqueId first -------------------------
 doors = DB.FilteredElementCollector(doc).OfCategory(DB.BuiltInCategory.OST_Doors).WhereElementIsNotElementType()
-source = doc.PathName or doc.Title                 # the import refuses a file from another model
+source = dbcompat.model_key(doc)                   # the import refuses a file from another model
 rows = [["UniqueId", "Mark", "Mark (exported, do not edit)", "Model (read only)"]]
 for door in doors:
     mark = dbcompat.find_param(door, DB.BuiltInParameter.ALL_MODEL_MARK)
@@ -99,7 +99,7 @@ if len(rows) < 2:
 columns, missing = dbcsv.column_map(rows[0], ["UniqueId", "Mark", "Mark (exported, do not edit)", "Model (read only)"])
 if missing:
     forms.alert("The file has no '{}' column. Export again. Nothing was changed.".format(missing[0]), exitscript=True)
-if set(dbcsv.cell(r, columns["Model (read only)"]) for r in rows[1:]) != {doc.PathName or doc.Title}:
+if set(dbcsv.cell(r, columns["Model (read only)"]) for r in rows[1:]) != {dbcompat.model_key(doc)}:
     forms.alert("This file was exported from another model. Nothing was changed.", exitscript=True)
 
 planned, skipped = [], []
@@ -136,7 +136,7 @@ Copy `assets/csharp/DbCsv.cs` into the project. It needs no package and builds f
 
 ```csharp
 // Export
-string source = string.IsNullOrEmpty(doc.PathName) ? doc.Title : doc.PathName;
+string source = Worksharing.ModelKey(doc);                  // card 5: central or cloud path, else file or title
 var rows = new List<IList<string>> { new[] { "UniqueId", "Mark", "Mark (exported, do not edit)", "Model (read only)" } };
 foreach (Element door in new FilteredElementCollector(doc)
              .OfCategory(BuiltInCategory.OST_Doors).WhereElementIsNotElementType())
@@ -154,7 +154,7 @@ if (read.Count < 2) { /* show: "The file has no data rows."; stop */ }
 Dictionary<string, int> columns = Db.DbCsv.ColumnMap(read[0]);
 foreach (string need in new[] { "UniqueId", "Mark", "Mark (exported, do not edit)", "Model (read only)" })
     if (!columns.ContainsKey(need)) { /* say which column is missing; stop */ }
-// Refuse the file when any row's "Model (read only)" differs from this document's PathName (or Title).
+// Refuse the file when any row's "Model (read only)" differs from Worksharing.ModelKey(doc).
 
 var planned = new List<KeyValuePair<Parameter, string>>();
 var skipped = new List<string>();                          // shown in the result, with the reason
@@ -194,7 +194,7 @@ Ask for the file with `Microsoft.Win32.SaveFileDialog` / `OpenFileDialog` (WPF) 
 - Parameters that point to another element (a level, a type, a phase): export the name as a read-only column. Do not write them from text in a first version.
 - Skip and report: read-only parameters, missing parameters, elements owned by someone else (references/worksharing.md), values Revit refuses (`Set` returned false).
 - Three different things: an empty cell whose twin has a value is a deliberate clear (say so in the question: "4 cells are empty in the file and will be cleared"); an empty cell whose twin is empty is unchanged; a row that ends before a column has no cell there, so leave that value alone (`dbcsv.cell` and `DbCsv.Cell` return nothing for it). A missing column stops the import with a message.
-- Record the source model in the file (`doc.PathName`, or the title for an unsaved model) and refuse a file from another model. Refuse two rows with the same `UniqueId`, and two columns with the same header.
+- Record the source model in the file with `dbcompat.model_key(doc)` (C#: `ModelKey` on card 5) and refuse a file from another model. It names a workshared model by its central model and a cloud model by its cloud path, because every user's local copy has its own file path: a file a colleague exported from the same project is accepted, a file from a copy of the project is refused. Refuse two rows with the same `UniqueId`, and two columns with the same header.
 
 **What Excel does to a CSV**
 
