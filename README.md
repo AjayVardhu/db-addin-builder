@@ -5,7 +5,7 @@
 <h1 align="center">db.Addin Builder</h1>
 
 <p align="center">
-  <b>The Revit rules your AI assistant does not know.<br>Tools that do not crash Revit, undo in one step, speak the project's units and report exactly what changed.</b>
+  <b>The Revit rules your AI assistant does not know.<br>Plan, build, check and fix Revit tools with any AI assistant, from idea to release.</b>
 </p>
 
 <p align="center">
@@ -23,7 +23,7 @@
   <img src="https://img.shields.io/badge/version-0.7-12161D.svg" alt="Version 0.7">
 </p>
 
-db.Addin Builder is an open-source skill that teaches an AI assistant how Autodesk® Revit® behaves, so the tool it writes for you follows Revit's rules and not only the compiler's. It is for architects and BIM coordinators who have never coded, and for developers who ship add-ins to whole offices. It works in **C#, pyRevit and Dynamo**, for **Revit 2021 to 2027**, on **new tools, half-built tools and tools that already exist**.
+db.Addin Builder is an open-source skill that teaches an AI assistant how Autodesk® Revit® behaves, so the tool it writes for you follows Revit's rules and not only the compiler's: it does not crash Revit, undoes in one step, speaks the project's units and reports exactly what changed. It is for architects and BIM coordinators who have never coded, and for developers who ship add-ins to whole offices. It works in **C#, pyRevit and Dynamo**, for **Revit 2021 to 2027**, on **new tools, half-built tools and tools that already exist**.
 
 - **15 rule cards** for what breaks inside Revit: one-step Undo, project units, floating windows and docked panels, workshared and cloud models, warning dialogs, progress and Cancel, picking, speed, model traps such as links, groups and design options, and the everyday BIM jobs of families, shared parameters and IFC export.
 - **It asks before it builds.** One question at a time, it tells you where in Revit to find the answer, and it suggests one when you do not know. No guessed Revit year, no guessed scope.
