@@ -21,6 +21,12 @@ body:
         - 6 Progress and cancel
         - 7 Versions (build and install)
         - 8 pyRevit engine and forms
+        - 9 Picking (Esc)
+        - 10 Speed
+        - 11 Model traps
+        - 12 Families
+        - 13 Shared parameters
+        - 14 IFC export
     validations:
       required: true
   - type: dropdown

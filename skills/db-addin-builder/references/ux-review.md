@@ -1,4 +1,4 @@
-# Review and improve a Revit tool's interface
+# Review and improve a Revit tool's UI/UX
 
 **Status:** Checklist built from references/ux-defaults.md (established usability principles mapped to Revit by the author). Theme and icon notes: From docs. No review has been compared against real users yet.
 
