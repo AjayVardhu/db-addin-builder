@@ -1,6 +1,6 @@
 # When nothing can be installed: Dynamo Python and Revit macros
 
-**Status:** From docs. Untested. Dynamo's Python engine differs by Revit year; confirm on the user's machine.
+**Status:** From docs. Not yet run in Revit or Dynamo by this project. Dynamo's Python engine differs by Revit year; confirm on the user's machine.
 
 Many office users cannot install pyRevit, Visual Studio or the .NET SDK. Two routes need nothing beyond Revit itself. Ask "Can you install software on your computer?" before choosing a route. If the answer is no:
 

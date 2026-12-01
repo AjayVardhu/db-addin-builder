@@ -92,7 +92,7 @@ Do not rewrite them.
 | 4. Result | `output.print_table` with `output.linkify`, and `dbui.group_reasons(skipped)` | `Tools.Report(title, headline, skipped)` |
 | Remembered values | `dbui.Settings("<tool name>")`, a small file per user in `%APPDATA%\MyRevitTools` | A per-user file under `%APPDATA%`: references/architecture.md A5 |
 
-Keep a dialog **modal** (Revit waits while it is open) unless the user must work in Revit while it stays open. A modal dialog writes after it closes, inside the command, and needs none of card 1. A window that stays open needs all of card 1 (references/threading.md).
+Keep a dialog **modal** (Revit waits while it is open) unless the user must work in Revit while it stays open. A modal dialog writes after it closes, inside the command, and needs none of card 1. A window that stays open needs all of card 1 (references/threading.md). A tool the user keeps beside the model all day, across projects, belongs in a docked panel like Properties: references/docked-panels.md (card 15), with the same words and defaults as a dialog and the model's name always on show.
 
 ## Words to use
 

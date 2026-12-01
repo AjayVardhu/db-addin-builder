@@ -27,6 +27,7 @@ body:
         - 12 Families
         - 13 Shared parameters
         - 14 IFC export
+        - 15 Docked panels
     validations:
       required: true
   - type: dropdown

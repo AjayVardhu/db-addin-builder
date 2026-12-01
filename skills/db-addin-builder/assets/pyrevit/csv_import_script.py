@@ -30,7 +30,7 @@ DOORS = DB.ElementId(DB.BuiltInCategory.OST_Doors)
 
 
 def model_name(document):
-    return document.PathName or document.Title
+    return dbcompat.model_key(document)
 
 
 def stop(message):

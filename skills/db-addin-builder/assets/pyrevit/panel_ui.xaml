@@ -1,0 +1,11 @@
+<Page xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Title="Set Comments">
+    <StackPanel Margin="10">
+        <TextBlock x:Name="model_tb" Text="Open a project to use this panel." FontWeight="SemiBold" Margin="0,0,0,8" TextWrapping="Wrap"/>
+        <TextBlock Text="Comments value for the selected elements:" Margin="0,0,0,4" TextWrapping="Wrap"/>
+        <TextBox x:Name="value_tb" Text="" Margin="0,0,0,8"/>
+        <Button x:Name="apply_btn" Content="Apply to selection" Click="apply_click" Height="28" IsEnabled="False"/>
+        <TextBlock x:Name="status_tb" Text="Select elements in Revit, then click Apply." Margin="0,8,0,0" TextWrapping="Wrap"/>
+    </StackPanel>
+</Page>

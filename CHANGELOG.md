@@ -4,12 +4,22 @@ All notable changes to db.Addin Builder. Dates are when the change reached `main
 
 ## 0.7.0 - 1 December 2026
 
+Docked panels, cloud models and an audit of every card, before the release:
+
+- **Card 15 Docked panels**: a panel in Revit's frame like Properties. Registered once at startup with a fixed id (C# `OnStartup`; pyRevit `startup.py` behind `is_registered_dockable_panel`), hidden until opened, tabbed behind the Project Browser, follows the active model through `ViewActivated`, writes through an external event, disabled with no project open. C# and pyRevit; sources from the 2026 API reference, the Developer's Guide and the pyRevit source of 4.8.16 to 7.1.0; C# compiled for 2021 to 2027.
+- Complete pyRevit panel in `assets/pyrevit/` (`panel_startup.py`, `panel_ui.xaml`, `panel_open_script.py`), tested with stand-ins (`tests/test_panel.py`), its XAML loaded by WPF in CI, and added to the Revit test download with test T4p.
+- Choosing the window: SKILL.md section 1, ask-first question 7, the UI/UX patterns page and PROMPT.md offer no window, a dialog, a floating window or a docked panel, with a suggestion for each. Architecture A2 names the panel as the one thing registered at startup.
+- **Cloud models** (Autodesk Docs, BIM 360) on card 5: `doc.PathName` is not a folder; one model name for every user's local copy (`dbcompat.model_key`, C# `ModelKey`). The Excel/CSV round trip now names the model this way, so a file a colleague exported from the same central model is accepted.
+- Audit of cards 1 to 14: status lines match TESTING.md (no more "Untested" where the C# compiles or the pyRevit logic is tested); a "Why" section on cards 2, 4, 5 and 6; sources listed on cards 1 to 6; a pyRevit pattern for card 4 (warnings).
+- Safety check: `dockable-pane-not-at-startup`, `dockable-pane-random-id`, `dockable-pane-no-guard`; the pyRevit panel functions are known `forms` members.
+- Error decoder: 33 messages, adding "The symbol is not active", EditFamily with an open transaction, IFC export with no transaction, a docked panel registered twice and a docked panel asked for with no model open.
+
 Second review of 1 December 2026 (GitHub Copilot), before the release:
 
 - Three new rule cards, the BIM jobs most often asked of an assistant: **card 12 Families** (load or find, reload keeping project values, place an active type, edit and reload with no transaction open, skip in-place families), **card 13 Shared parameters** (find by GUID, restore the user's shared parameter file setting, add categories without losing the existing ones, `BuiltInParameterGroup` for 2021 and `GroupTypeId` from 2022), **card 14 IFC export** (the transaction IFC export needs, rolled back; one 3D view; the office's IFC setup passed through `AddOption`). C# and pyRevit for each, sources on each card, the C# compiled for 2021 to 2027.
 - Safety check: `inactive-symbol`, `shared-param-file-changed` and `ifc-export-no-transaction`.
 - `ARCHITECTURE.md`: how the skill loads (a short router, cards read only when the task needs them), how the parts connect, and which files are generated from which source.
-- Card test form lists all 14 cards; README and CONTRIBUTING ask for testers in Revit 2025, 2026 and 2027; the roadmap names what 0.8 and 1.0 bring.
+- Card test form lists every card; README and CONTRIBUTING ask for testers in Revit 2025, 2026 and 2027; the roadmap names what 0.8 and 1.0 bring.
 - Interface pages and labels now say UI/UX.
 
 Fixes from the first outside review of 1 December 2026, each checked by a regression test (`tests/test_checker_review.py`).

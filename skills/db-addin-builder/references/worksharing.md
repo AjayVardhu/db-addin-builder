@@ -1,10 +1,14 @@
 # Card 5 - Workshared models: elements owned by someone else
 
-**Status:** From docs.
+**Status:** From docs (Revit API reference 2026; sources below). C#: Compiles 2021-2027. Not yet run in Revit by this project: it needs two users or two sessions on one central model.
 
 ## Symptom
 
 On a workshared model the tool stops with "Can't edit the element until [user] resaves the element to central", or it changes some elements and silently misses the rest. The user finds out days later.
+
+## Why
+
+In a workshared model each user works in a local copy and borrows elements from the central model. Another user may own an element, or the central model may hold a newer version of it than the local copy. Revit refuses to change those elements. Tools written for a single-user model meet this on the first office project.
 
 ## Wrong code AI usually writes
 
@@ -91,6 +95,36 @@ Rules that go with it:
 - A type parameter is owned through the type element, not the instance. Check the id you will actually write to.
 - The result lists skipped elements with owner names, and offers to select them or export the list.
 - Read-only tools need none of this.
+
+## Cloud models (Autodesk Docs, BIM 360)
+
+A cloud model behaves like a workshared model for borrowing, with three differences a tool meets:
+
+- `doc.PathName` is not a folder on disk. Never build an output path from it ("save the report next to the model"): ask for a folder, or use the user's Documents folder, and say where the file went.
+- Every user's local copy has its own path, in the cloud and on a server alike. Name the model by its central or cloud path when data must be matched to the model later (the CSV round trip): `dbcompat.model_key(doc)` in pyRevit, `ModelKey` below in C#.
+- A tool does not sync with central or publish on the user's behalf. Saving and syncing stay the user's decision unless the job is exactly that.
+
+```csharp
+/// <summary>One name for the model, the same for every user and every local copy:
+/// the cloud path, else the central model's path, else the file path or the title.</summary>
+public static string ModelKey(Document doc)
+{
+    if (doc.IsModelInCloud)
+        return ModelPathUtils.ConvertModelPathToUserVisiblePath(doc.GetCloudModelPath());
+    if (doc.IsWorkshared)
+    {
+        ModelPath central = doc.GetWorksharingCentralModelPath();
+        if (central != null) return ModelPathUtils.ConvertModelPathToUserVisiblePath(central);
+    }
+    return string.IsNullOrEmpty(doc.PathName) ? doc.Title : doc.PathName;
+}
+```
+
+## Sources
+
+- `WorksharingUtils.GetCheckoutStatus` and `CheckoutElements` (API reference 2026, linked above); `GetModelUpdatesStatus` and `GetWorksharingTooltipInfo` (API reference 2026).
+- `Document.IsModelInCloud`; `Document.GetCloudModelPath` ("InvalidOperationException This Document is a not cloud model"); `Document.GetWorksharingCentralModelPath`; `ModelPathUtils.ConvertModelPathToUserVisiblePath` (API reference 2026).
+- Cloud model paths used to find the local cache, which is not the model's `PathName` folder: The Building Coder, "Refreshment, Cloud Model Path, Angle and Direction".
 
 ## Verify (needs two Revit sessions or two users)
 

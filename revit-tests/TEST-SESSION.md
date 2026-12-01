@@ -19,7 +19,7 @@ Time: about 60 minutes in total. The tests are independent; stop after any of th
 5. Unzip the download so that `D:\pyRevit-Extensions\MyTools.extension` exists again.
 6. Start Revit 2024 and open the copy of the model.
 
-Expected: a **MyTools** tab with a **Tests** panel and 9 buttons: Doors Without Mark, Set Comments, Set With Window, Move Up, Pick Esc Test, Doors To CSV, Doors From CSV, Modeless A, Modeless B.
+Expected: a **MyTools** tab with a **Tests** panel and 10 buttons: Doors Without Mark, Set Comments, Set With Window, Move Up, Pick Esc Test, Doors To CSV, Doors From CSV, Modeless A, Modeless B, Open Panel. No error window appears while pyRevit loads (the extension's startup.py registers the docked panel for T4p).
 
 If the tab is missing: pyRevit tab, Settings, Custom Extension Directories must list `D:\pyRevit-Extensions` (the parent folder), then Reload.
 
@@ -130,6 +130,17 @@ Preparation: pick one door and set its **Mark** to `001` and its **Comments** to
 3. Switch to a second disposable model while the window remains open. Apply must not edit either model or add an Undo entry. Return to the original, close the window, and verify one Ctrl+Z per successful Apply restores the values.
 4. Reopen the same saved baseline and run **Modeless A regardless of B's result**. The two flags must both be `False`. Repeat the same selection and edit sequence. Record how far A gets: successful Apply, error, no response or crash. Restart Revit and reopen the disposable copy if needed. A is deliberately non-persistent; a crash is an observation, not required to pass.
 5. Record both variants, their resolved flags and whether the second Apply and Undo worked. Never count a flag mismatch or an unverified build as evidence about persistence.
+
+### T4p. Docked panel - card 15 (8 minutes)
+
+1. With the copy of the model open, click **Open Panel**. Expected: a panel named **Set Comments** opens, tabbed behind the Project Browser (pyRevit 6 and later), and its first line says `Model: <your model's name>`.
+2. Select two doors, type a value, click **Apply to selection**. Expected: the result names the model, "changed 2"; the doors' Comments show the value; one Ctrl+Z undoes both.
+3. Open a second disposable model (or a new project) and switch to it. Expected: the panel's first line names the second model. Apply writes only there.
+4. Close both models. Expected: the panel says "Open a project to use this panel." and Apply is greyed out.
+5. Open the copy again, pyRevit tab, **Reload**. Expected: no "already registered" error; Open Panel still works.
+6. Drag the panel to dock on the right, close Revit, start it again, open the model, click Open Panel. Expected: it opens on the right.
+
+Record: the Revit build, pyRevit version, and anything that differs, with a screenshot of the panel.
 
 ---
 
