@@ -5,7 +5,7 @@
 <h1 align="center">db.Addin Builder</h1>
 
 <p align="center">
-  <b>Build and review Revit tools with an AI assistant.<br>Check model scope, Undo, project units and what was actually tested.</b>
+  <b>The Revit rules your AI assistant does not know.<br>Tools that do not crash Revit, undo in one step, speak the project's units and report exactly what changed.</b>
 </p>
 
 <p align="center">
@@ -20,17 +20,19 @@
   <a href="https://github.com/AjayVardhu/db-addin-builder/actions/workflows/checks.yml"><img src="https://github.com/AjayVardhu/db-addin-builder/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
   <a href="#honest-status"><img src="https://img.shields.io/badge/C%23%20compile%20coverage-Revit%202021%E2%80%932027-FFB800.svg" alt="C# compile coverage: Revit 2021 to 2027"></a>
-  <img src="https://img.shields.io/badge/version-0.6%20preview-12161D.svg" alt="Version 0.6 public preview">
+  <img src="https://img.shields.io/badge/version-0.6-12161D.svg" alt="Version 0.6">
 </p>
 
-db.Addin Builder is an open-source AI skill for anyone who builds tools for Autodesk® Revit®: architects and BIM coordinators who have never coded, and developers who ship add-ins to whole offices. It works in **C#, pyRevit and Dynamo**, for **new tools, half-built tools and tools that already exist**, at every stage from the first idea to the release.
+db.Addin Builder is an open-source skill that teaches an AI assistant how Autodesk® Revit® behaves, so the tool it writes for you follows Revit's rules and not only the compiler's. It is for architects and BIM coordinators who have never coded, and for developers who ship add-ins to whole offices. It works in **C#, pyRevit and Dynamo**, for **Revit 2021 to 2027**, on **new tools, half-built tools and tools that already exist**.
 
-- **The rule cards** tell the assistant the Revit rules general coding knowledge misses.
-- **The scripts** flag known code patterns, look up likely error causes and generate starter projects.
-- **The evidence** says, card by card, what has run in Revit, what compiles, and what comes from Autodesk's documentation.
-- **You** describe the job in Revit terms and run the result in Revit.
+- **11 rule cards** for what breaks inside Revit: one-step Undo, project units, floating windows, workshared models, warning dialogs, progress and Cancel, picking, speed, and model traps such as links, groups and design options.
+- **It asks before it builds.** One question at a time, it tells you where in Revit to find the answer, and it suggests one when you do not know. No guessed Revit year, no guessed scope.
+- **Starters that are ready to run:** pyRevit buttons that read, write and open a dialog, and a C# add-in that builds for seven Revit years from one project.
+- **Scripts that check the work:** a safety checker for Revit code, a decoder for Revit error messages, and an inventory for Dynamo graphs.
+- **Version knowledge with sources:** which pyRevit release, Python engine, Dynamo and Visual Studio go with which Revit year.
+- **Evidence, card by card:** what ran in Revit, what compiles, and what comes from Autodesk's documentation.
 
-> **Public preview:** Selected pyRevit workflows ran in Revit 2024.3. C# compile coverage is not an in-Revit result. For your first try, use the read-only example on a disposable synthetic model. See [what is still pending](#honest-status).
+> **First try:** use the read-only example on a copy of a model. It changes nothing. The status of every card is in [Honest status](#honest-status).
 
 ## The problem
 
