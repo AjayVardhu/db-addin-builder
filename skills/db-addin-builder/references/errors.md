@@ -38,6 +38,11 @@ Evidence: `From docs` = in Autodesk or pyRevit documentation or source. `From fo
 | Found conflicts between different versions of "System.Drawing" that could not be resolved. | Build warning about conflicting versions of System.Drawing or Microsoft.VisualBasic | references/debugging.md | Reproduced in a build |
 | The collector does not have a filter applied. Extraction or iteration of elements is no... | A FilteredElementCollector was read before any filter was applied | references/speed.md (card 10) | From docs |
 | ordinal not in range(128) | Text with accents or non-Latin letters written to a file opened the Python 2 way | references/data-exchange.md | Ran in IronPython 2.7.12 |
+| Autodesk.Revit.Exceptions.ArgumentException: The symbol is not active. Parameter name: ... | Family type placed before it was activated | references/families.md (card 12) | From docs |
+| The document is currently modifiable! Close the transaction before calling EditFamily. | EditFamily called while a transaction is open | references/families.md (card 12) | From docs |
+| Modifying  is forbidden because the document has no open transaction. (IFC export) | IFC export without an open transaction | references/ifc-export.md (card 14) | From docs |
+| A dockable pane with identifier 6f1c2a4e-3b7d-4c55-9a0e-2d8b7f41c9a3 has already been r... | Docked panel registered twice | references/docked-panels.md (card 15) | From docs |
+| Autodesk.Revit.Exceptions.ArgumentException: The requested dockable pane has not been c... | Docked panel asked for with no model open | references/docked-panels.md (card 15) | From forum |
 
 ## Transaction started outside the Revit API context (`outside-api-context`)
 
@@ -290,5 +295,50 @@ Evidence: `From docs` = in Autodesk or pyRevit documentation or source. `From fo
 - **Card:** references/data-exchange.md
 - **Check in Revit:** Put an accented letter in one element's Comments, export, and open the file in Excel: the letter shows correctly and every row is there.
 - **Source:** https://docs.python.org/2.7/library/codecs.html#codecs.open (Ran in IronPython 2.7.12)
+
+## Family type placed before it was activated (`symbol-not-active`)
+
+- **Where:** C# or pyRevit, NewFamilyInstance
+- **Cause:** A family type that no instance in the model uses is inactive until something activates it, and NewFamilyInstance refuses an inactive type.
+- **Fix:** Inside the transaction, before placing: if not symbol.IsActive, call symbol.Activate() and doc.Regenerate().
+- **Card:** references/families.md (card 12)
+- **Check in Revit:** Delete every instance of a door type, then run the tool with that type: it places the door, and one Ctrl+Z removes it.
+- **Source:** https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/4a037d33-8251-2a50-5470-c98320e2faff.htm (From docs)
+
+## EditFamily called while a transaction is open (`editfamily-in-transaction`)
+
+- **Where:** C# or pyRevit, editing a loaded family
+- **Cause:** doc.EditFamily (and reloading the family into the project) needs the project to have no open transaction. The command's transaction was still open.
+- **Fix:** Commit or roll back the project's transaction first. Edit the family in its own transaction on the family document, close it, then load it back with an IFamilyLoadOptions.
+- **Card:** references/families.md (card 12)
+- **Check in Revit:** Run the edit-and-reload on a family: no family document is left open, and the project gets one Undo entry.
+- **Source:** https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/56e636ee-5008-0ee5-9d6c-5f622dedfbcb.htm (From docs)
+
+## IFC export without an open transaction (`ifc-export-no-transaction`)
+
+- **Where:** C# or pyRevit, Document.Export with IFCExportOptions
+- **Cause:** IFC export may change the document while it works, so Revit requires an open transaction, even though PDF and DWG export do not.
+- **Fix:** Start a transaction, call doc.Export(folder, name, options), then roll the transaction back so the model is unchanged and nothing lands in the Undo list.
+- **Card:** references/ifc-export.md (card 14)
+- **Check in Revit:** Export a 3D view: the .ifc file is written, and the Undo list has no Export IFC entry.
+- **Source:** https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/7efa4eb3-8d94-b8e7-f608-3dbae751331d.htm (From docs)
+
+## Docked panel registered twice (`dockable-pane-registered`)
+
+- **Where:** C# add-in or pyRevit startup.py
+- **Cause:** Revit accepts one registration per panel id per session. The registration ran a second time: from a ribbon command clicked again, or from pyRevit's startup.py after a reload.
+- **Fix:** Register once at start-up: C# in IExternalApplication.OnStartup; pyRevit only when forms.is_registered_dockable_panel(PanelType) is False. Keep one fixed GUID per panel.
+- **Card:** references/docked-panels.md (card 15)
+- **Check in Revit:** Reload pyRevit (or restart Revit for C#): no error, and the panel opens where the user left it.
+- **Source:** https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/3c913e04-4444-319e-04bb-61a4784b5d4d.htm (From docs)
+
+## Docked panel asked for with no model open (`dockable-pane-not-created`)
+
+- **Where:** C# or pyRevit, GetDockablePane or open_dockable_panel
+- **Cause:** Revit creates add-in panels only when a model is open. With no model open, the panel does not exist yet, even though it is registered.
+- **Fix:** Show the panel only from a ribbon button (available only with a model open), and catch the error with a message: "Open a project first."
+- **Card:** references/docked-panels.md (card 15)
+- **Check in Revit:** Close every model and click the panel button: a plain message, no error window.
+- **Source:** https://forums.autodesk.com/t5/revit-api-forum/getdockablepane-throws-exception-when-no-document-open/m-p/9058347 (From forum)
 
 Not listed? Ask for the full error text, Revit year and build, pyRevit version and engine, and what was selected; then match the symptom to a card.

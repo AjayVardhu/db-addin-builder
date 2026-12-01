@@ -61,6 +61,7 @@ name = "Door {}".format(mark)
 | Pick sheets / views | `forms.select_sheets()`, `forms.select_views()` |
 | Progress | `forms.ProgressBar(...)` - see references/progress-cancel.md |
 | Custom window from XAML | subclass `forms.WPFWindow(xaml_file)`; `show_dialog()` opens it modal. Start from `--kind window` (references/ux-patterns.md), not from an empty file |
+| Docked panel (like Properties) | subclass `forms.WPFPanel`, register it in the extension's `startup.py` with `forms.register_dockable_panel` behind `forms.is_registered_dockable_panel`, open it with `forms.open_dockable_panel(id)`. Start from `assets/pyrevit/panel_startup.py` (references/docked-panels.md) |
 
 Anything outside this table: check it exists in the installed pyRevit before using it, and tell the user it needs checking.
 

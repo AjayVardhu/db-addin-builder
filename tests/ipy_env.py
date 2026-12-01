@@ -94,6 +94,35 @@ try:
     assert env["revit"] is None and env["pyrevit"] == "", env
     assert dbcompat.differences(env)[:2] == ["Revit (year not read)", "pyRevit (version not read)"], dbcompat.differences(env)
     assert dbcompat.environment_note(env).startswith("Running in Revit ? | pyRevit ? | ")
+    # model_key: the same name for every user's local copy of a workshared or cloud model
+    class FakePath(object):
+        def __init__(self, text):
+            self.text = text
+
+    class FakeUtils(object):
+        @staticmethod
+        def ConvertModelPathToUserVisiblePath(path):
+            return path.text
+
+    class FakeDB(object):
+        ModelPathUtils = FakeUtils
+
+    class Doc(object):
+        def __init__(self, cloud=False, workshared=False, path="", title="Untitled"):
+            self.IsModelInCloud, self.IsWorkshared, self.PathName, self.Title = cloud, workshared, path, title
+
+        def GetCloudModelPath(self):
+            return FakePath("Autodesk Docs://Tower/Tower.rvt")
+
+        def GetWorksharingCentralModelPath(self):
+            return FakePath(r"\\server\Tower.rvt")
+
+    saved_db, dbcompat.DB = dbcompat.DB, FakeDB
+    assert dbcompat.model_key(Doc(cloud=True, workshared=True, path="C:/cache/x.rvt")) == "Autodesk Docs://Tower/Tower.rvt"
+    assert dbcompat.model_key(Doc(workshared=True, path="C:/Users/ajay/Tower_ajay.rvt")) == r"\\server\Tower.rvt"
+    assert dbcompat.model_key(Doc(path="C:/Models/House.rvt")) == "C:/Models/House.rvt"
+    assert dbcompat.model_key(Doc(title="Project1")) == "Project1"
+    dbcompat.DB = saved_db
     print("dbcompat environment helpers OK")
 finally:
     for name in list(sys.modules):

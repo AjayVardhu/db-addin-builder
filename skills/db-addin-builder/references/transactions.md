@@ -6,6 +6,10 @@
 
 The user runs the tool on 200 elements, presses Ctrl+Z once and only the last element reverts. Or the Undo list shows 200 identical entries. Or a failure half way leaves the model partly changed.
 
+## Why
+
+Every committed `Transaction` is one entry in Revit's Undo list. A transaction per element makes one entry per element, and an error half way leaves the first half changed. One transaction around the whole job, or a `TransactionGroup` assimilated into one entry, gives the user one Undo for one action.
+
 ## Wrong code AI usually writes
 
 ```csharp
@@ -90,6 +94,12 @@ Rules that go with it:
 - Do the reading and validation before `Start()`. Keep the transaction short.
 - Read-only commands open no transaction. In C#, mark them `[Transaction(TransactionMode.ReadOnly)]` when they never write.
 - If the user cancels mid-run, roll back. Offer "keep what was done" only as an explicit choice.
+
+## Sources
+
+- `Transaction.Start`, `Commit` and `RollBack` returning `TransactionStatus`; `TransactionGroup.Start` and `Assimilate`; `Document.Regenerate` (API reference 2026).
+- Transactions, sub-transactions and transaction groups, and how they map to Undo: Revit API Developer's Guide, "Transactions".
+- That pyRevit's `with revit.Transaction(...)` does not report a refused commit through 7.1.0: the pyRevit source of 4.8.16, 5.3.1, 6.5.5 and 7.1.0 (`pyrevit/revit/db/transaction.py`).
 
 ## Verify (2 minutes)
 

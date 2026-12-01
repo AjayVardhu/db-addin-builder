@@ -710,6 +710,9 @@ class CSharpStarter(unittest.TestCase):
         self.assertNotIn("--", re.sub(r"<!--|-->", "", project), "a double dash inside an XML comment breaks the file")
 
 
+ASSETS_DIR = SKILL / "assets" / "pyrevit"
+
+
 class TestExtension(unittest.TestCase):
     def test_test_extension_builds_with_every_button(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -718,7 +721,7 @@ class TestExtension(unittest.TestCase):
             self.assertEqual(run.returncode, 0, run.stderr)
             panel = Path(tmp) / "MyTools.extension" / "MyTools.tab" / "Tests.panel"
             buttons = sorted(p.name for p in panel.iterdir())
-            self.assertEqual(len(buttons), 9, buttons)
+            self.assertEqual(len(buttons), 10, buttons)
             a = (panel / "Modeless A.pushbutton" / "script.py").read_text(encoding="utf-8")
             b = (panel / "Modeless B.pushbutton" / "script.py").read_text(encoding="utf-8")
             self.assertEqual(a, b)
@@ -731,6 +734,9 @@ class TestExtension(unittest.TestCase):
                              (panel / "Modeless B.pushbutton" / "ui.xaml").read_bytes())
             self.assertTrue((panel / "Modeless B.pushbutton" / "ui.xaml").is_file())
             self.assertIn("OperationCanceledException", (panel / "Pick Esc Test.pushbutton" / "script.py").read_text())
+            extension = Path(tmp) / "MyTools.extension"
+            self.assertEqual((extension / "startup.py").read_bytes(), (ASSETS_DIR / "panel_startup.py").read_bytes())
+            self.assertTrue((extension / "panel_ui.xaml").is_file())
             for helper in ("dbcompat.py", "dbui.py", "dbcsv.py"):
                 self.assertTrue((Path(tmp) / "MyTools.extension" / "lib" / helper).is_file())
             session = (Path(tmp) / "TEST-SESSION.md").read_text(encoding="utf-8")

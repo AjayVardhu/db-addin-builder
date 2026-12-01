@@ -1,10 +1,14 @@
 # Card 4 - Warnings during batch writes
 
-**Status:** From docs.
+**Status:** From docs (Revit API reference 2026 and Developer's Guide; sources below). C#: Compiles 2021-2027. Not yet run in Revit by this project.
 
 ## Symptom
 
 A batch tool makes Revit show the same warning dialog dozens of times ("Elements have duplicate Mark values", "Highlighted walls overlap"). The user has to click OK each time, or the run stops in the middle.
+
+## Why
+
+Revit checks the model when a transaction commits and posts warnings and errors. With no handler, every warning becomes a dialog for the user. Warnings are not exceptions, so a `try/catch` never sees them. A failures preprocessor registered on the transaction sees each one before Revit shows it, can dismiss a warning and keep a record of it, and leaves real errors for the user.
 
 ## Wrong code AI usually writes
 
@@ -70,6 +74,54 @@ Rules that go with it:
 - Suppressing a dialog is not the same as hiding the problem. Always show the collected warnings in the result, grouped: "Duplicate Mark values: 14".
 - Never auto-resolve errors (for example by deleting elements) unless the user asked for exactly that.
 - Better still, prevent the warning: check for duplicate marks before writing and tell the user up front.
+
+## Right pattern - pyRevit (IronPython 2.7)
+
+```python
+from pyrevit import revit, DB, forms
+
+doc = revit.doc
+
+
+class WarningCollector(DB.IFailuresPreprocessor):
+    def __init__(self):
+        self.warnings = []
+
+    def PreprocessFailures(self, accessor):
+        for failure in accessor.GetFailureMessages():
+            if failure.GetSeverity() == DB.FailureSeverity.Warning:
+                self.warnings.append(failure.GetDescriptionText())
+                accessor.DeleteWarning(failure)      # dismiss the dialog, keep the record
+            # errors are left for Revit to show; the user decides
+        return DB.FailureProcessingResult.Continue
+
+
+collector = WarningCollector()
+t = DB.Transaction(doc, "Renumber doors")
+t.Start()
+options = t.GetFailureHandlingOptions()
+options.SetFailuresPreprocessor(collector)
+t.SetFailureHandlingOptions(options)
+try:
+    pass  # writes
+    kept = t.Commit() == DB.TransactionStatus.Committed
+except Exception:
+    if t.HasStarted() and not t.HasEnded():
+        t.RollBack()
+    raise
+
+counts = {}
+for text in collector.warnings:
+    counts[text] = counts.get(text, 0) + 1
+lines = ["{} x {}".format(n, text) for text, n in sorted(counts.items(), key=lambda item: -item[1])]
+if kept and lines:
+    forms.alert("Done, with warnings Revit recorded:\n" + "\n".join(lines))
+```
+
+## Sources
+
+- `IFailuresPreprocessor.PreprocessFailures`, `FailuresAccessor.GetFailureMessages` and `DeleteWarning`, `FailureMessageAccessor.GetSeverity` and `GetDescriptionText`, `Transaction.GetFailureHandlingOptions` / `SetFailureHandlingOptions`, `FailureHandlingOptions.SetFailuresPreprocessor`, `FailureProcessingResult` (API reference 2026).
+- How Revit posts and resolves warnings and errors at commit: Revit API Developer's Guide, "Failure Posting and Handling".
 
 ## Verify (2 minutes)
 

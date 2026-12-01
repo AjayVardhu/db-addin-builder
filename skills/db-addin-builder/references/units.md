@@ -84,6 +84,11 @@ Rules that go with it:
 - Fixed real-world values in code (a 50 mm tolerance) are converted once with `UnitTypeId.Millimeters`, never with a typed-in factor.
 - `param.Definition.GetDataType()` needs Revit 2022 or later; everything else on this card works from 2021. Revit 2020 and older need the legacy units calls: see references/version-matrix.md.
 
+## Sources
+
+- `Document.GetUnits`, `Units.GetFormatOptions`, `FormatOptions.GetUnitTypeId`; `UnitUtils.ConvertToInternalUnits` and `ConvertFromInternalUnits`; `UnitFormatUtils.Format` and `TryParse`; `SpecTypeId`, `UnitTypeId` (API reference 2026).
+- The units API change in Revit 2021 and the removal of `DisplayUnitType` in 2022: references/version-matrix.md and its sources.
+
 ## Verify (2 minutes)
 
 1. In a metric project, enter 1000 in the tool. Measure in Revit: the change is 1000 mm.

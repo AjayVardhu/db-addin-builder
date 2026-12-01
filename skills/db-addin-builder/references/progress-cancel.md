@@ -1,10 +1,14 @@
 # Card 6 - Progress and Cancel on long runs
 
-**Status:** pyRevit pattern: From docs. C# pattern: Untested.
+**Status:** From docs (pyRevit source; Revit API reference 2026; sources below). C#: Compiles 2021-2027. Not yet run in Revit by this project.
 
 ## Symptom
 
 On a large model the tool runs for minutes. Revit's title bar shows "Not Responding". The user assumes a crash, ends the process and loses unsaved work.
+
+## Why
+
+The Revit API runs on Revit's own thread, so a long job keeps that thread busy and Windows marks Revit as not responding. Moving the work to another thread is not allowed (card 1). The job stays on Revit's thread and gives the window a moment to repaint and to read the Cancel button between items.
 
 ## Wrong code AI usually writes
 
@@ -104,6 +108,11 @@ Rules that go with it:
 - Do the slow part smartly first: collect with filters (`FilteredElementCollector` with class, category and view filters) rather than looping over everything and testing in code: references/speed.md. Often the best progress bar is a faster query.
 - While the progress window is up, the user must not start another command. Keep it owned by Revit's main window, disable Revit's main window for the run (C# above) and enable it again in `finally`.
 - After Cancel, say exactly what state the model is in: "Cancelled. No doors were changed."
+
+## Sources
+
+- pyRevit `forms.ProgressBar(title=..., cancellable=True)`, `update_progress(value, max_value)` and the `cancelled` attribute: the pyRevit source of 4.8.16 and 7.1.0 (`pyrevit/forms`).
+- `UIApplication.MainWindowHandle` for the owner and disabling Revit's main window while the C# progress window pumps messages; `System.Windows.Threading.Dispatcher` with `DispatcherPriority.Background` for the repaint (API reference 2026; .NET documentation).
 
 ## Verify (2 minutes)
 

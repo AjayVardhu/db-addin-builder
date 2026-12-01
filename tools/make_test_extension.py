@@ -30,6 +30,7 @@ BUTTONS = [
     ("Doors From CSV", "read", ASSETS / "csv_import_script.py", "Reads the edited CSV file and writes only the cells that changed."),
     ("Modeless A", "read", "modeless-a", "Card 1 test A: deliberately non-persistent; use a saved disposable model."),
     ("Modeless B", "read", "modeless-b", "Card 1 test B: the same with a persistent engine."),
+    ("Open Panel", "read", ASSETS / "panel_open_script.py", "Card 15 test: opens the docked Set Comments panel."),
 ]
 
 
@@ -56,6 +57,10 @@ def main(argv=None):
         if tooltip:
             (button / "bundle.yaml").write_text('title: "%s"\ntooltip: "%s"\n%s' % (name, tooltip, engine), encoding="utf-8")
 
+    # Card 15: the docked panel is registered by the extension's startup.py, not by a button.
+    extension = out / "MyTools.extension"
+    shutil.copyfile(str(ASSETS / "panel_startup.py"), str(extension / "startup.py"))
+    shutil.copyfile(str(ASSETS / "panel_ui.xaml"), str(extension / "panel_ui.xaml"))
     shutil.copyfile(str(TESTS / "TEST-SESSION.md"), str(out / "TEST-SESSION.md"))
     print("Built %s with %d buttons." % (out / "MyTools.extension", len(BUTTONS)))
     return 0

@@ -57,6 +57,25 @@ def format_length(doc, internal_feet):
     return DB.UnitFormatUtils.Format(doc.GetUnits(), DB.SpecTypeId.Length, internal_feet, False)
 
 
+def model_key(doc):
+    """One name for the model, the same for every user and every local copy.
+
+    Cloud model: its cloud path. Workshared model: the central model's path, because each user's
+    local copy has its own file path. Otherwise the file path, or the title of an unsaved model.
+    Use it to record where data came from (the CSV round trip) and to compare it later.
+    """
+    try:
+        if doc.IsModelInCloud:
+            return DB.ModelPathUtils.ConvertModelPathToUserVisiblePath(doc.GetCloudModelPath())
+        if doc.IsWorkshared:
+            central = doc.GetWorksharingCentralModelPath()
+            if central is not None:
+                return DB.ModelPathUtils.ConvertModelPathToUserVisiblePath(central)
+    except Exception:
+        pass
+    return doc.PathName or doc.Title
+
+
 def find_param(element, key):
     """A parameter by BuiltInParameter or by name.
 
