@@ -77,6 +77,7 @@ foreach (Element e in new FilteredElementCollector(doc).OfClass(typeof(Level)))
 // When the loop writes or deletes, take the ids first and loop over those.
 ICollection<ElementId> doorIds = doors.ToElementIds();
 
+bool kept;
 using (var t = new Transaction(doc, "Reset door sill heights"))
 {
     t.Start();
@@ -85,7 +86,7 @@ using (var t = new Transaction(doc, "Reset door sill heights"))
         Parameter sill = doc.GetElement(id).get_Parameter(BuiltInParameter.INSTANCE_SILL_HEIGHT_PARAM);
         if (sill != null && !sill.IsReadOnly) sill.Set(0.0);
     }
-    t.Commit();                          // regenerates once, here
+    kept = t.Commit() == TransactionStatus.Committed;   // regenerates once, here; report only if kept
 }
 ```
 

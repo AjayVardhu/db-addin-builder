@@ -25,32 +25,38 @@ foreach (Element door in doors)
 Prefer a single transaction around the whole loop:
 
 ```csharp
+bool kept;
 using (var t = new Transaction(doc, "Renumber doors"))
 {
     t.Start();
     foreach (Element door in doors)
         door.get_Parameter(BuiltInParameter.ALL_MODEL_MARK).Set(next++.ToString());
-    t.Commit();
+    kept = t.Commit() == TransactionStatus.Committed;
 }
+// Report what changed only when kept is true; otherwise say "Nothing was changed."
 ```
 
-Use a `TransactionGroup` only when later steps need the earlier ones committed (for example create elements, then read their regenerated geometry):
+To read geometry that the changes produce, call `doc.Regenerate()` inside the same transaction; that needs no group.
+
+Use a `TransactionGroup` when the work is split into steps that each need their own committed transaction: helpers or library calls that open their own transaction, or a step whose warnings Revit must resolve before the next step starts. Accept the group only when every step was kept:
 
 ```csharp
 using (var tg = new TransactionGroup(doc, "Place and tag rooms"))
 {
     tg.Start();
+    bool kept = false;
     try
     {
-        using (var t1 = new Transaction(doc, "Place")) { t1.Start(); /* ... */ t1.Commit(); }
-        using (var t2 = new Transaction(doc, "Tag"))   { t2.Start(); /* ... */ t2.Commit(); }
-        tg.Assimilate();      // merges into ONE undo entry named "Place and tag rooms"
+        // Each step opens its own Transaction and returns Commit() == TransactionStatus.Committed.
+        if (PlaceRooms(doc) && TagRooms(doc))
+            kept = tg.Assimilate() == TransactionStatus.Committed;   // ONE undo entry, "Place and tag rooms"
     }
-    catch
+    finally
     {
-        tg.RollBack();        // nothing is left half done
-        throw;
+        if (!kept && tg.HasStarted() && !tg.HasEnded())
+            tg.RollBack();    // a refused or failed step leaves nothing half done
     }
+    // Report what changed only when kept is true.
 }
 ```
 

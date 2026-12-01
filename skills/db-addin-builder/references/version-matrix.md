@@ -11,9 +11,9 @@ Use this file whenever the supported Revit years are known, or when the user say
 | 2020 and older | .NET Framework 4.7.2 / 4.8 | Old units API only (`DisplayUnitType`, `UnitType`). Outside this skill's supported range; see "Older than 2021" below. |
 | 2021 | .NET Framework 4.8 | New units API arrives: `ForgeTypeId`, `SpecTypeId`, `UnitTypeId`. Old units API still works but is deprecated. |
 | 2022 | .NET Framework 4.8 | Old units API removed. `ParameterType` deprecated; data types become `ForgeTypeId` (`Definition.GetDataType()`). |
-| 2023 | .NET Framework 4.8 | `ParameterType` removed (verify). |
+| 2023 | .NET Framework 4.8 | `ParameterType` no longer usable: the Revit 2023 API makes it internal ([Autodesk forum](https://forums.autodesk.com/t5/revit-api-forum/add-parameter-on-family-not-working-in-revit-2023/m-p/13234868)). |
 | 2024 | .NET Framework 4.8 | `ElementId` becomes 64-bit: use `.Value` and the `long` constructor; `IntegerValue` deprecated. Dark theme and `UIThemeManager` added. `BuiltInParameterGroup` deprecated in favour of `GroupTypeId`. |
-| 2025 | .NET 8 | First release off .NET Framework: new project style, different dependency loading. `BuiltInParameterGroup` removed (verify). |
+| 2025 | .NET 8 | First release off .NET Framework: new project style, different dependency loading. `BuiltInParameterGroup` removed; use `GroupTypeId` ([Autodesk forum](https://forums.autodesk.com/t5/revit-api-forum/builtinparametergroup-is-not-found-in-revit-api-2025/td-p/12747852)). |
 | 2026 | .NET 8 at release; .NET 10 from the 2026.5 update (the 2025.5 update does the same for 2025) | `ElementId.IntegerValue` and the `int` constructor removed: code that still uses them does not compile or run here. First add-in dependency isolation settings in the manifest (`UseRevitContext`, `ContextName`). |
 | 2027 | .NET 10 | The all-users add-in folder moves from `C:\ProgramData\Autodesk\Revit\Addins\<year>` to `C:\Program Files\Autodesk\Revit\Addins\<year>`; the per-user folder is unchanged. More manifest isolation settings (shared assemblies, dependencies between add-ins). |
 

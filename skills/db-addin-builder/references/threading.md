@@ -131,7 +131,7 @@ def apply_click(self, sender, args):
     self.status_tb.Text = "Revit did not accept Apply. Try again."
 ```
 
-See `revit-tests/card1_modeless/script.py` and `tools/make_test_extension.py` for the executable comparison, including effective flag logging, built-in Comments and an opening-document guard. The comparison explicitly applies to the selection **when Revit starts Apply** in the original model. That is not the same contract as editing a previously displayed element. For a tool with a preview, freeze the preview's document, element IDs and relevant values and recheck them before the transaction, as in the C# excerpt. Never substitute the latest selection for an approved preview.
+The complete button is `assets/pyrevit/modeless_script.py` with `assets/pyrevit/modeless_ui.xaml`: copy them into a button folder as `script.py` and `ui.xaml`, with the `bundle.yaml` above. It refuses to open when the persistent engine did not take effect, guards the opening document, lets one Apply run at a time, cancels a queued Apply on close and skips elements owned by other users. It applies to the selection **when Revit starts Apply** in the original model. That is not the same contract as editing a previously displayed element. For a tool with a preview, freeze the preview's document, element IDs and relevant values and recheck them before the transaction, as in the C# excerpt. Never substitute the latest selection for an approved preview.
 
 If the user does not need to work in Revit while the window is open, use a modal dialog and avoid this event/engine machinery.
 

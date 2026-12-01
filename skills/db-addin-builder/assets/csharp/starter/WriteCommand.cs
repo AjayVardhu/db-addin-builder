@@ -52,9 +52,11 @@ namespace DbStarter
                                       " element(s) from the " + scope + "?";
             if (skipped.Count > 0)
                 confirm.MainContent = skipped.Count + " element(s) will be skipped. The reasons are listed afterwards.";
-            confirm.CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No;
-            confirm.DefaultButton = TaskDialogResult.Yes;
-            if (confirm.Show() != TaskDialogResult.Yes) return Result.Cancelled;
+            // Buttons that say what happens, not Yes and No (references/ux-patterns.md).
+            confirm.AddCommandLink(TaskDialogCommandLinkId.CommandLink1, "Set Comments on " + editable.Count + " element(s)");
+            confirm.CommonButtons = TaskDialogCommonButtons.Cancel;
+            confirm.DefaultButton = TaskDialogResult.Cancel;
+            if (confirm.Show() != TaskDialogResult.CommandLink1) return Result.Cancelled;
 
             int changed = 0;
             using (var t = new Transaction(doc, "Set Comments on elements"))      // the name shown in Undo
@@ -72,10 +74,11 @@ namespace DbStarter
                     }
                     if (t.Commit() != TransactionStatus.Committed) changed = -1;      // count only what Revit kept
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
                     if (t.HasStarted() && !t.HasEnded()) t.RollBack();
-                    message = "Nothing was changed. Revit reported: " + ex.Message;     // Revit shows this text
+                    // Revit shows this text. Never the raw exception (always-on rule 7).
+                    message = "Nothing was changed. The change stopped before it finished. Check the selected elements and run again.";
                     return Result.Failed;
                 }
             }

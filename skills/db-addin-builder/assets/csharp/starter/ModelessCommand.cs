@@ -28,7 +28,8 @@ namespace DbStarter
         {
             string result = "";
             try { if (Work != null) result = Work(app); }
-            catch (Exception ex) { result = "Nothing was changed. Revit reported: " + ex.Message; }
+            catch (Exception)               // never show raw exception text (always-on rule 7)
+            { result = "Nothing was changed. The edit stopped before it finished. Check the selection and try again."; }
             finally { Work = null; }
             if (Done != null) Done(result);
         }
@@ -55,7 +56,13 @@ namespace DbStarter
 
             var window = new EditorWindow(exEvent, handler);
             new WindowInteropHelper(window).Owner = commandData.Application.MainWindowHandle;   // stays above Revit
-            window.Closed += delegate { exEvent.Dispose(); _open = null; };
+            window.Closed += delegate
+            {
+                handler.Work = null;            // a queued Apply must not run after the window has closed
+                handler.Done = null;
+                exEvent.Dispose();
+                _open = null;
+            };
             _open = window;
             window.Show();
             return Result.Succeeded;

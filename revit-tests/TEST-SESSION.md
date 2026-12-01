@@ -102,20 +102,20 @@ Preparation: pick one door and set its **Mark** to `001` and its **Comments** to
 1. Click **Doors To CSV** with nothing selected. Save as `Doors.csv` on the Desktop.
    Expected: a report "Exported: N door(s) from the whole model | Model unchanged".
 2. Open `Doors.csv` in Excel.
-   Expected: one row per door. Columns: UniqueId, ElementId (read only), Level (read only), Mark, Comments, Sill Height with a unit in square brackets. `Tür, links` shows correctly, in one cell.
+   Expected: one row per door. Columns: UniqueId, ElementId (read only), Level (read only), Mark, Comments, Sill Height with a unit in square brackets, then the same three again marked "(exported, do not edit)", then Model (read only). `Tür, links` shows correctly, in one cell.
    **Record: what the Mark cell `001` shows in Excel** (probably `1`; this is Excel's doing and the test wants to see it).
 3. In Excel: sort the rows by the Level column. Change **Comments** on two other doors to `TEST A` and `TEST B`. Change nothing else.
 4. File, Save As, type **CSV UTF-8 (Comma delimited)**, same name. Close Excel.
 5. Click **Doors From CSV** and pick the file.
-   Expected: a question listing the cells that differ, as `Comments: '' -> 'TEST A'`. It lists the 2 comments you changed. If Excel changed `001` to `1`, that Mark is listed too.
+   Expected: a question listing the edited cells, as `Comments: '' -> 'TEST A'`, with the buttons **Write 2 change(s)** and **Cancel**. It lists only the 2 comments you changed. If Excel changed `001` to `1`, it changed the "exported" column the same way, so that Mark is not listed.
    **Record: screenshot of this question.**
-6. Choose Yes.
+6. Choose **Write 2 change(s)**.
    Expected: a report "Changed: N cell(s)" with a table of Was and Now. The two doors you edited have the new Comments, although the rows were sorted.
 7. Press Ctrl+Z once.
    Expected: every change from the import is reverted by that one Ctrl+Z.
-8. Click **Doors From CSV** again with the same file and choose Yes.
+8. Click **Doors From CSV** again with the same file and choose **Write 2 change(s)**.
    Then click it a third time with the same file.
-   Expected the third time: "Nothing was changed. No cell differs from the model." and nothing new in the Undo list.
+   Expected the third time: "Nothing was changed. No edited cell needs writing." and nothing new in the Undo list.
 9. Open `Doors.csv` in Excel and leave it open. Click **Doors To CSV** and save over the same file.
    Expected: a plain message that the file could not be written and to close it in Excel. **Record: screenshot**, whatever appears (a plain message or a red error both tell us something).
 10. In Excel: File, Save As, type **CSV (Comma delimited)** (not UTF-8), name `Doors-ansi.csv`. Close Excel. Click **Doors From CSV** and pick `Doors-ansi.csv`.
@@ -151,13 +151,13 @@ Already seen in setup S2. Record: tab present yes or no; icons present yes or no
 ### T7. Set Comments, write (5 minutes)
 
 1. Select 3 doors. Click **Set Comments**.
-   Expected: a question "Set Comments to 'CHECKED' on 3 element(s) from the selection?"
-2. Choose Yes.
+   Expected: a question "Set Comments to 'CHECKED' on 3 element(s) from the selection?" with the buttons **Set Comments on 3 element(s)** and **Cancel**.
+2. Choose **Set Comments on 3 element(s)**.
    Expected: "Changed: 3 Skipped: 0 Scope: selection" and "One Ctrl+Z undoes this whole change."
 3. Open the Undo list.
    Expected: exactly one new entry, "Set Comments on elements".
 4. Press Ctrl+Z once. Expected: all 3 reverted.
-5. Select the same 3 doors and click **Set Comments**, Yes. Then, with them still selected, click **Set Comments** again.
+5. Select the same 3 doors and click **Set Comments**, **Set Comments on 3 element(s)**. Then, with them still selected, click **Set Comments** again.
    Expected the second time: "Nothing to change. 3 element(s) checked." with "Skipped: 3" and a link "Select the skipped elements". Show details lists each as "Already 'CHECKED'". No new Undo entry.
 6. Clear the selection (Esc). Click **Set Comments**.
    Expected: "Nothing is selected." with two choices: "Pick elements now" and "Active view (N elements)", and Cancel. Choose **Cancel**.
