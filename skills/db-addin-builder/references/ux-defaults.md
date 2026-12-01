@@ -1,4 +1,4 @@
-# UX defaults for Revit tools
+# UI/UX defaults for Revit tools
 
 **Status:** Design principles are established; the Revit-specific mappings are the author's judgment. Theme and icon API notes: From docs.
 

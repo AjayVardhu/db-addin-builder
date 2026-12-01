@@ -14,7 +14,7 @@ People arrive at any stage, with anything from a rough idea to a failing tool. D
 |---|---|---|
 | A problem or idea, no code | To know if and what to build | Get the missing facts first, one question at a time: references/ask-first.md. Then follow references/plan-review.md: the job today, whether Revit or the office already does it, then Build, Narrow or Use what exists, in its report format. |
 | A described tool or a written plan, no code | A design, or a check of the plan | Follow references/plan-review.md steps 4 and 5: size, route, one real run from click to result, cards, risks, first test. Use references/ux-defaults.md for the run. |
-| A new window, dialog or ribbon layout to design | A screen that is clear and safe to use | Start from a screen the user already knows: references/ux-patterns.md (which Revit dialog to follow, four ready screens, the words, and how to improve it with users' feedback). Show the screen as text before coding. Apply references/ux-defaults.md (scope shown before writing, preview, units, Revit words, Cancel changes nothing), then score your own draft with the checklist in references/ux-review.md before showing it. |
+| A new window, dialog or ribbon layout to design (UI/UX) | A screen that is clear and safe to use | Start from a screen the user already knows: references/ux-patterns.md (which Revit dialog to follow, four ready screens, the words, and how to improve it with users' feedback). Show the screen as text before coding. Apply references/ux-defaults.md (scope shown before writing, preview, units, Revit words, Cancel changes nothing), then score your own draft with the checklist in references/ux-review.md before showing it. |
 | A tool for a team or office, or a question about structure | An architecture that will last | Follow references/architecture.md: size the tool first, then only the checks for that size (logic apart from Revit calls, startup, stored data, settings, events, one codebase for all years, install and update). |
 | A tool half built, or an existing tool to extend | To continue without breaking what works | Follow the command from its button to every model change. Write down what it does today, keep the choices already made, and change the smallest part that does the job. For a tool other people use, also check its structure, Revit years and install with references/architecture.md. |
 | A clear request | Code | Sections 1 to 6 below. |
@@ -61,6 +61,9 @@ Then write the target line from references/ask-first.md: what is known, and ever
 | A common job (renumber, set or copy a parameter, sheets from a list, rename views, place views, batch export, delete or purge, health report), a vague request, or elements of structure or MEP | references/recipes.md |
 | "All" elements of a kind from the whole model, a count that must match a schedule, groups, linked models, design options, phases, pinned elements, nested families, or a type parameter | references/model-traps.md |
 | Reading or writing Excel or CSV, or exporting a list and importing it back | references/data-exchange.md |
+| Loading, reloading, placing or editing a family, `FamilySymbol`, `NewFamilyInstance`, `EditFamily`, or a family document | references/families.md |
+| Shared parameters, a shared parameter file, adding a parameter to categories, project parameters, or a parameter found by GUID | references/shared-parameters.md |
+| Exporting to IFC, IFC export settings, or a batch IFC export | references/ifc-export.md |
 | Moving a Dynamo graph to pyRevit or C#, or an existing tool to a newer Revit year | references/upgrade.md |
 | More than one Revit year, "any version", or a member that may not exist in the target year | references/version-matrix.md |
 | A pyRevit version, a Python engine (IronPython 2.7, IronPython 3, CPython), a Dynamo version, or which Visual Studio or .NET SDK a build needs | references/tool-versions.md |
@@ -69,14 +72,14 @@ Then write the target line from references/ask-first.md: what is known, and ever
 | Starting a C# add-in, building or installing it, an add-in that does not appear in Revit, breakpoints | references/debugging.md |
 | Any pyRevit script, bundle or form | references/pyrevit.md |
 | Any dialog, message, ribbon button or icon | references/ux-defaults.md |
-| Designing or building a dialog or window, choosing its layout or wording, a tool that needs input from the user, or feedback from users about a screen | references/ux-patterns.md |
+| Designing or building a dialog or window (UI/UX), choosing its layout or wording, a tool that needs input from the user, or feedback from users about a screen | references/ux-patterns.md |
 | A tool with several commands, a tool other people will use, stored data, settings, startup code, events, or a review of an add-in's structure | references/architecture.md |
 | The user is not a programmer, or asks where to put a file or how to run it | references/beginner.md |
 | The user cannot install anything, has only a chat assistant, or asks for Dynamo or a macro | references/no-install.md |
 | An error message from Revit, pyRevit, Visual Studio or a build | references/errors.md (or run scripts/db_decode.py) |
 | Checking code when you cannot run the safety check script | references/safety-check.md |
 | Reviewing an existing tool, add-in, script or pull request | references/review.md |
-| Judging or improving a dialog, window, message or ribbon button | references/ux-review.md |
+| Judging or improving the UI/UX of a dialog, window, message or ribbon button | references/ux-review.md |
 | Deciding whether and how to build a tool, or checking a plan | references/plan-review.md |
 | Being stuck, a second opinion, or handing the work to someone else | references/verify-and-resume.md |
 
@@ -271,7 +274,7 @@ Cards: <list>
 
 ---
 
-# references/ux-defaults.md - UX defaults for Revit tools
+# references/ux-defaults.md - UI/UX defaults for Revit tools
 
 **Status:** Design principles are established; the Revit-specific mappings are the author's judgment. Theme and icon API notes: From docs.
 
@@ -319,7 +322,7 @@ Every writing command ends with the same shape: changed N, skipped N (with reaso
 
 ---
 
-# references/ux-patterns.md - Interface patterns: start from what the user already uses
+# references/ux-patterns.md - UI/UX patterns: start from what the user already uses
 
 **Status:** The method and the screens are the author's judgment. The Revit dialogs named in the table are described from Autodesk's Revit help (Print, Purge Unused, Transfer Project Standards, Review Warnings); check the one you copy in the user's Revit year. The `--kind window` starter: ran outside Revit with stand-ins and the safety check; **not run in Revit yet** (test T1w in revit-tests/TEST-SESSION.md). The C# scope dialog: Compiles 2021-2027; not run in Revit. No screen here has been tried with real users.
 
@@ -461,7 +464,7 @@ When the user of this skill reports what their colleagues said, treat it as evid
 
 ---
 
-# references/ux-review.md - Review and improve a Revit tool's interface
+# references/ux-review.md - Review and improve a Revit tool's UI/UX
 
 **Status:** Checklist built from references/ux-defaults.md (established usability principles mapped to Revit by the author). Theme and icon notes: From docs. No review has been compared against real users yet.
 
@@ -2581,7 +2584,7 @@ Do not ask for model files, client names or project names (references/beginner.m
 | **Create sheets from a list** | `--kind window` or data exchange | 2, 4 | A sheet number must be unique, and the title block is a type the user must choose from the model. Check every number against the existing sheets before the transaction, and report the ones that exist. |
 | **Rename views or sheets in bulk** (prefix, find and replace, case) | `--kind window` | 2 | View names must be unique within their kind. Show old and new names side by side, mark the ones that would clash, and write none of the clashing ones. |
 | **Place views on sheets** | `--kind write` | 2 | A view can be placed on one sheet only (legends and schedules are the exceptions). Ask Revit before placing: `Viewport.CanAddViewToSheet(doc, sheetId, viewId)`, and report the views that are already placed. |
-| **Batch export**: PDF, DWG, IFC, images | `--kind window` | 6 | It is a long run with files as its result. Progress with Cancel (card 6); file names from the sheet number and name with characters Windows forbids removed; never overwrite without saying so; report where the files are. PDF export through the API exists from Revit 2022 (`PDFExportOptions`); earlier years print through a PDF printer. |
+| **Batch export**: PDF, DWG, IFC, images | `--kind window` | 6, 14 | It is a long run with files as its result. Progress with Cancel (card 6); file names from the sheet number and name with characters Windows forbids removed; never overwrite without saying so; report where the files are. PDF export through the API exists from Revit 2022 (`PDFExportOptions`); earlier years print through a PDF printer. IFC export needs its own rolled-back transaction (card 14). |
 | **Delete or purge**: unused views, empty sheets, unplaced rooms | `--kind window` | 2, 6, 11 | Deleting one element also deletes what depends on it. `doc.Delete(ids)` returns every id it removed: show that total, not the number the user ticked. The button says what it does ("Delete 12 sheets"), is not the default, and pinned elements are skipped (card 11). |
 | **Model health report**: warnings, counts by category, file facts | `--kind read` | 10 | It must only read. `doc.GetWarnings()` gives the warnings Revit lists under Review Warnings; group them by text with counts. On a large model, filter every collector (card 10). |
 | **Move, align or rotate elements** | `--kind write` | 2, 3, 9, 11 | Distances are typed in project units (card 3); pinned elements and group members are skipped (card 11); every pick comes before the transaction (card 9). |
@@ -2980,6 +2983,459 @@ Ask for the file with `Microsoft.Win32.SaveFileDialog` / `OpenFileDialog` (WPF) 
 
 ---
 
+# references/families.md - Card 12 - Families: load, place and edit them the way Revit expects
+
+**Status:** From docs (Revit API reference 2026 and the pyRevit 6.5.5 source; each fact names its source below). C#: Compiles 2021-2027. Not yet run in Revit by this project.
+
+## Symptom
+
+- "The symbol is not active" when the tool places a door or a tag.
+- "The document is currently modifiable! Close the transaction before calling EditFamily."
+- The tool loads a family and the project's own type values are silently replaced by the ones in the file.
+- `LoadFamily` returns false and the next line fails because the family variable is null.
+- The tool opens families to fix them and leaves them open in memory, or tries to open an in-place family.
+
+## Why
+
+A family lives in two places: the `.rfa` file and the copy loaded into the project. Loading, reloading, editing and placing each have their own rules about transactions, and the defaults AI assistants assume (overwrite values, place any type, edit inside the command's transaction) are the opposite of what a careful user wants.
+
+## Wrong code AI usually writes
+
+```csharp
+// Edits inside the command's transaction, reloads with no options, places an inactive type.
+using (var t = new Transaction(doc, "Update family"))
+{
+    t.Start();
+    Document famDoc = doc.EditFamily(family);          // throws: the project has an open transaction
+    famDoc.LoadFamily(doc);                            // no IFamilyLoadOptions: cannot reload over the old one
+    doc.Create.NewFamilyInstance(point, symbol, level, StructuralType.NonStructural);  // symbol not active
+    t.Commit();
+}
+```
+
+## The four jobs
+
+| Job | Transaction | What to watch |
+|---|---|---|
+| **Load from a file** `doc.LoadFamily(path, options, out family)` | Inside the project's transaction | Returns false when nothing was loaded, often because the same family is already there. Then find it by name (the file name without `.rfa`) and say "already loaded". |
+| **Reload over an existing family** | `IFamilyLoadOptions` decides | `OnFamilyFound` returns true to reload; `overwriteParameterValues` false keeps the values users set in the project. Ask before overwriting; the default is to keep them. |
+| **Edit a loaded family** `doc.EditFamily(family)` then `famDoc.LoadFamily(doc, options)` | No open transaction in the project for either call; the family document has its own transaction | Skip `family.IsInPlace` and `!family.IsEditable` with a reason. Close the family document with `Close(false)` in `finally`. In the family, set `FamilyManager.CurrentType` before any `Set`; it is null when the family has no type. |
+| **Place an instance** `doc.Create.NewFamilyInstance(...)` | Inside the project's transaction | `if (!symbol.IsActive) symbol.Activate();` first. Pick the overload from `family.FamilyPlacementType` (level, host, work plane, view). |
+
+Loading and placing in one transaction is one Undo step. An edit-and-reload is one Undo step in the project too, because Revit opens the load's transaction itself.
+
+## Right pattern - C#
+
+```csharp
+/// <summary>Reload answers for an existing family. Keeps project values unless the user chose to overwrite.</summary>
+public class KeepValuesLoadOptions : IFamilyLoadOptions
+{
+    private readonly bool overwrite;
+    public KeepValuesLoadOptions(bool overwrite) { this.overwrite = overwrite; }
+
+    public bool OnFamilyFound(bool familyInUse, out bool overwriteParameterValues)
+    {
+        overwriteParameterValues = overwrite;
+        return true;
+    }
+
+    public bool OnSharedFamilyFound(Family sharedFamily, bool familyInUse,
+                                    out FamilySource source, out bool overwriteParameterValues)
+    {
+        source = FamilySource.Family;
+        overwriteParameterValues = overwrite;
+        return true;
+    }
+}
+
+/// <summary>Load a family file, or find it when it is already in the project. Call inside a transaction.</summary>
+public static Family LoadOrFind(Document doc, string path, out bool wasLoaded)
+{
+    Family family;
+    wasLoaded = doc.LoadFamily(path, new KeepValuesLoadOptions(false), out family);
+    if (family != null) return family;
+    string name = System.IO.Path.GetFileNameWithoutExtension(path);
+    foreach (Family existing in new FilteredElementCollector(doc).OfClass(typeof(Family)))
+        if (existing.Name == name) return existing;
+    return null;                                   // report: "<file> could not be loaded"
+}
+
+/// <summary>Place one instance on a level. Call inside a transaction.</summary>
+public static FamilyInstance PlaceOnLevel(Document doc, FamilySymbol symbol, XYZ point, Level level)
+{
+    if (!symbol.IsActive)
+    {
+        symbol.Activate();
+        doc.Regenerate();                          // the activated type's geometry exists after this
+    }
+    return doc.Create.NewFamilyInstance(point, symbol, level,
+        Autodesk.Revit.DB.Structure.StructuralType.NonStructural);
+}
+
+/// <summary>Edit a loaded family and load it back. Call with no transaction open in the project.</summary>
+public static string EditAndReload(Document doc, Family family, Func<Document, bool> edit)
+{
+    if (family.IsInPlace) return "In-place family - edit it in the model";
+    if (!family.IsEditable) return "Revit does not allow this family to be edited";
+    Document famDoc = doc.EditFamily(family);
+    try
+    {
+        bool kept;
+        using (var t = new Transaction(famDoc, "Edit family"))
+        {
+            t.Start();
+            if (famDoc.FamilyManager.CurrentType == null) famDoc.FamilyManager.NewType("Default");
+            kept = edit(famDoc) && t.Commit() == TransactionStatus.Committed;
+            if (t.HasStarted() && !t.HasEnded()) t.RollBack();
+        }
+        if (!kept) return "Revit did not keep the change in the family";
+        famDoc.LoadFamily(doc, new KeepValuesLoadOptions(false));
+        return null;                               // null = done
+    }
+    finally
+    {
+        famDoc.Close(false);
+    }
+}
+```
+
+## Right pattern - pyRevit (IronPython 2.7)
+
+pyRevit's own loader (`pyrevit.revit.db.create.FamilyLoaderOptionsHandler`) sets the out values through `.Value`, the same way as below. Its default overwrites project values; this one keeps them.
+
+```python
+import os
+import clr
+from pyrevit import revit, DB
+
+doc = revit.doc
+
+
+class KeepValuesLoadOptions(DB.IFamilyLoadOptions):
+    def __init__(self, overwrite=False):
+        self.overwrite = overwrite
+
+    def OnFamilyFound(self, familyInUse, overwriteParameterValues):
+        overwriteParameterValues.Value = self.overwrite
+        return True
+
+    def OnSharedFamilyFound(self, sharedFamily, familyInUse, source, overwriteParameterValues):
+        source.Value = DB.FamilySource.Family
+        overwriteParameterValues.Value = self.overwrite
+        return True
+
+
+def load_or_find(path):
+    """Call inside a transaction. Returns (family or None, was_loaded)."""
+    ref = clr.Reference[DB.Family]()
+    loaded = doc.LoadFamily(path, KeepValuesLoadOptions(), ref)
+    if ref.Value is not None:
+        return ref.Value, loaded
+    name = os.path.splitext(os.path.basename(path))[0]
+    for fam in DB.FilteredElementCollector(doc).OfClass(DB.Family):
+        if fam.Name == name:
+            return fam, False
+    return None, False
+
+
+def activate(symbol):
+    """Call inside a transaction, before NewFamilyInstance."""
+    if not symbol.IsActive:
+        symbol.Activate()
+        doc.Regenerate()
+```
+
+## Rules
+
+- Load and place inside the project's transaction. `EditFamily` and the reload from a family document run with no transaction open in the project: finish the command's transaction first.
+- Never overwrite the project's parameter values on reload unless the user chose it. Say which was done: "Reloaded Door-Single, project values kept."
+- Activate a type before placing it.
+- A false from `LoadFamily` is a result to report, not an error to hide: "Door-Single was already loaded - nothing changed."
+- Close every family document the tool opened, in `finally`, without saving unless saving is the job.
+- Skip in-place and non-editable families and list them with the reason.
+- In a batch over many families, open, change, reload and close one family at a time.
+
+## Sources
+
+- `Document.EditFamily`: "may not be called if the document is currently modifiable (has an open transaction) or is in a read-only state" (API reference 2026).
+- `Document.LoadFamily(Document, IFamilyLoadOptions)`: `InvalidOperationException` when the target document is modifiable, and when an `IFamilyLoadOptions` method returns false (API reference 2026). `RevitUIFamilyLoadOptions` shows the user's own prompts.
+- `Document.LoadFamily(String, IFamilyLoadOptions, Family)`: returns true when the whole family was loaded (API reference 2026). That it is called inside a transaction, and that false often means already loaded: pyRevit 6.5.5 `pyrevit/revit/db/create.py`, `load_family`.
+- `NewFamilyInstance`: `ArgumentException` "if the symbol is not active"; `FamilySymbol.Activate`: geometry is empty until the document is regenerated (API reference 2026).
+- `FamilyManager.CurrentType`: "only the current family type is editable ... null if there is no type in the family" (API reference 2026).
+
+## Verify (5 minutes, on a disposable model)
+
+1. Delete every instance of a door family from the model, keep the family loaded, and set one of its type values in the project. Run a tool that places that door type: it places without "not active", and Undo removes it in one step.
+2. Run the load step with the same `.rfa`: the result says it was already loaded, and the type value you set is unchanged.
+3. Run an edit-and-reload on the same family: it ends with no family document left open (Window menu), one Undo entry, and the project value still unchanged.
+4. Run it on an in-place family: it is listed as skipped with the reason.
+
+
+---
+
+# references/shared-parameters.md - Card 13 - Shared parameters: add them by GUID, leave the user's file alone
+
+**Status:** From docs (Revit API reference 2026 and the Revit API Developer's Guide; each fact names its source below). C#: Compiles 2021-2027. Not yet run in Revit by this project.
+
+## Symptom
+
+- After the tool runs, Revit's Manage > Shared Parameters points at a temporary file, or at the tool's file instead of the office's.
+- The project gets a second "Fire Rating" that schedules and tags do not see, because it has a different GUID.
+- The parameter was added to doors, and walls lost it, or the other way round.
+- `BindingMap.Insert` returns false and the tool reports success.
+- The code breaks in Revit 2023 or 2025 on `ParameterType` or `BuiltInParameterGroup`.
+
+## Why
+
+A shared parameter is identified by its GUID, not its name. The GUID comes from the shared parameter file, and the path to that file is one setting for the whole Revit session: when a tool changes `Application.SharedParametersFilename`, it changes it for the user. A binding ties one definition to one set of categories, so inserting a new set replaces nothing and `ReInsert` replaces everything.
+
+## Wrong code AI usually writes
+
+```csharp
+app.SharedParametersFilename = @"C:\Temp\ours.txt";            // the user's setting is now lost
+DefinitionGroup group = app.OpenSharedParameterFile().Groups.Create("Data");
+Definition def = group.Definitions.Create(
+    new ExternalDefinitionCreationOptions("Fire Rating", SpecTypeId.String.Text));  // new GUID every time
+doc.ParameterBindings.Insert(def, app.Create.NewInstanceBinding(cats), GroupTypeId.Data);  // result ignored
+```
+
+## Right pattern - C#
+
+```csharp
+/// <summary>Open a shared parameter file without leaving the user's setting changed.</summary>
+public static ExternalDefinition FindDefinition(Autodesk.Revit.ApplicationServices.Application app,
+                                                string sharedFile, Guid guid)
+{
+    string before = app.SharedParametersFilename;
+    try
+    {
+        app.SharedParametersFilename = sharedFile;
+        DefinitionFile file = app.OpenSharedParameterFile();      // null if the file does not exist
+        if (file == null) return null;
+        foreach (DefinitionGroup group in file.Groups)
+            foreach (Definition definition in group.Definitions)
+            {
+                ExternalDefinition external = definition as ExternalDefinition;
+                if (external != null && external.GUID == guid) return external;
+            }
+        return null;
+    }
+    finally
+    {
+        app.SharedParametersFilename = before;                    // put the user's file back
+    }
+}
+
+/// <summary>Bind a shared parameter to more categories without dropping the ones it already has.
+/// Call inside a transaction. Returns false when Revit refused the binding.</summary>
+public static bool BindToCategories(Document doc, ExternalDefinition definition,
+                                    IEnumerable<BuiltInCategory> wanted, bool instance)
+{
+    var app = doc.Application;
+    CategorySet categories = app.Create.NewCategorySet();
+    // The project's own copy of the parameter, found by GUID; null when the project does not have it yet.
+    SharedParameterElement inProject = SharedParameterElement.Lookup(doc, definition.GUID);
+    Definition key = inProject != null ? (Definition)inProject.GetDefinition() : definition;
+    Binding existing = inProject != null ? doc.ParameterBindings.get_Item(key) : null;
+    ElementBinding existingElements = existing as ElementBinding;
+    if (existingElements != null)
+        foreach (Category category in existingElements.Categories) categories.Insert(category);
+    foreach (BuiltInCategory bic in wanted)
+    {
+        Category category = Category.GetCategory(doc, bic);
+        if (category != null && category.AllowsBoundParameters) categories.Insert(category);
+    }
+    Binding binding = instance ? (Binding)app.Create.NewInstanceBinding(categories)
+                               : app.Create.NewTypeBinding(categories);
+#if PRE2022
+    return existing == null
+        ? doc.ParameterBindings.Insert(definition, binding, BuiltInParameterGroup.PG_DATA)
+        : doc.ParameterBindings.ReInsert(key, binding, BuiltInParameterGroup.PG_DATA);
+#else
+    return existing == null
+        ? doc.ParameterBindings.Insert(definition, binding, GroupTypeId.Data)
+        : doc.ParameterBindings.ReInsert(key, binding, GroupTypeId.Data);
+#endif
+}
+
+/// <summary>Read or write a shared parameter by GUID, never by name.</summary>
+public static Parameter SharedParameter(Element element, Guid guid)
+{
+    return element.get_Parameter(guid);                          // null when the element does not have it
+}
+```
+
+`SharedParameterElement.Lookup(doc, guid)` finds the project's own copy of the parameter by GUID. Its `GetDefinition()` is the key the project's binding map uses, so the existing categories are read and replaced through it.
+
+## Right pattern - pyRevit (IronPython 2.7)
+
+```python
+from pyrevit import revit, DB
+
+doc = revit.doc
+app = doc.Application
+
+
+def find_definition(shared_file, guid):
+    """guid is a System.Guid. The user's shared parameter file setting is restored."""
+    before = app.SharedParametersFilename
+    try:
+        app.SharedParametersFilename = shared_file
+        def_file = app.OpenSharedParameterFile()
+        if def_file is None:
+            return None
+        for group in def_file.Groups:
+            for definition in group.Definitions:
+                if isinstance(definition, DB.ExternalDefinition) and definition.GUID == guid:
+                    return definition
+        return None
+    finally:
+        app.SharedParametersFilename = before
+
+
+def shared_value(element, guid):
+    param = element.get_Parameter(guid)
+    return param.AsString() if param is not None else None
+```
+
+## Rules
+
+- Identify every shared parameter by its GUID: from the office's shared parameter file, or written in the tool's settings. Never create a new definition when the parameter already exists somewhere; a second GUID makes a second parameter.
+- Save `Application.SharedParametersFilename` before changing it and restore it in `finally`.
+- Before binding, read the existing binding and keep its categories. Only bind to categories where `AllowsBoundParameters` is true, and list the others as skipped.
+- A definition is bound to instances or to types, not both. Ask which, and say it in the result: "Fire Rating added to Doors and Windows (instance)."
+- Check the bool from `Insert` and `ReInsert`; false means nothing was bound.
+- Data types and groups differ by Revit year: `SpecTypeId` and `GroupTypeId` from 2022, `ParameterType` and `BuiltInParameterGroup` before. Put the difference in the compatibility helper (card 7).
+- In a family document, add the parameter with `FamilyManager.AddParameter(ExternalDefinition, groupTypeId, isInstance)`, and set `FamilyManager.CurrentType` before writing values (card 12).
+
+## Sources
+
+- `Application.OpenSharedParameterFile`: returns null if the file does not exist; the file name is set by `Application.SharedParametersFilename` (API reference 2026). That the setting applies to the session and code should restore it: Revit API Developer's Guide, "Working with the Definition File", and the Autodesk forum answer that buffers and restores it.
+- `BindingMap.Insert(Definition, Binding, ForgeTypeId)`: "A parameter definition cannot be bound to both instances and types. If the Parameter binding already exists, post an error and return false." `BindingMap.ReInsert`: removes the existing binding and creates the new one; false when none existed (API reference 2026).
+- `FamilyManager.AddParameter(ExternalDefinition, ForgeTypeId, Boolean)`: values cannot be set through `FamilyManager.Set` when there is no current type (API reference 2026).
+- `ParameterType` internal from 2023, `BuiltInParameterGroup` removed in 2025: references/version-matrix.md.
+
+## Verify (5 minutes, on a disposable model)
+
+1. Note the path in Manage > Shared Parameters. Run the tool that adds a shared parameter to Doors from another file. Afterwards the path in Manage > Shared Parameters is unchanged.
+2. Run it again for Windows: Manage > Project Parameters shows the parameter on Doors and Windows, once, with the same GUID.
+3. Run it again for Doors: the result says nothing changed, and no second parameter of the same name appears.
+4. Tag a door with a tag that uses this shared parameter: the tag shows the value the tool wrote.
+
+
+---
+
+# references/ifc-export.md - Card 14 - IFC export: an export that needs a transaction, and settings the user already made
+
+**Status:** From docs (Revit API reference 2026, Autodesk Platform Services blog, Autodesk Revit API forum; each fact names its source below). C#: Compiles 2021-2027. Not yet run in Revit by this project.
+
+## Symptom
+
+- "Modifying is forbidden because the document has no open transaction" on `doc.Export(..., IFCExportOptions)`, while PDF and DWG export work without one.
+- The IFC file is not what the user gets from File > Export > IFC with the office setup: different entities, property sets or coordinates.
+- The whole model is exported when the user meant one 3D view.
+- An Undo entry "Export IFC" appears, or the tool leaves the model changed after an export.
+- A batch over many models stops at the first model with no IFC exporter available.
+
+## Why
+
+IFC export may change the document while it works, so Revit requires an open transaction even though the user only wants a file. The tool rolls that transaction back afterwards, so the model is unchanged and nothing lands in the Undo list. `IFCExportOptions` exposes only a few settings as properties; everything else the IFC setup dialog offers (IFC version setup, property sets, coordinates, levels of detail) reaches the exporter as named options through `AddOption`, which is how the open-source Revit IFC add-in passes the user's saved setup.
+
+## Wrong code AI usually writes
+
+```csharp
+var options = new IFCExportOptions();
+options.FileVersion = IFCVersion.IFC2x3;
+doc.Export(folder, doc.Title, options);       // throws: no open transaction; result ignored; whole model
+```
+
+## Right pattern - C#
+
+```csharp
+/// <summary>Export one 3D view to IFC and leave the model exactly as it was.
+/// Returns null when the file was written, or the reason it was not.</summary>
+public static string ExportViewToIfc(Document doc, View3D view, string folder, string fileName,
+                                     IDictionary<string, string> namedOptions)
+{
+    if (!OptionalFunctionalityUtils.IsIFCAvailable())
+        return "IFC export is not available in this Revit installation";
+
+    var options = new IFCExportOptions();
+    options.FilterViewId = view.Id;                       // only what this view shows
+    if (namedOptions != null)
+        foreach (KeyValuePair<string, string> pair in namedOptions)
+            options.AddOption(pair.Key, pair.Value);      // the user's IFC setup, passed by name
+
+    bool written;
+    using (var t = new Transaction(doc, "Export IFC"))
+    {
+        t.Start();
+        try
+        {
+            written = doc.Export(folder, fileName, options);
+        }
+        finally
+        {
+            if (t.HasStarted() && !t.HasEnded()) t.RollBack();   // export only: nothing is kept
+        }
+    }
+    return written ? null : "Revit did not write the IFC file";
+}
+```
+
+## Right pattern - pyRevit (IronPython 2.7)
+
+```python
+from pyrevit import revit, DB
+
+doc = revit.doc
+
+
+def export_view_to_ifc(view, folder, file_name, named_options=None):
+    """Returns None when the file was written, or the reason it was not."""
+    if not DB.OptionalFunctionalityUtils.IsIFCAvailable():
+        return "IFC export is not available in this Revit installation"
+    options = DB.IFCExportOptions()
+    options.FilterViewId = view.Id
+    for key, value in (named_options or {}).items():
+        options.AddOption(key, value)
+    t = DB.Transaction(doc, "Export IFC")
+    t.Start()
+    try:
+        written = doc.Export(folder, file_name, options)
+    finally:
+        if t.HasStarted() and not t.HasEnded():
+            t.RollBack()
+    return None if written else "Revit did not write the IFC file"
+```
+
+## Rules
+
+- Open a transaction for IFC export and roll it back afterwards. This is the one place a transaction is rolled back on success: the job is a file, not a change to the model.
+- Do not open that transaction inside another one: run the export after the command's own writes are committed, or in its own command.
+- Ask which IFC setup the office uses before building (references/ask-first.md). Use the user's saved setup through named options; do not rebuild it from guesses. When the user only needs a quick file, say which defaults the export used.
+- Set `FilterViewId` to the 3D view the user chose, and say so in the result: "Exported view '3D - IFC' to C:\Out\Tower.ifc".
+- Check the bool from `Export` and report where the file is. Never overwrite an existing `.ifc` without saying so.
+- For a batch of views or models, follow card 6 (progress with Cancel) and report each file that was not written with its reason.
+- Running the export from a modeless window goes through an `ExternalEvent` like any other API call (card 1).
+- IFC import and linking, and writing IFC from scratch, are separate jobs: use the official documentation for them (section 7 of SKILL.md).
+
+## Sources
+
+- `Document.Export(String, String, IFCExportOptions)`: "Exporting to IFC requires that document is modifiable, therefore there must be a transaction already open when this method is called"; `ModificationOutsideTransactionException`; `OptionalFunctionalityNotAvailableException` "The IFC module is not available in the installed Revit"; not during dynamic update (API reference 2026). `OptionalFunctionalityUtils.IsIFCAvailable`: "Checks whether IFC functionality is available in the installed Revit" (API reference 2026).
+- `IFCExportOptions.FilterViewId`: "Id of the view whose visibility settings will govern the contents"; default `InvalidElementId` exports all model elements. `IFCExportOptions.AddOption(name, value)` (API reference 2026).
+- Saved IFC setups are stored in the model by the Revit IFC add-in and passed to `IFCExportOptions` through `AddOption` when the user clicks Export: Autodesk Platform Services blog, "Export IFC from RVT using Revit Automation API - Part I" (February 2025), and the open-source exporter at github.com/Autodesk/revit-ifc.
+- That PDF and DWG export need no transaction while IFC does, and rolling the export transaction back: Autodesk Revit API forum, "Export ifc access denied" and "IFC Export using Document.Export not working".
+
+## Verify (5 minutes, on a disposable model)
+
+1. Make a 3D view that hides one category. Run the export on that view: the `.ifc` file is written, and opening it in a viewer shows no element of the hidden category.
+2. Look at Revit's Undo list: no "Export IFC" entry. The model has no unsaved change from the export.
+3. Run it with the office's IFC setup passed as named options and compare with File > Export > IFC using the same setup: the same entity counts.
+
+
+---
+
 # references/version-matrix.md - Revit version matrix
 
 **Status:** From docs (checked 27 November 2026 against the Revit 2026 and 2027 API "What's New" pages and the pyRevit source). Rows marked (verify) should be confirmed in the Revit API "What's New" page or an API diff for that year before relying on them.
@@ -3293,6 +3749,9 @@ These are the faults the safety check script looks for. When you can run code, r
 | WARN | pyrevit-unchecked-commit | 2 Transactions | pyRevit's 'with revit.Transaction(...)' does not tell the script when Revit refuses the commit, so the tool can report changes Revit did not keep. | Open DB.Transaction yourself and check Commit() returns TransactionStatus.Committed before reporting. See references/transactions.md. |
 | WARN | unchecked-commit | 2 Transactions | The result of Commit() or Assimilate() is thrown away. When Revit refuses the change (a failure dialog, a rolled-back group) the tool still reports work Revit did not keep. | Keep the result and report changes only when it is TransactionStatus.Committed. See references/transactions.md. |
 | WARN | removed-api | 7 Versions | A Revit API member that later Revit years removed (ParameterType, BuiltInParameterGroup, the int ElementId constructor). The tool stops compiling or running in those years. | Use Definition.GetDataType() / SpecTypeId, GroupTypeId, and new ElementId(long). Keep the old call only inside an #if for older years. See references/version-matrix.md. |
+| WARN | inactive-symbol | 12 Families | A family instance is placed and the file never activates the type. Revit refuses an inactive type with 'The symbol is not active'. | Before placing, inside the transaction: if not symbol.IsActive, call symbol.Activate() and doc.Regenerate(). See references/families.md. |
+| WARN | ifc-export-no-transaction | 14 IFC export | IFC export needs an open transaction, and the file opens none. Revit stops with 'the document has no open transaction'. | Open a transaction around doc.Export(...) and roll it back afterwards. See references/ifc-export.md. |
+| WARN | shared-param-file-changed | 13 Shared parameters | The tool changes the session's shared parameter file and the file never saves the old path, so the user's Manage > Shared Parameters setting is left pointing at the tool's file. | Save Application.SharedParametersFilename first and put it back in finally. See references/shared-parameters.md. |
 | WARN | ironpython-detect | 8 pyRevit | sys.platform is 'cli' only in IronPython 2.7. IronPython 3 reports 'win32', so the test misses it. | Test '.net' in sys.version.lower(), as pyRevit itself does. See references/tool-versions.md. |
 | WARN | builtin-param-by-name | Rule 11 Languages | Revit's own parameter looked up by its English name. Revit translates these names, so the tool finds nothing in Revit in another language. | Use the BuiltInParameter (C# get_Parameter(BuiltInParameter.X), pyRevit dbcompat.find_param(el, DB.BuiltInParameter.X)). |
 | WARN | dynamo-own-transaction | no-install | A Transaction is opened directly in a Dynamo script. | Use TransactionManager.Instance.EnsureInTransaction(doc) and TransactionTaskDone(). |
