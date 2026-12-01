@@ -120,7 +120,7 @@ Some parts of the skill are plain file handling or plain C#, with no Revit in th
 - A file as Excel saves it where the decimal sign is a comma (semicolons, no mark, an empty last row): read correctly. PASS.
 - A file in Windows-1252 (Excel's plain "CSV"): refused with the "save as CSV UTF-8" message. PASS.
 - A header with separators inside quotes, old Mac line ends, Excel's `sep=;` first line, an empty file: read correctly. PASS.
-- Not covered: Windows itself, .NET Framework (Mono stands in for it), a real file saved by Excel, a file locked by Excel, pyRevit's CPython engine. The Revit buttons in `revit-tests/csv_exchange/` cover the first four when Ajay runs them.
+- Not covered: Windows itself, .NET Framework (Mono stands in for it), a real file saved by Excel, a file locked by Excel, pyRevit's CPython engine. The CSV buttons in `assets/pyrevit/` (test T3) cover the first four when Ajay runs them.
 
 Found while testing, same engine. Each is why `dbcsv.py` is written the way it is:
 
@@ -194,6 +194,14 @@ Checked with the C# compiler and stand-in classes shaped like the documented Rev
 - Not run in Revit: every behaviour on card 11. No test button exists yet. The card's Verify section is the test to build: a group placed twice, a demolished door, a door in a secondary design option, a pinned door, a linked model.
 - Two statements on the card are marked as the author's understanding with no source: parameter writes on pinned elements, and "values can vary by group instance".
 
+### 1 Dec 2026 - review fixes (0.7.0)
+
+- Safety check: 21 regression tests from the outside review (`tests/test_checker_review.py`), one per case the review broke the check with, plus the benchmark v0.2 checker. All pass outside Revit.
+- Starters changed after their Revit runs again: the write confirmations now name the action instead of Yes and No, error messages no longer show exception text, and the C# modeless window clears queued work on close. Tests T1, T3, T7 and T9 cover them; T3 and T7 in `revit-tests/TEST-SESSION.md` now name the new buttons.
+- New buttons `assets/pyrevit/modeless_script.py` and the CSV export and import with the exported-value guard: callbacks run with stand-ins (`tests/test_modeless.py`); not run in Revit. The CSV buttons are the ones test T3 installs.
+- Card 5 `CheckoutElements`, card 6 disabled main window, card 2 group example: compile in `compile-check/Cards.cs` (CI); not run in Revit.
+- Benchmark v0.2 on Claude Sonnet 5.5: static check 10 of 10 with the skill, 4 of 10 without ([results](benchmark/results/2026-12-01-claude-sonnet-5.5/README.md)). Static only.
+
 ## Revit tests waiting for a session (Phase 2 and 3)
 
 The steps, with the expected result of each, are in `revit-tests/TEST-SESSION.md`. GitHub builds both downloads on every push: `MyTools-pyRevit-tests` (from `tools/make_test_extension.py`) and `DbTestAddin-Revit2024`.
@@ -202,7 +210,7 @@ The steps, with the expected result of each, are in `revit-tests/TEST-SESSION.md
 | Test | Files | What it settles |
 |---|---|---|
 | Card 9, Esc during a pick | `revit-tests/pick_esc_script.py` (tests A, B, C) | The exception type and message text Revit gives on Esc; that the handled pattern and `revit.pick_element` end quietly |
-| Data exchange | `revit-tests/csv_exchange/export_script.py`, `import_script.py` | The whole round trip through a real Excel: accents, `001`, sorted rows, the preview, only changed cells written, one Undo entry, a file open in Excel |
+| Data exchange | `assets/pyrevit/csv_export_script.py`, `csv_import_script.py` | The whole round trip through a real Excel: accents, `001`, sorted rows, the preview, only changed cells written, one Undo entry, a file open in Excel |
 | Interface kit | the **Set With Window** button (`--kind window` starter), and the scope question in both starters | Test T1w and T1 steps 1 to 1b: the dialog opens, previews, Enter and Esc, remembered value, OK greyed out, one Undo entry, readable in the user's theme |
 | Card 11, model traps | none yet | Whether each trap behaves as the documentation says, and the exact messages Revit shows for groups |
 | Card 10, speed | none yet | Needs a large model and timings before and after |

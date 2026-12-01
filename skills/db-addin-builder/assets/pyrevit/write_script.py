@@ -80,7 +80,9 @@ question = "Set '{}' to '{}' on {} element(s) from the {}?".format(
     PARAM_LABEL, NEW_VALUE, len(editable), scope)
 if skipped:
     question += "\n\n{} element(s) will be skipped. The reasons are listed afterwards.".format(len(skipped))
-if not forms.alert(question, title=TOOL_TITLE, yes=True, no=True):
+# Buttons that say what happens, not Yes and No (references/ux-patterns.md).
+write_label = "Set '{}' on {} element(s)".format(PARAM_LABEL, len(editable))
+if forms.alert(question, title=TOOL_TITLE, options=[write_label, "Cancel"]) != write_label:
     script.exit()
 
 # Our own transaction, not "with revit.Transaction(...)": pyRevit's wrapper does not tell the
@@ -95,10 +97,12 @@ try:
         else:
             refused.append((el, "Revit refused the value"))
     kept = t.Commit() == DB.TransactionStatus.Committed
-except Exception as error:
+except Exception:
     if t.HasStarted() and not t.HasEnded():
         t.RollBack()
-    forms.alert("Nothing was changed. Revit reported:\n\n{}".format(error), title=TOOL_TITLE, exitscript=True)
+    # Never the raw exception text (always-on rule 7).
+    forms.alert("Nothing was changed. The change stopped before it finished. Check the selected elements "
+                "and run again.", title=TOOL_TITLE, exitscript=True)
 
 output.print_md("## {}".format(TOOL_TITLE))
 if not kept:

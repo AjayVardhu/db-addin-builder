@@ -3,7 +3,7 @@
 #
 #   repos:
 #     - repo: https://github.com/AjayVardhu/db-addin-builder
-#       rev: <a release tag or commit id>
+#       rev: v0.7.0
 #       hooks:
 #         - id: db-check
 #

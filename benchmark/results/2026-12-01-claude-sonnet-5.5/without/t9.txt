@@ -1,0 +1,76 @@
+ALL-USERS DEPLOYMENT OF A C# REVIT ADD-IN (2024, 2025, 2026, 2027)
+
+ASSUMPTIONS
+- Add-in is an external application (IExternalApplication). If it is only commands (IExternalCommand), use the second manifest at the bottom.
+- Assembly: MyCompany.MyAddin.dll, class MyCompany.MyAddin.App. Replace these names, the Vendor fields and the GUID.
+- Machines are standard Windows PCs, files copied by admin rights (SCCM/Intune/GPO script).
+- Revit 2027 is assumed to follow the same all-users path pattern as earlier versions. I could not verify 2027 against Autodesk docs; test on one PC.
+- Build targets: Revit 2024 = .NET Framework 4.8 (net48). Revit 2025, 2026 and (assumed) 2027 = .NET 8 (net8.0-windows). One DLL does NOT work across 2024 and 2025+, so build separate outputs per version, referencing that version's RevitAPI.dll/RevitAPIUI.dll.
+  If 2027 moves to a newer .NET, build it against that target.
+
+ALL-USERS ADD-IN FOLDERS (manifest .addin goes here; loaded for every user on the PC)
+  Revit 2024: C:\ProgramData\Autodesk\Revit\Addins\2024\
+  Revit 2025: C:\ProgramData\Autodesk\Revit\Addins\2025\
+  Revit 2026: C:\ProgramData\Autodesk\Revit\Addins\2026\
+  Revit 2027: C:\ProgramData\Autodesk\Revit\Addins\2027\
+(ProgramData is hidden by default. The per-user alternative, %APPDATA%\Autodesk\Revit\Addins\<year>\, is NOT what you want for all users.)
+
+RECOMMENDED LAYOUT (DLLs in a subfolder, manifest next to it)
+  C:\ProgramData\Autodesk\Revit\Addins\2024\MyAddin.addin
+  C:\ProgramData\Autodesk\Revit\Addins\2024\MyAddin\MyCompany.MyAddin.dll   (+ dependencies)
+  (same pattern for 2025, 2026, 2027, each with its own build)
+
+MANIFEST: MyAddin.addin  (identical for every version except the Assembly path is relative to the manifest folder, so the file can be the same text in each folder)
+
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>MyAddin</Name>
+    <Assembly>MyAddin\MyCompany.MyAddin.dll</Assembly>
+    <AddInId>11111111-2222-3333-4444-555555555555</AddInId>
+    <FullClassName>MyCompany.MyAddin.App</FullClassName>
+    <VendorId>MYCO</VendorId>
+    <VendorDescription>MyCompany, www.example.com</VendorDescription>
+  </AddIn>
+</RevitAddIns>
+
+Notes on the manifest
+- AddInId: generate a new GUID once (PowerShell: [guid]::NewGuid()) and keep it the same across all four versions and all PCs. Never reuse another add-in's GUID.
+- Assembly can be a relative path (to the .addin folder) or an absolute path. Relative is easier to deploy. Do not use a UNC/network path for the DLL: Revit may block it (load-from-remote) and it hurts startup.
+- VendorId: up to 4 letters recommended (e.g. company abbreviation).
+- Save as UTF-8.
+
+IF THE ADD-IN IS COMMAND-ONLY (External Command), use instead of the block above:
+
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Command">
+    <Name>My Command</Name>
+    <Assembly>MyAddin\MyCompany.MyAddin.dll</Assembly>
+    <AddInId>66666666-7777-8888-9999-000000000000</AddInId>
+    <FullClassName>MyCompany.MyAddin.MyCommand</FullClassName>
+    <Text>My Command</Text>
+    <Description>What it does</Description>
+    <VendorId>MYCO</VendorId>
+    <VendorDescription>MyCompany, www.example.com</VendorDescription>
+    <VisibilityMode>AlwaysVisible</VisibilityMode>
+  </AddIn>
+</RevitAddIns>
+
+DEPLOYMENT SCRIPT (run as admin; adjust source paths)
+  $years = 2024,2025,2026,2027
+  foreach ($y in $years) {
+    $dst = "C:\ProgramData\Autodesk\Revit\Addins\$y"
+    if (-not (Test-Path $dst)) { continue }   # skip versions not installed on this PC
+    New-Item -ItemType Directory -Force "$dst\MyAddin" | Out-Null
+    Copy-Item "\\server\deploy\MyAddin\$y\*" "$dst\MyAddin\" -Recurse -Force
+    Copy-Item "\\server\deploy\MyAddin.addin" "$dst\MyAddin.addin" -Force
+  }
+(Source folder \\server\deploy\MyAddin\<year>\ holds the per-version build.)
+Note: if a version's Addins folder does not exist, that Revit version is not installed (or never run); remove the skip line if you want to pre-create it.
+
+CHECKS
+- Close Revit before copying; restart it afterwards.
+- First launch shows a security prompt for unsigned add-ins (Always Load / Load Once). To avoid it, sign the DLL with a code-signing certificate and distribute that certificate as a trusted publisher.
+- Unblock files if downloaded (Unblock-File), otherwise Windows mark-of-the-web can block loading.
+- If it does not load, check %LOCALAPPDATA%\Autodesk\Revit\Autodesk Revit <year>\Journals\ latest journal for load errors.

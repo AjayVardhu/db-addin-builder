@@ -77,7 +77,7 @@ namespace Db.CompileCheck
                     t.Start();
                     Parameter p = el.get_Parameter(BuiltInParameter.ALL_MODEL_MARK);
                     if (p != null) p.Set(mark);
-                    t.Commit();
+                    if (t.Commit() != TransactionStatus.Committed) return;
                 }
             };
             exEvent.Raise();
@@ -104,22 +104,32 @@ namespace Db.CompileCheck
             }
         }
 
-        public static void PlaceThenTag(Document doc)
+        static bool Step(Document doc, string name)
+        {
+            using (var t = new Transaction(doc, name))
+            {
+                t.Start();
+                return t.Commit() == TransactionStatus.Committed;
+            }
+        }
+
+        public static bool PlaceThenTag(Document doc)
         {
             using (var tg = new TransactionGroup(doc, "Place and tag rooms"))
             {
                 tg.Start();
+                bool kept = false;
                 try
                 {
-                    using (var t1 = new Transaction(doc, "Place")) { t1.Start(); t1.Commit(); }
-                    using (var t2 = new Transaction(doc, "Tag")) { t2.Start(); t2.Commit(); }
-                    tg.Assimilate();
+                    if (Step(doc, "Place") && Step(doc, "Tag"))
+                        kept = tg.Assimilate() == TransactionStatus.Committed;
                 }
-                catch
+                finally
                 {
-                    tg.RollBack();
-                    throw;
+                    if (!kept && tg.HasStarted() && !tg.HasEnded())
+                        tg.RollBack();
                 }
+                return kept;
             }
         }
     }
@@ -225,13 +235,56 @@ namespace Db.CompileCheck
                 }
                 editable.Add(id);
             }
-            return editable;
+            if (!doc.IsWorkshared || editable.Count == 0) return editable;
+
+            // Borrow in one call before the transaction; write only what Revit returns.
+            var owned = new HashSet<ElementId>(WorksharingUtils.CheckoutElements(doc, editable));
+            var borrowed = new List<ElementId>();
+            foreach (ElementId id in editable)
+            {
+                if (owned.Contains(id)) borrowed.Add(id);
+                else skipped.Add(new KeyValuePair<ElementId, string>(id, "Could not be borrowed"));
+            }
+            return borrowed;
         }
     }
 
     // ---- Card 6: progress on Revit's own thread ------------------------------
     public static class Progress
     {
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        public static extern bool EnableWindow(IntPtr hWnd, bool enable);
+
+        // The run with Revit's window disabled, progress repainted, the result checked and the window
+        // enabled again whatever happens.
+        public static int Run(Document doc, IntPtr revitWindow, IList<ElementId> ids, Func<bool> cancelRequested)
+        {
+            bool cancelled = false, kept = false;
+            try
+            {
+                EnableWindow(revitWindow, false);
+                using (var t = new Transaction(doc, "Update door data"))
+                {
+                    t.Start();
+                    for (int i = 0; i < ids.Count; i++)
+                    {
+                        if (i % 25 == 0)
+                        {
+                            Pump();
+                            if (cancelRequested()) { cancelled = true; break; }
+                        }
+                    }
+                    if (cancelled) t.RollBack();
+                    else kept = t.Commit() == TransactionStatus.Committed;
+                }
+            }
+            finally
+            {
+                EnableWindow(revitWindow, true);
+            }
+            return cancelled ? -1 : (kept ? ids.Count : 0);
+        }
+
         public static void Pump()
         {
             System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(

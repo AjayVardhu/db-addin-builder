@@ -52,28 +52,41 @@ Cancel here rolls back everything, which is the safe default: the result can say
 The work must stay on Revit's thread, so the progress window is shown modeless and the loop lets it repaint at intervals.
 
 ```csharp
-var progress = new ProgressWindow(total);            // small WPF window: bar, text, Cancel button
-new System.Windows.Interop.WindowInteropHelper(progress).Owner = uiapp.MainWindowHandle;
-progress.Show();
-
-using (var t = new Transaction(doc, "Update door data"))
+var progress = new ProgressWindow(total);            // small WPF window: bar, count, Cancel button
+IntPtr revitWindow = uiapp.MainWindowHandle;
+new System.Windows.Interop.WindowInteropHelper(progress).Owner = revitWindow;
+bool cancelled = false, kept = false;
+try
 {
-    t.Start();
-    for (int i = 0; i < ids.Count; i++)
+    EnableWindow(revitWindow, false);                // Revit's ribbon and views take no clicks during the run
+    progress.Show();
+    using (var t = new Transaction(doc, "Update door data"))
     {
-        if (i % 25 == 0)                              // do not repaint on every element
+        t.Start();
+        for (int i = 0; i < ids.Count; i++)
         {
-            progress.Report(i, total);
-            Pump();
-            if (progress.CancelRequested) break;
+            if (i % 25 == 0)                         // do not repaint on every element
+            {
+                progress.Report(i, total);
+                Pump();
+                if (progress.CancelRequested) { cancelled = true; break; }
+            }
+            // ... write ...
         }
-        // ... write ...
+        if (cancelled) t.RollBack();
+        else kept = t.Commit() == TransactionStatus.Committed;
     }
-
-    if (progress.CancelRequested) t.RollBack();
-    else t.Commit();
 }
-progress.Close();
+finally
+{
+    EnableWindow(revitWindow, true);                 // always, also when an exception leaves the loop
+    progress.Close();
+}
+// Report: cancelled -> "Cancelled. No doors were changed."  not kept -> "Nothing was changed. Revit did
+// not keep the change."  kept -> the counts (card 2: count only after Committed).
+
+[System.Runtime.InteropServices.DllImport("user32.dll")]
+static extern bool EnableWindow(IntPtr hWnd, bool enable);
 
 static void Pump()
 {
@@ -83,11 +96,13 @@ static void Pump()
 }
 ```
 
+`Pump()` lets Windows process every waiting message on Revit's thread, not only the progress window's: without the disabled main window, the user could click a ribbon button, switch views or close the project in the middle of an open transaction. Keep the three parts together: Revit's window disabled before the loop, the pump only inside the command's own `Execute`, and `finally` that enables Revit's window and closes the progress window whatever happens. A modal dialog does the same disabling; this pattern makes it explicit because the work runs while the window is up.
+
 Rules that go with it:
 
 - Show progress for anything over about 2 seconds. Show a count ("412 of 5,000"), not only a bar.
 - Do the slow part smartly first: collect with filters (`FilteredElementCollector` with class, category and view filters) rather than looping over everything and testing in code: references/speed.md. Often the best progress bar is a faster query.
-- While the progress window is up, the user must not start another command. Keep it owned by Revit's main window and block re-entry.
+- While the progress window is up, the user must not start another command. Keep it owned by Revit's main window, disable Revit's main window for the run (C# above) and enable it again in `finally`.
 - After Cancel, say exactly what state the model is in: "Cancelled. No doors were changed."
 
 ## Verify (2 minutes)
