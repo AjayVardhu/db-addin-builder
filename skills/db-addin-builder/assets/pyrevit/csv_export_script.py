@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Data exchange test, part 1: writes the doors to a CSV file for Excel. Changes nothing in the model."""
-# Revit test for references/data-exchange.md. Engine: IronPython 2.7 (pyRevit default).
-# Needs lib/dbcompat.py and lib/dbcsv.py (db_new_pyrevit.py puts both in the extension).
+"""Doors to CSV: writes the doors to a CSV file for Excel. Changes nothing in the model."""
+# Starter for references/data-exchange.md, paired with csv_import_script.py. Engine: IronPython 2.7
+# (pyRevit default). Needs lib/dbcompat.py and lib/dbcsv.py (db_new_pyrevit.py puts both in the extension).
+# For another category or other parameters, change CATEGORY and COLUMNS here and in the import script.
 
 from pyrevit import revit, DB, forms, script
 from Autodesk.Revit.Exceptions import InvalidOperationException
@@ -11,15 +12,21 @@ import dbcsv
 
 TOOL_TITLE = "Doors To CSV"
 CATEGORY = DB.BuiltInCategory.OST_Doors
-# Columns the user may edit in Excel: (header, BuiltInParameter). The import test uses the same list.
+# Columns the user may edit in Excel: (header, BuiltInParameter). The import script uses the same list.
 COLUMNS = [
     ("Mark", DB.BuiltInParameter.ALL_MODEL_MARK),
     ("Comments", DB.BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS),
     ("Sill Height", DB.BuiltInParameter.INSTANCE_SILL_HEIGHT_PARAM),
 ]
+EXPORTED = " (exported, do not edit)"   # the value at export: the import writes a cell only if the model still holds it
 
 doc = revit.doc
 output = script.get_output()
+
+
+def model_name(document):
+    """Which model the file came from. A copy of a model keeps the same UniqueIds, so the import checks this."""
+    return document.PathName or document.Title
 
 
 def cell_text(param):
@@ -56,13 +63,15 @@ for level in DB.FilteredElementCollector(doc).OfClass(DB.Level):
     levels[level.Id] = level.Name
 
 first = doors[0]
-header = ["UniqueId", "ElementId (read only)", "Level (read only)"]
-header += [header_for(name, dbcompat.find_param(first, key)) for name, key in COLUMNS]
+headers = [header_for(name, dbcompat.find_param(first, key)) for name, key in COLUMNS]
+header = ["UniqueId", "ElementId (read only)", "Level (read only)"] + headers
+header += [name + EXPORTED for name, key in COLUMNS] + ["Model (read only)"]
 rows = [header]
+source = model_name(doc)
 for door in doors:
-    row = [door.UniqueId, dbcompat.id_value(door.Id), levels.get(door.LevelId, "")]
-    row += [cell_text(dbcompat.find_param(door, key)) for name, key in COLUMNS]
-    rows.append(row)
+    values = [cell_text(dbcompat.find_param(door, key)) for name, key in COLUMNS]
+    rows.append([door.UniqueId, dbcompat.id_value(door.Id), levels.get(door.LevelId, "")]
+                + values + values + [source])
 
 path = forms.save_file(file_ext="csv", default_name="Doors")
 if not path:
@@ -70,12 +79,13 @@ if not path:
 
 try:
     dbcsv.write_csv(path, rows)
-except (IOError, OSError) as error:
-    forms.alert("The file could not be written. If it is open in Excel, close it and run again.\n\n{}".format(error),
-                title=TOOL_TITLE, exitscript=True)
+except (IOError, OSError):
+    forms.alert("The file could not be written. If it is open in Excel, close it and run again. "
+                "If the folder is read-only, choose another place.", title=TOOL_TITLE, exitscript=True)
 
 output.print_md("## {}".format(TOOL_TITLE))
 output.print_md("**Exported:** {} door(s) from the {}  |  Model unchanged".format(len(doors), scope))
 output.print_md("File: `{}`".format(path))
-output.print_md("Edit only the Mark, Comments and Sill Height columns. Keep the UniqueId column as it is. "
+output.print_md("Edit only the Mark, Comments and Sill Height columns. Leave the UniqueId, the "
+                "'exported' columns and the Model column as they are. "
                 "Save from Excel as **CSV UTF-8 (Comma delimited)**.")

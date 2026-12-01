@@ -11,6 +11,8 @@ SCRIPT = Path(__file__).resolve().parents[1] / "revit-tests" / "card1_modeless" 
 
 
 class T4(unittest.TestCase):
+    SCRIPT = SCRIPT
+
     def setUp(self):
         self.output, self.alerts, self.queue, self.writes = [], [], [], []
         self.windows, self.transactions = [], []
@@ -79,10 +81,10 @@ class T4(unittest.TestCase):
                         TransactionStatus=N(Started="Started", Committed="Committed", Pending="Pending")),
                    UI=N(IExternalEventHandler=object, ExternalEvent=N(Create=Event),
                         ExternalEventRequest=N(Accepted="Accepted")),
-                   forms=N(WPFWindow=Window, alert=self.alerts.append),
+                   forms=N(WPFWindow=Window, alert=lambda msg, **kw: self.alerts.append(msg)),
                    revit=N(doc=self.origin), script=N(get_bundle_file=lambda name: self.path))
         with patch.dict(sys.modules, pyrevit=module), patch("builtins.print", side_effect=self.output.append):
-            return runpy.run_path(str(SCRIPT))
+            return runpy.run_path(str(self.SCRIPT))
 
     def apply(self, value):
         window = self.windows[0]
@@ -151,5 +153,23 @@ class T4(unittest.TestCase):
         self.dispatch()
         self.origin.IsWorkshared = True
         self.apply("NEW")
+        self.dispatch()
+        self.assertFalse(self.transactions)
+
+
+class ModelessStarter(T4):
+    """The same callbacks for the starter in assets/pyrevit/modeless_script.py."""
+    SCRIPT = Path(__file__).resolve().parents[1] / "skills" / "db-addin-builder" / "assets" / "pyrevit" / "modeless_script.py"
+
+    def test_both_flags_must_match_the_bundle(self):
+        self.load(resolved='{"persistent":false}')
+        self.assertFalse(self.windows)
+        self.assertIn("persistent engine", self.alerts[-1])
+        self.load(resolved='{"persistent":true}')
+        self.assertEqual(len(self.windows), 1)
+
+    def test_no_op_and_workshared_use_no_transaction(self):
+        self.load()
+        self.apply("old")
         self.dispatch()
         self.assertFalse(self.transactions)

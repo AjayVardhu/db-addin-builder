@@ -2,7 +2,26 @@
 
 All notable changes to db.Addin Builder. Dates are when the change reached `main`. Evidence levels for every card are in [TESTING.md](TESTING.md); this file lists what changed, not what is proven.
 
-## Unreleased (towards 1.0)
+## 0.7.0 - 1 December 2026
+
+Fixes from an outside review of 1 December 2026, each checked by a regression test (`tests/test_checker_review.py`).
+
+- Safety check (`db_check.py`): one scanner now separates code, strings and comments, and every rule reads the right one. Words inside a string or a docstring no longer raise or hide a finding; `db-check: skip-file` and `ignore` count only inside real comments.
+- New and wider rules: a window's click handler that opens a transaction itself (`write-in-window-event`, also when the file has an ExternalEvent elsewhere); `Task.Factory.StartNew`, `Parallel` and thread timers (`off-thread`); a `DispatcherTimer` or `Dispatcher.BeginInvoke` in a file with no ExternalEvent or Idling handler (`timer-dispatcher`); a thrown-away `Commit()` or `Assimilate()` result in C# and pyRevit (`unchecked-commit`); `ParameterType`, `BuiltInParameterGroup` and the `int` `ElementId` constructor (`removed-api`); area, volume and inch factors (`hard-unit`); `sys.platform == "cli"` (`ironpython-detect`).
+- IronPython 2.7: pyRevit scripts are read with Python's own parser. Annotations, keyword-only arguments, bare `super()`, `print(..., end=)`, `open(..., encoding=)`, `os.makedirs(..., exist_ok=)`, `FileNotFoundError`, `enum`, `urllib.request` and more are errors (`py2-call`, `py2-syntax`, `py2-modules`); imports inside `try/except ImportError` are accepted. Python 2 code that does not parse falls back to the line patterns.
+- Narrower suppressions: an `#if` hides `IntegerValue` and removed members only inside a block that names a Revit year or version symbol, not `#if DEBUG`.
+- Card 2: the C# examples check `Commit()`; the TransactionGroup example accepts the group only when every step was kept, and `doc.Regenerate()` is named for reading new geometry. Card 5: borrow with `WorksharingUtils.CheckoutElements` before writing and write only what Revit returns. Card 6: the C# progress loop checks the commit, closes the window in `finally` and disables Revit's main window while it pumps messages.
+- Data exchange: the export writes each editable column with an "(exported, do not edit)" twin and the source model; the import writes a cell only where the user edited it and the model still holds the exported value, reports conflicts, and refuses another model's file, duplicate rows and duplicate headers. Page, samples and test T3 now agree.
+- Complete buttons moved into the skill: `assets/pyrevit/modeless_script.py` + `modeless_ui.xaml` (card 1) and `assets/pyrevit/csv_export_script.py` + `csv_import_script.py`.
+- Starters: no raw exception text in any message (rule 7); the C# modeless window clears queued work on close; confirmations name the action ("Set Comments on 3 element(s)", "Write 2 change(s)") instead of Yes and No.
+- Decoder: the helper is `dbcompat.id_value`; the check for "outside API context" now matches card 1 (switching projects must refuse, not write); its source is the 2026 API reference.
+- Revit 2027 install folders: `ApplicationPlugins` and `Application.AllUsersAddinsLocation` added, with Autodesk's source; sources added for the 2025.5 / 2026.5 .NET 10 updates and for the removed `BuiltInParameterGroup` and `ParameterType`.
+- The ask-one-question rules live in `references/ask-first.md`; SKILL.md, `beginner.md` and `recipes.md` point to it.
+- Benchmark: v0.2 task set (`benchmark/tasks-v0.2.md`, `check_v2.py`); the v0.1 checker accepts `CheckoutElements` (task 7 re-scored).
+- The GitHub Action, reusable workflow and pre-commit examples pin `v0.7.0` instead of `@main`.
+
+## 0.6.x - 30 November to 1 December 2026
+
 
 - Ask first. Before a plan or code for a new tool, the assistant now gets the missing facts one question at a time, says where in Revit the answer is, and suggests an answer when the user does not know. Assumptions are written down and marked "assumed" (`references/ask-first.md`, SKILL.md section 1, PROMPT.md). The tool brief stays as an option for users who prefer to answer everything at once (before, it was the default).
 - Scope of the skill, SKILL.md section 7: what it covers in depth, and how the assistant handles anything beyond it or anything that differs on the user's machine: check the official documentation for the exact version, follow it, correct the code, say what changed in one sentence, and build read-only first.

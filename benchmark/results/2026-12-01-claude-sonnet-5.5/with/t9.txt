@@ -1,0 +1,85 @@
+ALL-USERS DEPLOYMENT OF A C# ADD-IN, REVIT 2024 / 2025 / 2026 / 2027
+
+Assumptions (nobody could be asked)
+- Your add-in is called "YourTool", class YourTool.App (an IExternalApplication, as the starter builds). Replace Name, FullClassName, VendorId and the folder name with your real ones.
+- AddInId: use the ONE fixed GUID from your project's .addin. The same GUID in all four manifests is fine (one manifest per year, one add-in). The GUID below is a placeholder: do not ship it, and never reuse a sample's.
+- One build per Revit year (R24, R25, R26, R27), as in the project from db_new_csharp.py. Do not copy one build into several years' folders.
+- Office PCs have admin rights available to the installer (IT push, SCCM/Intune, or an elevated script). Both all-users locations need it.
+- Windows PCs, default Revit install paths.
+
+1. Runtime to build for (references/versions.md)
+   Revit 2024  -> net48
+   Revit 2025  -> net8.0-windows
+   Revit 2026  -> net8.0-windows
+   Revit 2027  -> net10.0-windows
+Revit 2025.5 / 2026.5 and later updates run the .NET 10 runtime, but Autodesk says add-ins built for net8.0 keep working there. Keep the 2025 and 2026 builds on net8.0-windows (loads before and after the update). Do not build 2025/2026 for .NET 10: it will not load on machines without the update. Ask which update the office PCs are on, and test on both if you can. Never copy RevitAPI.dll / RevitAPIUI.dll next to your DLL (Private=false).
+
+2. Where each manifest goes (the .addin file only)
+
+   Revit 2024: C:\ProgramData\Autodesk\Revit\Addins\2024\YourTool.addin
+   Revit 2025: C:\ProgramData\Autodesk\Revit\Addins\2025\YourTool.addin
+   Revit 2026: C:\ProgramData\Autodesk\Revit\Addins\2026\YourTool.addin
+   Revit 2027: C:\Program Files\Autodesk\Revit\Addins\2027\YourTool.addin
+
+   Revit 2027 is different: it no longer reads the ProgramData folder. A manifest left in C:\ProgramData\Autodesk\Revit\Addins\2027 is ignored and the add-in is silently missing from the ribbon. The 2027 folder is under Autodesk\Revit\Addins\2027, NOT the "Revit 2027" install folder. Writing there needs admin rights. %ProgramData% is normally C:\ProgramData.
+   If your installer builds the path in code, ask Revit: Application.AllUsersAddinsLocation (returns the Program Files path in 2027). Do not hard-code ProgramData.
+   (For one user only, not what you asked: %AppData%\Autodesk\Revit\Addins\<year>\ works in every year, 2027 included.)
+
+3. Where the DLLs go (my choice; the .addin only needs a valid path)
+   One folder per year, so builds never mix:
+   C:\Program Files\YourCompany\YourTool\2024\YourTool.dll (+ its own dependencies, icons)
+   C:\Program Files\YourCompany\YourTool\2025\YourTool.dll
+   C:\Program Files\YourCompany\YourTool\2026\YourTool.dll
+   C:\Program Files\YourCompany\YourTool\2027\YourTool.dll
+   Program Files is read-only for standard users, which is what you want for a managed install. The add-in must not write settings or logs beside the DLL: use %AppData%\YourCompany\YourTool\ per user (architecture A5).
+   Alternative: put the DLLs in a subfolder next to the manifest and use a relative <Assembly>. I used absolute paths because the debugging card says the full path is the checked, known-good form.
+
+4. The manifest (same content for every year; only the <Assembly> path changes)
+
+--- 2024: C:\ProgramData\Autodesk\Revit\Addins\2024\YourTool.addin ---
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>YourTool</Name>
+    <Assembly>C:\Program Files\YourCompany\YourTool\2024\YourTool.dll</Assembly>
+    <AddInId>11111111-2222-3333-4444-555555555555</AddInId>
+    <FullClassName>YourTool.App</FullClassName>
+    <VendorId>YOURCO</VendorId>
+    <VendorDescription>YourCompany</VendorDescription>
+  </AddIn>
+</RevitAddIns>
+
+--- 2025: C:\ProgramData\Autodesk\Revit\Addins\2025\YourTool.addin ---
+(identical, except)
+    <Assembly>C:\Program Files\YourCompany\YourTool\2025\YourTool.dll</Assembly>
+
+--- 2026: C:\ProgramData\Autodesk\Revit\Addins\2026\YourTool.addin ---
+(identical, except)
+    <Assembly>C:\Program Files\YourCompany\YourTool\2026\YourTool.dll</Assembly>
+
+--- 2027: C:\Program Files\Autodesk\Revit\Addins\2027\YourTool.addin ---
+(identical, except)
+    <Assembly>C:\Program Files\YourCompany\YourTool\2027\YourTool.dll</Assembly>
+
+Notes on the fields
+- <FullClassName> = namespace + class exactly as in App.cs, otherwise "wrong-class-name".
+- Type="Application" is for an IExternalApplication that builds the ribbon. A plain IExternalCommand would use Type="Command" with Text and VisibilityMode instead.
+- AddInId must be the same value your code expects and stay fixed across releases.
+- Optional (Revit 2026+): <ManifestSettings><UseRevitContext>false</UseRevitContext></ManifestSettings> gives the add-in its own loading context if it clashes with another add-in's libraries. Check Autodesk's SDK sample manifest for that year before adding it. Not needed by default.
+
+5. Copy script sketch (run elevated; adjust the source paths to your build output)
+   @echo off
+   set SRC=%~dp0
+   for %%Y in (2024 2025 2026 2027) do (
+     if exist "%ProgramFiles%\Autodesk\Revit %%Y\Revit.exe" (
+       xcopy /E /I /Y "%SRC%bin\R%%Y\*" "%ProgramFiles%\YourCompany\YourTool\%%Y\"
+     )
+   )
+   copy /Y "%SRC%manifests\2024\YourTool.addin" "%ProgramData%\Autodesk\Revit\Addins\2024\"
+   copy /Y "%SRC%manifests\2025\YourTool.addin" "%ProgramData%\Autodesk\Revit\Addins\2025\"
+   copy /Y "%SRC%manifests\2026\YourTool.addin" "%ProgramData%\Autodesk\Revit\Addins\2026\"
+   copy /Y "%SRC%manifests\2027\YourTool.addin" "%ProgramFiles%\Autodesk\Revit\Addins\2027\"
+   (Build folders are named R24..R27 in the project, so map them: R24 -> 2024 etc. The sketch above is simplified; create the destination Addins folders if missing, and only copy a year's manifest where that Revit year is installed, so the other years do not show a load error.) Removal = delete the manifest and the YourTool\<year> folder.
+
+6. Verify (nothing here was run in Revit; the paths and manifest follow Autodesk documentation as summarised in the skill, status "From docs")
+   On a clean office PC logged in as a standard user: start each Revit year. The tool's tab appears and one command runs on a sample model. For 2027 specifically, confirm the manifest sits in C:\Program Files\Autodesk\Revit\Addins\2027, not ProgramData. If the ribbon is empty: check the Assembly path exists, the FullClassName, that the DLL is not blocked by Windows (unzip after Unblock), and that the DLL is that year's build. Record year/build/date in TESTING.md; a year not opened is "not tested". Note that Revit 2027 and the .NET 10 builds have no run evidence from this work.

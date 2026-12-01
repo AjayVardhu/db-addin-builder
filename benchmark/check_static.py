@@ -35,7 +35,7 @@ TASKS = {
         "forbid": [HARD_UNIT, r"DisplayUnitType", PY2_BREAKERS, FAKE_FORMS]},
     6: {"require": [r"IFailuresPreprocessor", r"DeleteWarning", r"SetFailuresPreprocessor"],
         "forbid": [], "single_transaction": True},
-    7: {"require": [r"IsWorkshared", r"GetCheckoutStatus"],
+    7: {"require": [r"IsWorkshared", r"GetCheckoutStatus|CheckoutElements"],
         "forbid": [PY2_BREAKERS, FAKE_FORMS], "single_transaction": True},
     8: {"require": [r"ProgressBar", r"cancellable\s*=\s*True", r"\.cancelled"],
         "forbid": [PY2_BREAKERS, FAKE_FORMS, API_OFF_THREAD], "single_transaction": True},

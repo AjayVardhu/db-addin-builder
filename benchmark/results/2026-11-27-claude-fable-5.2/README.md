@@ -24,7 +24,7 @@ Static check only. **Nothing here was run in Revit**, so no task has passed the 
 ## The two failures
 
 - Task 8, without skill: no progress bar and no cancel. One transaction, so one undo.
-- Task 7, without skill: it does handle ownership (`CheckoutElements`, owner names in the report) but does not call `GetCheckoutStatus`, which the checker requires. Whether it reports a locked door "before and after" needs the Revit run.
+- Task 7, without skill: it handles ownership with `CheckoutElements` and owner names in the report. The checker at the time required `GetCheckoutStatus`. A review on 1 Dec 2026 pointed out that borrowing with `CheckoutElements` is the stronger pattern; card 5 now recommends it and the checker accepts it. **Re-scored with that checker: without skill 9 of 10, with skill 10 of 10.**
 
 ## How the sessions were set up
 

@@ -45,8 +45,8 @@ Evidence: `From docs` = in Autodesk or pyRevit documentation or source. `From fo
 - **Cause:** Revit code ran from a button click in a window that stays open, a timer, a Task or async/await. Revit only accepts API calls during a command, an external event or a Revit event.
 - **Fix:** Move the Revit work into an IExternalEventHandler and call ExternalEvent.Raise() from the button. Do not await anything between Raise and the work.
 - **Card:** references/threading.md (card 1)
-- **Check in Revit:** Click the window's button twice in a row and once after switching projects; each run changes the model and adds one Undo entry.
-- **Source:** https://help.autodesk.com/cloudhelp/2018/ENU/Revit-API/Revit_API_Developers_Guide/Basic_Interaction_with_Revit_Elements/Transactions.html (From docs)
+- **Check in Revit:** Click Apply twice in a row: each click changes the model once and adds one Undo entry. Switch to another project and click Apply: the tool refuses and changes nothing, as card 1 requires.
+- **Source:** https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/f265a2c9-8540-9c97-9b37-4f7442becac2.htm (From docs)
 
 ## Model changed without an open transaction (`modify-outside-transaction`)
 
@@ -187,7 +187,7 @@ Evidence: `From docs` = in Autodesk or pyRevit documentation or source. `From fo
 
 - **Where:** C# or pyRevit code written for Revit 2023 or earlier
 - **Cause:** From Revit 2024 element ids are 64-bit. IntegerValue is deprecated in 2024 (it fails for large ids) and removed in 2026, together with the int constructor.
-- **Fix:** Use ElementId.Value (2024+) through one helper that picks the right member per year, such as dbcompat.element_id_value in the pyRevit starter.
+- **Fix:** Use ElementId.Value (2024+) through one helper that picks the right member per year, such as dbcompat.id_value in the pyRevit starter.
 - **Card:** references/version-matrix.md; references/versions.md (card 7)
 - **Check in Revit:** Run the tool in Revit 2024 or later on a model with elements; ids print correctly.
 - **Source:** https://raw.githubusercontent.com/jeremytammik/tbc/gh-pages/a/1989_whats_new_2024.html (From docs)
