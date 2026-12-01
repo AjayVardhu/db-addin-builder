@@ -46,6 +46,30 @@ Ask an AI for a Revit tool and the code usually compiles. Then, inside Revit:
 - on a big model Revit shows "Not Responding" and the user ends the process
 - it loads in Revit 2024 and fails in 2025
 
+### Even if you write add-ins for a living
+
+The obvious faults you would catch yourself. These are the quiet ones, which pass review, compile, and show up weeks later in someone else's model:
+
+- pyRevit's `with revit.Transaction(...)` does not tell your script when Revit refused the commit, in every release up to 7.1.0. The tool reports "13 changed" and nothing changed.
+- Your Esc handler catches `System.OperationCanceledException`. Revit throws its own type, so a user pressing Esc during a pick gets an error dialog.
+- `GetCheckoutStatus` said the element was free, but it reads the local copy. Another user borrowed it a minute ago, and the write fails half way through.
+- The CSV export records `doc.PathName` to match the file later. On a workshared model every user's local copy has its own path, so a colleague's file is refused.
+- The family reload overwrites the type values the project team set, because `IFamilyLoadOptions` was told to.
+- The tool points Revit at its own shared parameter file and never puts the user's back.
+- IFC export throws "no open transaction", while PDF and DWG export never needed one.
+- The docked panel is registered in a ribbon command: it works once, then "already registered".
+- `IntegerValue` is removed in 2026, `BuiltInParameterGroup` in 2025, and Revit 2027 ignores manifests in ProgramData. The add-in simply disappears from the ribbon.
+
+Each of these is a rule card with the symptom, the code an assistant usually writes, the right pattern in C# and pyRevit, its source in Autodesk's or pyRevit's documentation, and a check to run in Revit.
+
+### What a developer gets out of it
+
+- **A reviewer that knows Revit.** `db_check.py` finds these faults in `.cs`, `.py`, `.csproj` and Dynamo files, and runs as a GitHub Action on every pull request or as a pre-commit hook before every commit.
+- **One project for seven Revit years.** The C# starter builds for 2021 to 2027 (.NET Framework 4.8, .NET 8 and .NET 10) from one `.csproj`, and a reusable workflow builds it in CI with no Revit installed.
+- **Every card's C# compiled against seven API years** on every push, so a member that does not exist in a year shows up before a user meets it.
+- **An error decoder** for the messages Revit, pyRevit and Visual Studio actually print: cause, fix, card and source.
+- **An assistant that asks before it builds**: which Revit years, which pyRevit and engine, which scope, which window. No guessed versions.
+
 These are not coding mistakes. They are Revit rules a general assistant does not apply unless it is told. This skill tells it, checks its work with scripts, and makes it say what was really tested.
 
 ## Install
