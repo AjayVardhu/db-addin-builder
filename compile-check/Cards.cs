@@ -209,6 +209,18 @@ namespace Db.CompileCheck
     // ---- Card 5: workshared models ------------------------------------------
     public static class Worksharing
     {
+        public static string ModelKey(Document doc)
+        {
+            if (doc.IsModelInCloud)
+                return ModelPathUtils.ConvertModelPathToUserVisiblePath(doc.GetCloudModelPath());
+            if (doc.IsWorkshared)
+            {
+                ModelPath central = doc.GetWorksharingCentralModelPath();
+                if (central != null) return ModelPathUtils.ConvertModelPathToUserVisiblePath(central);
+            }
+            return string.IsNullOrEmpty(doc.PathName) ? doc.Title : doc.PathName;
+        }
+
         public static List<ElementId> Editable(Document doc, IEnumerable<ElementId> targets,
                                                List<KeyValuePair<ElementId, string>> skipped)
         {
@@ -699,6 +711,153 @@ namespace Db.CompileCheck
                 }
             }
             return written ? null : "Revit did not write the IFC file";
+        }
+    }
+
+    // ---- Card 15: docked panels -----------------------------------------------
+    public class PanelApp : IExternalApplication
+    {
+        // Fixed for the life of the tool: Revit stores the user's layout under this id.
+        public static readonly DockablePaneId PaneId = new DockablePaneId(new Guid("6f1c2a4e-3b7d-4c55-9a0e-2d8b7f41c9a3"));
+        private static ExternalEvent panelEvent;
+        private static CommentsPanel panel;
+
+        public Result OnStartup(UIControlledApplication app)
+        {
+            var handler = new PanelHandler();
+            panelEvent = ExternalEvent.Create(handler);
+            panel = new CommentsPanel(handler, panelEvent);
+            app.RegisterDockablePane(PaneId, "Set Comments", panel);
+            app.ViewActivated += (sender, e) => panel.ShowModel(e.Document);
+            app.ControlledApplication.DocumentClosing += (sender, e) => panel.ShowModel(null);
+            return Result.Succeeded;
+        }
+
+        public Result OnShutdown(UIControlledApplication app)
+        {
+            panelEvent?.Dispose();
+            return Result.Succeeded;
+        }
+    }
+
+    /// <summary>Runs queued panel work inside Revit's turn, on the model active at that moment.</summary>
+    public sealed class PanelHandler : IExternalEventHandler
+    {
+        public Func<UIApplication, string> Work;
+        public Action<UIApplication, string> Done;
+
+        public void Execute(UIApplication app)
+        {
+            if (Work == null) return;
+            string result = "Could not finish. Check the selection and try again.";
+            try { result = Work(app); }
+            catch (Exception) { /* log; never show raw exception text */ }
+            finally { Work = null; }
+            Done?.Invoke(app, result);
+        }
+
+        public string GetName() => "Set Comments";
+    }
+
+    /// <summary>The panel itself: a WPF page that Revit docks. Built in code here; XAML works the same.</summary>
+    public class CommentsPanel : System.Windows.Controls.Page, IDockablePaneProvider
+    {
+        private readonly PanelHandler handler;
+        private readonly ExternalEvent panelEvent;
+        private readonly System.Windows.Controls.TextBlock modelText = new System.Windows.Controls.TextBlock();
+        private readonly System.Windows.Controls.TextBox valueBox = new System.Windows.Controls.TextBox();
+        private readonly System.Windows.Controls.Button applyButton = new System.Windows.Controls.Button { Content = "Apply to selection" };
+        private readonly System.Windows.Controls.TextBlock statusText = new System.Windows.Controls.TextBlock();
+
+        public CommentsPanel(PanelHandler handler, ExternalEvent panelEvent)
+        {
+            this.handler = handler;
+            this.panelEvent = panelEvent;
+            var stack = new System.Windows.Controls.StackPanel { Margin = new System.Windows.Thickness(10) };
+            stack.Children.Add(modelText);
+            stack.Children.Add(valueBox);
+            stack.Children.Add(applyButton);
+            stack.Children.Add(statusText);
+            Content = stack;
+            applyButton.Click += Apply_Click;
+            handler.Done = (app, result) =>               // Execute runs on Revit's thread, which owns the panel
+            {
+                ShowModel(app.ActiveUIDocument?.Document);
+                statusText.Text = result;
+            };
+            ShowModel(null);
+        }
+
+        public void SetupDockablePane(DockablePaneProviderData data)
+        {
+            data.FrameworkElement = this;
+            data.InitialState = new DockablePaneState
+            {
+                DockPosition = DockPosition.Tabbed,
+                TabBehind = DockablePanes.BuiltInDockablePanes.ProjectBrowser
+            };
+            data.VisibleByDefault = false;                // the user opens it from the ribbon
+        }
+
+        /// <summary>Name the model the panel acts on, and disable Apply when there is none.</summary>
+        public void ShowModel(Document doc)
+        {
+            bool usable = doc != null && !doc.IsFamilyDocument;
+            modelText.Text = usable ? "Model: " + doc.Title : "Open a project to use this panel.";
+            applyButton.IsEnabled = usable && handler.Work == null;
+        }
+
+        private void Apply_Click(object sender, System.Windows.RoutedEventArgs e)
+        {
+            if (handler.Work != null) return;
+            string value = valueBox.Text;                 // read the panel now; no Revit calls in a click
+            applyButton.IsEnabled = false;
+            statusText.Text = "Waiting for Revit...";
+            handler.Work = app => SetComments(app, value);
+            try
+            {
+                if (panelEvent.Raise() == ExternalEventRequest.Accepted) return;
+            }
+            catch (Exception) { }
+            handler.Work = null;
+            applyButton.IsEnabled = true;
+            statusText.Text = "Revit did not accept Apply. Try again when it is ready.";
+        }
+
+        private static string SetComments(UIApplication app, string value)
+        {
+            UIDocument uidoc = app.ActiveUIDocument;
+            if (uidoc == null || uidoc.Document.IsFamilyDocument) return "Open a project first. Nothing was changed.";
+            Document doc = uidoc.Document;
+            var targets = new List<Parameter>();
+            int skipped = 0;
+            foreach (ElementId id in uidoc.Selection.GetElementIds())
+            {
+                Parameter p = doc.GetElement(id)?.get_Parameter(BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS);
+                if (p == null || p.IsReadOnly || p.StorageType != StorageType.String) { skipped++; continue; }
+                if (doc.IsWorkshared && WorksharingUtils.GetCheckoutStatus(doc, id) == CheckoutStatus.OwnedByOtherUser) { skipped++; continue; }
+                if ((p.AsString() ?? "") != value) targets.Add(p);
+            }
+            if (targets.Count == 0) return doc.Title + ": no selected element needs this change. Nothing was changed.";
+            using (var t = new Transaction(doc, "Set Comments"))
+            {
+                if (t.Start() != TransactionStatus.Started) return "Revit did not start the edit. Nothing was changed.";
+                int changed = 0;
+                foreach (Parameter p in targets) if (p.Set(value)) changed++;
+                if (t.Commit() != TransactionStatus.Committed) return "Revit did not keep the edit. Nothing was changed.";
+                return doc.Title + ": changed " + changed + ", skipped " + (skipped + targets.Count - changed);
+            }
+        }
+    }
+
+    /// <summary>The ribbon button: shows the panel. Ribbon buttons are available only with a model open.</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public class ShowPanelCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData data, ref string message, ElementSet elements)
+        {
+            data.Application.GetDockablePane(PanelApp.PaneId).Show();
+            return Result.Succeeded;
         }
     }
 }

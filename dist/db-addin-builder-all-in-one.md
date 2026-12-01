@@ -40,7 +40,7 @@ Do not plan or write a new tool on guessed facts. Find these from the project fi
 - Where the code will run: C# add-in, pyRevit, a Dynamo Python node, or a Revit macro. If the user cannot install software, or has no pyRevit and no compiler, read references/no-install.md and use that route.
 - Revit versions to support, lowest and highest. For "any version", propose a range (for example 2021 to the newest release), say so, and say which years have no evidence instead of promising they work.
 - For pyRevit: the pyRevit version and the Python engine (IronPython 2.7, IronPython 3 or CPython). For C#: the Visual Studio or .NET SDK installed. For Dynamo: the engine shown in the Python node. What each version can run: references/tool-versions.md.
-- Window type: none, modal dialog, or modeless (stays open while the user works in Revit).
+- Window type: none, modal dialog, floating window (stays open while the user works in Revit), or docked panel (lives in Revit's frame like Properties, open all day across models). When unsure, suggest the modal dialog.
 - Does the command write to the model, to roughly how many elements, and in which scope (selection, active view, whole model)?
 - Who is asking: a developer, or someone who knows Revit but not code? For the second, read references/beginner.md before answering and follow it throughout.
 
@@ -51,10 +51,11 @@ Then write the target line from references/ask-first.md: what is known, and ever
 | The task involves | Read |
 |---|---|
 | A window that stays open, or any API call from a button click, timer, Task or thread | references/threading.md |
+| A docked panel or dockable pane (like Properties or the Project Browser), `IDockablePaneProvider`, `RegisterDockablePane`, pyRevit `WPFPanel`, or a tool kept open all day | references/docked-panels.md |
 | Any write to the model | references/transactions.md |
 | A length, area, angle or other measured value shown to or typed by the user | references/units.md |
 | Batch writes that can raise Revit warnings | references/failures.md |
-| Models that may be workshared | references/worksharing.md |
+| Models that may be workshared, cloud models (Autodesk Docs, BIM 360), or a file path built from `doc.PathName` | references/worksharing.md |
 | More than about 200 elements, or any run over 2 seconds | references/progress-cancel.md |
 | The user picks or clicks elements, points or faces in Revit while the tool waits | references/picking.md |
 | A tool that is slow, a model with many elements, any `FilteredElementCollector`, or `Regenerate` | references/speed.md |
@@ -186,7 +187,7 @@ Ask only the rows you cannot answer from what you have. Skip rows that cannot ch
 | 4 | Which pyRevit version and Python engine? (pyRevit route only) | Valid Python and available `forms` members depend on it: references/tool-versions.md. | pyRevit tab > About shows both. Or run the one-line check on the tool versions page. | IronPython 2.7, the default engine in every pyRevit release line. Code written for it runs in the most places. |
 | 5 | Does the tool change the model, or only list things? About how many elements? | Read-only tools need far less. Large counts need progress and Cancel. | They know the job. | Start read-only: a list of what would change. Add the write after they have seen the list. |
 | 6 | Which elements: the selection, the active view, or the whole model? | The most common way a tool changes the wrong things. | They know the job. | The current selection. With nothing selected, the tool asks (the starters do this). |
-| 7 | Does the user type or choose something each time (a value, a parameter, a level)? | Decides no window, a simple prompt, or a dialog. | They know the job. | No window for a first version: fixed values at the top of the script. |
+| 7 | Does the user type or choose something each time (a value, a parameter, a level)? Do they need it open while they work, or all day beside the model? | Decides no window, a simple prompt, a dialog, a floating window (card 1) or a docked panel (card 15). | They know the job. Offer the examples: a dialog like Purge Unused; a floating window like Find and Replace; a docked panel like Properties. | No window for a first version: fixed values at the top of the script. Then a modal dialog. A docked panel only for a tool kept open all day. |
 | 8 | Is the model workshared? Are linked models, groups or design options part of the job? | Elements owned by others must be skipped; links and groups behave differently: references/model-traps.md. | They know whether several people work in the same model through a central model. | Treat the model as workshared. The check costs nothing when it is not. |
 | 9 | Who will run it: only you, or other people too? | Decides how much structure, install and settings work is needed: references/architecture.md. | They know. | Only them, for now. |
 | 10 | What must never happen? | Becomes a guard in the code. | They know the project. | Never write outside the chosen scope, and never without a confirmation that shows the count. |
@@ -416,7 +417,7 @@ Do not rewrite them.
 | 4. Result | `output.print_table` with `output.linkify`, and `dbui.group_reasons(skipped)` | `Tools.Report(title, headline, skipped)` |
 | Remembered values | `dbui.Settings("<tool name>")`, a small file per user in `%APPDATA%\MyRevitTools` | A per-user file under `%APPDATA%`: references/architecture.md A5 |
 
-Keep a dialog **modal** (Revit waits while it is open) unless the user must work in Revit while it stays open. A modal dialog writes after it closes, inside the command, and needs none of card 1. A window that stays open needs all of card 1 (references/threading.md).
+Keep a dialog **modal** (Revit waits while it is open) unless the user must work in Revit while it stays open. A modal dialog writes after it closes, inside the command, and needs none of card 1. A window that stays open needs all of card 1 (references/threading.md). A tool the user keeps beside the model all day, across projects, belongs in a docked panel like Properties: references/docked-panels.md (card 15), with the same words and defaults as a dialog and the model's name always on show.
 
 ## Words to use
 
@@ -582,7 +583,7 @@ If unsure, ask one question: "Who else will run this, and on how many machines?"
 
 - **Symptom:** Revit takes noticeably longer to start after the add-in is installed, for every user, every day.
 - **Wrong:** `IExternalApplication.OnStartup` reads files, calls a server, checks a licence online, loads large libraries or builds windows.
-- **Right:** `OnStartup` creates the ribbon and returns. Everything else loads the first time a command runs. Never show a dialog at startup. In pyRevit, keep `startup.py` and hooks minimal for the same reason.
+- **Right:** `OnStartup` creates the ribbon and returns. Everything else loads the first time a command runs. Never show a dialog at startup. In pyRevit, keep `startup.py` and hooks minimal for the same reason. One exception: a docked panel must be registered at startup (card 15, references/docked-panels.md). Register it hidden, build only its controls, and load no model data until it is shown.
 - **Verify:** time Revit's start with and without the add-in. The difference should not be noticeable.
 
 ## A3 - No documents or elements kept in static state
@@ -688,6 +689,11 @@ Evidence: `From docs` = in Autodesk or pyRevit documentation or source. `From fo
 | Found conflicts between different versions of "System.Drawing" that could not be resolved. | Build warning about conflicting versions of System.Drawing or Microsoft.VisualBasic | references/debugging.md | Reproduced in a build |
 | The collector does not have a filter applied. Extraction or iteration of elements is no... | A FilteredElementCollector was read before any filter was applied | references/speed.md (card 10) | From docs |
 | ordinal not in range(128) | Text with accents or non-Latin letters written to a file opened the Python 2 way | references/data-exchange.md | Ran in IronPython 2.7.12 |
+| Autodesk.Revit.Exceptions.ArgumentException: The symbol is not active. Parameter name: ... | Family type placed before it was activated | references/families.md (card 12) | From docs |
+| The document is currently modifiable! Close the transaction before calling EditFamily. | EditFamily called while a transaction is open | references/families.md (card 12) | From docs |
+| Modifying  is forbidden because the document has no open transaction. (IFC export) | IFC export without an open transaction | references/ifc-export.md (card 14) | From docs |
+| A dockable pane with identifier 6f1c2a4e-3b7d-4c55-9a0e-2d8b7f41c9a3 has already been r... | Docked panel registered twice | references/docked-panels.md (card 15) | From docs |
+| Autodesk.Revit.Exceptions.ArgumentException: The requested dockable pane has not been c... | Docked panel asked for with no model open | references/docked-panels.md (card 15) | From forum |
 
 ## Transaction started outside the Revit API context (`outside-api-context`)
 
@@ -940,6 +946,51 @@ Evidence: `From docs` = in Autodesk or pyRevit documentation or source. `From fo
 - **Card:** references/data-exchange.md
 - **Check in Revit:** Put an accented letter in one element's Comments, export, and open the file in Excel: the letter shows correctly and every row is there.
 - **Source:** https://docs.python.org/2.7/library/codecs.html#codecs.open (Ran in IronPython 2.7.12)
+
+## Family type placed before it was activated (`symbol-not-active`)
+
+- **Where:** C# or pyRevit, NewFamilyInstance
+- **Cause:** A family type that no instance in the model uses is inactive until something activates it, and NewFamilyInstance refuses an inactive type.
+- **Fix:** Inside the transaction, before placing: if not symbol.IsActive, call symbol.Activate() and doc.Regenerate().
+- **Card:** references/families.md (card 12)
+- **Check in Revit:** Delete every instance of a door type, then run the tool with that type: it places the door, and one Ctrl+Z removes it.
+- **Source:** https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/4a037d33-8251-2a50-5470-c98320e2faff.htm (From docs)
+
+## EditFamily called while a transaction is open (`editfamily-in-transaction`)
+
+- **Where:** C# or pyRevit, editing a loaded family
+- **Cause:** doc.EditFamily (and reloading the family into the project) needs the project to have no open transaction. The command's transaction was still open.
+- **Fix:** Commit or roll back the project's transaction first. Edit the family in its own transaction on the family document, close it, then load it back with an IFamilyLoadOptions.
+- **Card:** references/families.md (card 12)
+- **Check in Revit:** Run the edit-and-reload on a family: no family document is left open, and the project gets one Undo entry.
+- **Source:** https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/56e636ee-5008-0ee5-9d6c-5f622dedfbcb.htm (From docs)
+
+## IFC export without an open transaction (`ifc-export-no-transaction`)
+
+- **Where:** C# or pyRevit, Document.Export with IFCExportOptions
+- **Cause:** IFC export may change the document while it works, so Revit requires an open transaction, even though PDF and DWG export do not.
+- **Fix:** Start a transaction, call doc.Export(folder, name, options), then roll the transaction back so the model is unchanged and nothing lands in the Undo list.
+- **Card:** references/ifc-export.md (card 14)
+- **Check in Revit:** Export a 3D view: the .ifc file is written, and the Undo list has no Export IFC entry.
+- **Source:** https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/7efa4eb3-8d94-b8e7-f608-3dbae751331d.htm (From docs)
+
+## Docked panel registered twice (`dockable-pane-registered`)
+
+- **Where:** C# add-in or pyRevit startup.py
+- **Cause:** Revit accepts one registration per panel id per session. The registration ran a second time: from a ribbon command clicked again, or from pyRevit's startup.py after a reload.
+- **Fix:** Register once at start-up: C# in IExternalApplication.OnStartup; pyRevit only when forms.is_registered_dockable_panel(PanelType) is False. Keep one fixed GUID per panel.
+- **Card:** references/docked-panels.md (card 15)
+- **Check in Revit:** Reload pyRevit (or restart Revit for C#): no error, and the panel opens where the user left it.
+- **Source:** https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/3c913e04-4444-319e-04bb-61a4784b5d4d.htm (From docs)
+
+## Docked panel asked for with no model open (`dockable-pane-not-created`)
+
+- **Where:** C# or pyRevit, GetDockablePane or open_dockable_panel
+- **Cause:** Revit creates add-in panels only when a model is open. With no model open, the panel does not exist yet, even though it is registered.
+- **Fix:** Show the panel only from a ribbon button (available only with a model open), and catch the error with a message: "Open a project first."
+- **Card:** references/docked-panels.md (card 15)
+- **Check in Revit:** Close every model and click the panel button: a plain message, no error window.
+- **Source:** https://forums.autodesk.com/t5/revit-api-forum/getdockablepane-throws-exception-when-no-document-open/m-p/9058347 (From forum)
 
 Not listed? Ask for the full error text, Revit year and build, pyRevit version and engine, and what was selected; then match the symptom to a card.
 
@@ -1290,7 +1341,7 @@ For a review of a tool that writes, walk one real job from click to result and i
 
 # references/no-install.md - When nothing can be installed: Dynamo Python and Revit macros
 
-**Status:** From docs. Untested. Dynamo's Python engine differs by Revit year; confirm on the user's machine.
+**Status:** From docs. Not yet run in Revit or Dynamo by this project. Dynamo's Python engine differs by Revit year; confirm on the user's machine.
 
 Many office users cannot install pyRevit, Visual Studio or the .NET SDK. Two routes need nothing beyond Revit itself. Ask "Can you install software on your computer?" before choosing a route. If the answer is no:
 
@@ -1471,6 +1522,7 @@ From source (existence only; arguments can differ, so keep to the simple calls i
 - `HOST_APP.version`, `HOST_APP.is_newer_than()`, `HOST_APP.is_older_than()`, `HOST_APP.is_exactly()`
 - `versionmgr.get_pyrevit_version().get_formatted()`, `EXEC_PARAMS.engine_ver`
 - `forms.alert`, `forms.SelectFromList`, `forms.CommandSwitchWindow`, `forms.ProgressBar`, `forms.WPFWindow`, `forms.ask_for_string`, `forms.pick_file`, `forms.save_file`, `forms.select_sheets`, `forms.select_views`
+- Docked panels: `forms.WPFPanel` (`panel_id`, `panel_title`, `panel_source`), `forms.register_dockable_panel`, `forms.is_registered_dockable_panel`, `forms.open_dockable_panel`, `forms.close_dockable_panel` in 4.8.16, 5.3.1, 6.5.5 and 7.1.0; `forms.get_dockable_panel` and the `initial_state` / `editor_interaction` attributes in 6.5.5 and 7.1.0 (references/docked-panels.md)
 - `bundle.yaml` keys `min_revit_version` and `max_revit_version`
 - `with revit.Transaction(...)` hides a refused commit in every release to 7.1.0 (references/transactions.md)
 
@@ -1680,7 +1732,7 @@ For these, apply the Team tool tier in references/architecture.md and say what m
 
 # references/threading.md - Card 1 - Modeless windows and the API context
 
-**Status:** C# pattern: From docs. pyRevit pattern: Untested.
+**Status:** From docs (Revit API reference 2026 and Developer's Guide; sources below). C#: Compiles 2021-2027. pyRevit: the window's logic runs outside Revit with stand-ins (`tests/test_modeless.py`). Not yet run in Revit by this project; test T4 in revit-tests/TEST-SESSION.md is written for it. A window that stays docked in Revit's frame follows references/docked-panels.md (card 15).
 
 **Guards for a window that writes:** the external event alone stops the crash; these stop wrong edits. Tie the work to the document and elements the user saw, and refuse to write if the user has switched to another model. Recheck the values just before writing and refuse a stale preview. Let only one Apply run at a time; a second click must not replace the first. Before handing the tool over, check switching models, closing the window and Ctrl+Z in Revit.
 
@@ -1815,12 +1867,283 @@ The complete button is `assets/pyrevit/modeless_script.py` with `assets/pyrevit/
 
 If the user does not need to work in Revit while the window is open, use a modal dialog and avoid this event/engine machinery.
 
+## Sources
+
+- `ExternalEvent.Create`, `ExternalEvent.Raise` returning `ExternalEventRequest`, `IExternalEventHandler.Execute` and `GetName` (API reference 2026).
+- Modeless dialogs reach the API through the `Idling` event or an `ExternalEvent`: Revit API Developer's Guide, "External Events" and "Dockable Dialog Panes".
+- That pyRevit needs a persistent engine for a window that outlives its script: the pyRevit source, read for `tests/test_modeless.py` and the starter `assets/pyrevit/modeless_script.py`.
+
 ## Verify on disposable models
 
 1. Open two saved synthetic models with overlapping element IDs. Preview A, then switch to B before Apply executes. Neither model changes and no Undo entry appears. Closing A or reopening it must also invalidate the old window.
 2. Return to A in a new window. Preview original value A, enter B, then change the model value to C before applying. C survives and the tool requests a fresh review.
 3. Queue FIRST, attempt SECOND while pending, and dispatch. FIRST alone can be committed. A rejected raise creates no edit and allows retry; closing a queued window cancels its work. One successful Apply adds one Undo entry.
 4. For the packaged pyRevit comparison follow T4 in `revit-tests/TEST-SESSION.md`. Record the resolved engine flag, not the declaration.
+
+
+---
+
+# references/docked-panels.md - Card 15 - Docked panels: register at startup, follow the active model, write through an external event
+
+**Status:** From docs (Revit API reference 2026, Revit API Developer's Guide "Dockable Dialog Panes", Autodesk Revit API forum, and the pyRevit source of 4.8.16, 5.3.1, 6.5.5 and 7.1.0; each fact names its source below). C#: Compiles 2021-2027. Not yet run in Revit by this project.
+
+A docked panel is a window that lives in Revit's own frame, like Properties or the Project Browser: it docks to an edge, tabs behind another panel, or floats, and Revit remembers where the user put it. It stays open across models and sessions.
+
+## Choose the window first
+
+| The tool | Use | Card |
+|---|---|---|
+| Runs once and reports | No window, or a result message | 2, 6 |
+| Needs a few inputs, then runs | A dialog (modal): Revit waits until it closes | references/ux-patterns.md |
+| Stays open for one job on one model, closed when the job is done | A floating window (modeless) | 1 |
+| Stays open all day, beside the model, for many models | A docked panel | this card |
+
+When the user cannot say, suggest the dialog: it is the simplest and the safest. Suggest a docked panel only for a tool people keep in view while they work (a checker, a browser of families or sheets, a palette of actions).
+
+## Symptom
+
+- "A dockable pane with identifier ... has already been registered" after a pyRevit reload, or when the button that registers it is clicked twice.
+- The panel button does nothing, or "The requested dockable pane has not been created yet" when no model is open.
+- The panel's button changes the model and Revit stops with "outside of API context", or crashes later.
+- The panel shows data from the model the user left: the user switches projects and Apply writes to the wrong one, or fails on an element that is not in this model.
+- Registration code put in a ribbon button: the panel only exists after the user clicks it, and the layout Revit remembered is lost.
+
+## Why
+
+Revit asks each add-in for its panels while it builds its user interface, and keeps them for the session. Registering is a start-up job, done once per panel id. Revit creates the panel itself only when a model is open. A panel's buttons run like a floating window's: Revit is not waiting for them, so every model change goes through an external event (card 1). Unlike a floating window, a panel outlives any one model, so it must follow the active model instead of holding on to the one it was opened with.
+
+## Wrong code AI usually writes
+
+```csharp
+// In a ribbon command: registers on every click, after models are open, and writes from the click.
+public Result Execute(ExternalCommandData data, ref string message, ElementSet elements)
+{
+    var panel = new ToolsPage();
+    data.Application.RegisterDockablePane(new DockablePaneId(Guid.NewGuid()), "Tools", panel);
+    panel.ApplyButton.Click += (s, e) =>
+    {
+        var doc = data.Application.ActiveUIDocument.Document;       // kept from the command
+        using (var t = new Transaction(doc, "Apply")) { t.Start(); /* ... */ t.Commit(); }  // outside API context
+    };
+    return Result.Succeeded;
+}
+```
+
+A new `Guid` each time is a new panel each time; Revit forgets its position and the old ones stay registered.
+
+## Right pattern - C#
+
+Register in `IExternalApplication.OnStartup` with a fixed id. Create the external event there too. Follow the active model through `ViewActivated`. A ribbon command only shows the panel.
+
+```csharp
+public class PanelApp : IExternalApplication
+{
+    // Fixed for the life of the tool: Revit stores the user's layout under this id.
+    public static readonly DockablePaneId PaneId = new DockablePaneId(new Guid("6f1c2a4e-3b7d-4c55-9a0e-2d8b7f41c9a3"));
+    private static ExternalEvent panelEvent;
+    private static CommentsPanel panel;
+
+    public Result OnStartup(UIControlledApplication app)
+    {
+        var handler = new PanelHandler();
+        panelEvent = ExternalEvent.Create(handler);
+        panel = new CommentsPanel(handler, panelEvent);
+        app.RegisterDockablePane(PaneId, "Set Comments", panel);
+        app.ViewActivated += (sender, e) => panel.ShowModel(e.Document);
+        app.ControlledApplication.DocumentClosing += (sender, e) => panel.ShowModel(null);
+        return Result.Succeeded;
+    }
+
+    public Result OnShutdown(UIControlledApplication app)
+    {
+        panelEvent?.Dispose();
+        return Result.Succeeded;
+    }
+}
+
+/// <summary>Runs queued panel work inside Revit's turn, on the model active at that moment.</summary>
+public sealed class PanelHandler : IExternalEventHandler
+{
+    public Func<UIApplication, string> Work;
+    public Action<UIApplication, string> Done;
+
+    public void Execute(UIApplication app)
+    {
+        if (Work == null) return;
+        string result = "Could not finish. Check the selection and try again.";
+        try { result = Work(app); }
+        catch (Exception) { /* log; never show raw exception text */ }
+        finally { Work = null; }
+        Done?.Invoke(app, result);
+    }
+
+    public string GetName() => "Set Comments";
+}
+
+/// <summary>The panel itself: a WPF page that Revit docks. Built in code here; XAML works the same.</summary>
+public class CommentsPanel : System.Windows.Controls.Page, IDockablePaneProvider
+{
+    private readonly PanelHandler handler;
+    private readonly ExternalEvent panelEvent;
+    private readonly System.Windows.Controls.TextBlock modelText = new System.Windows.Controls.TextBlock();
+    private readonly System.Windows.Controls.TextBox valueBox = new System.Windows.Controls.TextBox();
+    private readonly System.Windows.Controls.Button applyButton = new System.Windows.Controls.Button { Content = "Apply to selection" };
+    private readonly System.Windows.Controls.TextBlock statusText = new System.Windows.Controls.TextBlock();
+
+    public CommentsPanel(PanelHandler handler, ExternalEvent panelEvent)
+    {
+        this.handler = handler;
+        this.panelEvent = panelEvent;
+        var stack = new System.Windows.Controls.StackPanel { Margin = new System.Windows.Thickness(10) };
+        stack.Children.Add(modelText);
+        stack.Children.Add(valueBox);
+        stack.Children.Add(applyButton);
+        stack.Children.Add(statusText);
+        Content = stack;
+        applyButton.Click += Apply_Click;
+        handler.Done = (app, result) =>               // Execute runs on Revit's thread, which owns the panel
+        {
+            ShowModel(app.ActiveUIDocument?.Document);
+            statusText.Text = result;
+        };
+        ShowModel(null);
+    }
+
+    public void SetupDockablePane(DockablePaneProviderData data)
+    {
+        data.FrameworkElement = this;
+        data.InitialState = new DockablePaneState
+        {
+            DockPosition = DockPosition.Tabbed,
+            TabBehind = DockablePanes.BuiltInDockablePanes.ProjectBrowser
+        };
+        data.VisibleByDefault = false;                // the user opens it from the ribbon
+    }
+
+    /// <summary>Name the model the panel acts on, and disable Apply when there is none.</summary>
+    public void ShowModel(Document doc)
+    {
+        bool usable = doc != null && !doc.IsFamilyDocument;
+        modelText.Text = usable ? "Model: " + doc.Title : "Open a project to use this panel.";
+        applyButton.IsEnabled = usable && handler.Work == null;
+    }
+
+    private void Apply_Click(object sender, System.Windows.RoutedEventArgs e)
+    {
+        if (handler.Work != null) return;
+        string value = valueBox.Text;                 // read the panel now; no Revit calls in a click
+        applyButton.IsEnabled = false;
+        statusText.Text = "Waiting for Revit...";
+        handler.Work = app => SetComments(app, value);
+        try
+        {
+            if (panelEvent.Raise() == ExternalEventRequest.Accepted) return;
+        }
+        catch (Exception) { }
+        handler.Work = null;
+        applyButton.IsEnabled = true;
+        statusText.Text = "Revit did not accept Apply. Try again when it is ready.";
+    }
+
+    private static string SetComments(UIApplication app, string value)
+    {
+        UIDocument uidoc = app.ActiveUIDocument;
+        if (uidoc == null || uidoc.Document.IsFamilyDocument) return "Open a project first. Nothing was changed.";
+        Document doc = uidoc.Document;
+        var targets = new List<Parameter>();
+        int skipped = 0;
+        foreach (ElementId id in uidoc.Selection.GetElementIds())
+        {
+            Parameter p = doc.GetElement(id)?.get_Parameter(BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS);
+            if (p == null || p.IsReadOnly || p.StorageType != StorageType.String) { skipped++; continue; }
+            if (doc.IsWorkshared && WorksharingUtils.GetCheckoutStatus(doc, id) == CheckoutStatus.OwnedByOtherUser) { skipped++; continue; }
+            if ((p.AsString() ?? "") != value) targets.Add(p);
+        }
+        if (targets.Count == 0) return doc.Title + ": no selected element needs this change. Nothing was changed.";
+        using (var t = new Transaction(doc, "Set Comments"))
+        {
+            if (t.Start() != TransactionStatus.Started) return "Revit did not start the edit. Nothing was changed.";
+            int changed = 0;
+            foreach (Parameter p in targets) if (p.Set(value)) changed++;
+            if (t.Commit() != TransactionStatus.Committed) return "Revit did not keep the edit. Nothing was changed.";
+            return doc.Title + ": changed " + changed + ", skipped " + (skipped + targets.Count - changed);
+        }
+    }
+}
+
+/// <summary>The ribbon button: shows the panel. Ribbon buttons are available only with a model open.</summary>
+[Transaction(TransactionMode.ReadOnly)]
+public class ShowPanelCommand : IExternalCommand
+{
+    public Result Execute(ExternalCommandData data, ref string message, ElementSet elements)
+    {
+        data.Application.GetDockablePane(PanelApp.PaneId).Show();
+        return Result.Succeeded;
+    }
+}
+```
+
+## Right pattern - pyRevit (IronPython 2.7)
+
+pyRevit has the same three steps built in (`forms.WPFPanel`, `forms.register_dockable_panel`, `forms.open_dockable_panel`) in 4.8.16, 5.3.1, 6.5.5 and 7.1.0. Registration goes in the extension's `startup.py`, which pyRevit runs when it loads and again on every reload, so it is guarded with `forms.is_registered_dockable_panel`. This is the pattern of pyRevit's own developer sample (`pyRevitDevTools.extension/startup.py`).
+
+The complete files are in the skill:
+
+- `assets/pyrevit/panel_startup.py`, copied to `MyTools.extension/startup.py`
+- `assets/pyrevit/panel_ui.xaml`, copied to `MyTools.extension/panel_ui.xaml`
+- `assets/pyrevit/panel_open_script.py`, the `script.py` of the button that opens it
+
+The core of `startup.py`:
+
+```python
+class CommentsPanel(forms.WPFPanel):
+    panel_id = PANEL_ID                          # fixed for the life of the tool
+    panel_title = PANEL_TITLE
+    panel_source = op.join(op.dirname(__file__), "panel_ui.xaml")
+    initial_state = first_position()             # tabbed behind the Project Browser
+
+    def __init__(self):
+        forms.WPFPanel.__init__(self)
+        self.handler = ApplyHandler(self)
+        self.ex_event = UI.ExternalEvent.Create(self.handler)
+        self.show_model(None)
+
+
+if not forms.is_registered_dockable_panel(CommentsPanel):
+    PANEL = forms.register_dockable_panel(CommentsPanel, default_visible=False)
+    HOST_APP.uiapp.ViewActivated += framework.EventHandler[UI.Events.ViewActivatedEventArgs](on_view_activated)
+    HOST_APP.app.DocumentClosing += framework.EventHandler[DB.Events.DocumentClosingEventArgs](on_document_closing)
+```
+
+The panel's placement settings (`initial_state`, `editor_interaction`) are read from pyRevit 6.x; pyRevit 4.8.16 and 5.3.1 set only the page and whether it is visible by default, and ignore the attributes, so setting `initial_state` is safe in every version. On 4.8 and 5 Revit chooses the first place.
+
+## Rules
+
+- Register once, at start-up: C# in `IExternalApplication.OnStartup`, pyRevit in the extension's `startup.py` with the `is_registered_dockable_panel` guard. Never in a ribbon command.
+- One fixed id (a GUID written in the code) per panel, for the life of the tool. Revit keeps the user's dock position under it.
+- Every model change from the panel goes through an `ExternalEvent` created at start-up (card 1). One request at a time; the button stays disabled until the result comes back.
+- The panel acts on the model active when Revit runs the work, never on a model stored earlier. Show the model's name in the panel, update it on `ViewActivated`, and name the model in every result.
+- No model open, or a family open: Apply is disabled and the panel says what to open. The show-panel button needs a model, because Revit creates the panel only then.
+- Keep element ids, never `Element` objects, and re-read them inside the handler (rule 8).
+- Read the panel's controls in the click; touch them from the handler only through the result callback.
+- Start hidden (`VisibleByDefault = false`) unless the user wants it open on every start. A panel tabbed behind the Project Browser is the least intrusive first position.
+- Everything else on a panel follows the same rules as any screen: references/ux-defaults.md, and Revit's light and dark theme from 2024.
+
+## Sources
+
+- `UIControlledApplication.RegisterDockablePane(DockablePaneId, String, IDockablePaneProvider)`: `ArgumentException` "if a dockable pane with identifier %id% has already been registered" (API reference 2026). `IDockablePaneProvider.SetupDockablePane`: called during initialization of the user interface (API reference 2026).
+- `DockablePaneProviderData.FrameworkElement` and `InitialState`; `DockPosition` Top, Bottom, Left, Right, Floating or Tabbed; `TabBehind`; the page subclassing `System.Windows.Controls.Page`; `UIApplication.GetDockablePane` and `DockablePane.Show` / `Hide`: Revit API Developer's Guide, "Dockable Dialog Panes".
+- Registered before any model is opened, and `GetDockablePane` failing with "has not been created yet" when no model is open: Autodesk Revit API forum, "How to force the DockablePane to start hidden?" and "GetDockablePane throws exception when no document open".
+- pyRevit: `forms.WPFPanel` (`panel_id`, `panel_title`, `panel_source`), `register_dockable_panel(panel_type, default_visible=True)`, `is_registered_dockable_panel`, `open_dockable_panel` in 4.8.16, 5.3.1, 6.5.5 and 7.1.0; `initial_state` and `editor_interaction` in 6.5.5 and 7.1.0; registration in `startup.py` with the guard in `pyRevitDevTools.extension/startup.py` (6.5.5).
+
+## Verify (10 minutes, on disposable models)
+
+1. Install the panel and start Revit. Open a project. Click the button: the panel opens tabbed behind the Project Browser and names the project.
+2. Select three elements, type a value, click Apply: the result names the project and the count; one Undo entry.
+3. Open a second project and switch to it: the panel names the second project. Apply writes only there.
+4. Close every project: the panel says to open a project and Apply is disabled.
+5. Reload pyRevit (or restart Revit for C#): no "already registered" error; the panel is where you left it.
+6. Dock it on the right, restart Revit: it comes back on the right.
 
 
 ---
@@ -1832,6 +2155,10 @@ If the user does not need to work in Revit while the window is open, use a modal
 ## Symptom
 
 The user runs the tool on 200 elements, presses Ctrl+Z once and only the last element reverts. Or the Undo list shows 200 identical entries. Or a failure half way leaves the model partly changed.
+
+## Why
+
+Every committed `Transaction` is one entry in Revit's Undo list. A transaction per element makes one entry per element, and an error half way leaves the first half changed. One transaction around the whole job, or a `TransactionGroup` assimilated into one entry, gives the user one Undo for one action.
 
 ## Wrong code AI usually writes
 
@@ -1917,6 +2244,12 @@ Rules that go with it:
 - Do the reading and validation before `Start()`. Keep the transaction short.
 - Read-only commands open no transaction. In C#, mark them `[Transaction(TransactionMode.ReadOnly)]` when they never write.
 - If the user cancels mid-run, roll back. Offer "keep what was done" only as an explicit choice.
+
+## Sources
+
+- `Transaction.Start`, `Commit` and `RollBack` returning `TransactionStatus`; `TransactionGroup.Start` and `Assimilate`; `Document.Regenerate` (API reference 2026).
+- Transactions, sub-transactions and transaction groups, and how they map to Undo: Revit API Developer's Guide, "Transactions".
+- That pyRevit's `with revit.Transaction(...)` does not report a refused commit through 7.1.0: the pyRevit source of 4.8.16, 5.3.1, 6.5.5 and 7.1.0 (`pyrevit/revit/db/transaction.py`).
 
 ## Verify (2 minutes)
 
@@ -2013,6 +2346,11 @@ Rules that go with it:
 - Fixed real-world values in code (a 50 mm tolerance) are converted once with `UnitTypeId.Millimeters`, never with a typed-in factor.
 - `param.Definition.GetDataType()` needs Revit 2022 or later; everything else on this card works from 2021. Revit 2020 and older need the legacy units calls: see references/version-matrix.md.
 
+## Sources
+
+- `Document.GetUnits`, `Units.GetFormatOptions`, `FormatOptions.GetUnitTypeId`; `UnitUtils.ConvertToInternalUnits` and `ConvertFromInternalUnits`; `UnitFormatUtils.Format` and `TryParse`; `SpecTypeId`, `UnitTypeId` (API reference 2026).
+- The units API change in Revit 2021 and the removal of `DisplayUnitType` in 2022: references/version-matrix.md and its sources.
+
 ## Verify (2 minutes)
 
 1. In a metric project, enter 1000 in the tool. Measure in Revit: the change is 1000 mm.
@@ -2023,11 +2361,15 @@ Rules that go with it:
 
 # references/failures.md - Card 4 - Warnings during batch writes
 
-**Status:** From docs.
+**Status:** From docs (Revit API reference 2026 and Developer's Guide; sources below). C#: Compiles 2021-2027. Not yet run in Revit by this project.
 
 ## Symptom
 
 A batch tool makes Revit show the same warning dialog dozens of times ("Elements have duplicate Mark values", "Highlighted walls overlap"). The user has to click OK each time, or the run stops in the middle.
+
+## Why
+
+Revit checks the model when a transaction commits and posts warnings and errors. With no handler, every warning becomes a dialog for the user. Warnings are not exceptions, so a `try/catch` never sees them. A failures preprocessor registered on the transaction sees each one before Revit shows it, can dismiss a warning and keep a record of it, and leaves real errors for the user.
 
 ## Wrong code AI usually writes
 
@@ -2094,6 +2436,54 @@ Rules that go with it:
 - Never auto-resolve errors (for example by deleting elements) unless the user asked for exactly that.
 - Better still, prevent the warning: check for duplicate marks before writing and tell the user up front.
 
+## Right pattern - pyRevit (IronPython 2.7)
+
+```python
+from pyrevit import revit, DB, forms
+
+doc = revit.doc
+
+
+class WarningCollector(DB.IFailuresPreprocessor):
+    def __init__(self):
+        self.warnings = []
+
+    def PreprocessFailures(self, accessor):
+        for failure in accessor.GetFailureMessages():
+            if failure.GetSeverity() == DB.FailureSeverity.Warning:
+                self.warnings.append(failure.GetDescriptionText())
+                accessor.DeleteWarning(failure)      # dismiss the dialog, keep the record
+            # errors are left for Revit to show; the user decides
+        return DB.FailureProcessingResult.Continue
+
+
+collector = WarningCollector()
+t = DB.Transaction(doc, "Renumber doors")
+t.Start()
+options = t.GetFailureHandlingOptions()
+options.SetFailuresPreprocessor(collector)
+t.SetFailureHandlingOptions(options)
+try:
+    pass  # writes
+    kept = t.Commit() == DB.TransactionStatus.Committed
+except Exception:
+    if t.HasStarted() and not t.HasEnded():
+        t.RollBack()
+    raise
+
+counts = {}
+for text in collector.warnings:
+    counts[text] = counts.get(text, 0) + 1
+lines = ["{} x {}".format(n, text) for text, n in sorted(counts.items(), key=lambda item: -item[1])]
+if kept and lines:
+    forms.alert("Done, with warnings Revit recorded:\n" + "\n".join(lines))
+```
+
+## Sources
+
+- `IFailuresPreprocessor.PreprocessFailures`, `FailuresAccessor.GetFailureMessages` and `DeleteWarning`, `FailureMessageAccessor.GetSeverity` and `GetDescriptionText`, `Transaction.GetFailureHandlingOptions` / `SetFailureHandlingOptions`, `FailureHandlingOptions.SetFailuresPreprocessor`, `FailureProcessingResult` (API reference 2026).
+- How Revit posts and resolves warnings and errors at commit: Revit API Developer's Guide, "Failure Posting and Handling".
+
 ## Verify (2 minutes)
 
 1. Run the tool so that it produces a known warning, for example give two doors the same Mark.
@@ -2106,11 +2496,15 @@ Rules that go with it:
 
 # references/worksharing.md - Card 5 - Workshared models: elements owned by someone else
 
-**Status:** From docs.
+**Status:** From docs (Revit API reference 2026; sources below). C#: Compiles 2021-2027. Not yet run in Revit by this project: it needs two users or two sessions on one central model.
 
 ## Symptom
 
 On a workshared model the tool stops with "Can't edit the element until [user] resaves the element to central", or it changes some elements and silently misses the rest. The user finds out days later.
+
+## Why
+
+In a workshared model each user works in a local copy and borrows elements from the central model. Another user may own an element, or the central model may hold a newer version of it than the local copy. Revit refuses to change those elements. Tools written for a single-user model meet this on the first office project.
 
 ## Wrong code AI usually writes
 
@@ -2198,6 +2592,36 @@ Rules that go with it:
 - The result lists skipped elements with owner names, and offers to select them or export the list.
 - Read-only tools need none of this.
 
+## Cloud models (Autodesk Docs, BIM 360)
+
+A cloud model behaves like a workshared model for borrowing, with three differences a tool meets:
+
+- `doc.PathName` is not a folder on disk. Never build an output path from it ("save the report next to the model"): ask for a folder, or use the user's Documents folder, and say where the file went.
+- Every user's local copy has its own path, in the cloud and on a server alike. Name the model by its central or cloud path when data must be matched to the model later (the CSV round trip): `dbcompat.model_key(doc)` in pyRevit, `ModelKey` below in C#.
+- A tool does not sync with central or publish on the user's behalf. Saving and syncing stay the user's decision unless the job is exactly that.
+
+```csharp
+/// <summary>One name for the model, the same for every user and every local copy:
+/// the cloud path, else the central model's path, else the file path or the title.</summary>
+public static string ModelKey(Document doc)
+{
+    if (doc.IsModelInCloud)
+        return ModelPathUtils.ConvertModelPathToUserVisiblePath(doc.GetCloudModelPath());
+    if (doc.IsWorkshared)
+    {
+        ModelPath central = doc.GetWorksharingCentralModelPath();
+        if (central != null) return ModelPathUtils.ConvertModelPathToUserVisiblePath(central);
+    }
+    return string.IsNullOrEmpty(doc.PathName) ? doc.Title : doc.PathName;
+}
+```
+
+## Sources
+
+- `WorksharingUtils.GetCheckoutStatus` and `CheckoutElements` (API reference 2026, linked above); `GetModelUpdatesStatus` and `GetWorksharingTooltipInfo` (API reference 2026).
+- `Document.IsModelInCloud`; `Document.GetCloudModelPath` ("InvalidOperationException This Document is a not cloud model"); `Document.GetWorksharingCentralModelPath`; `ModelPathUtils.ConvertModelPathToUserVisiblePath` (API reference 2026).
+- Cloud model paths used to find the local cache, which is not the model's `PathName` folder: The Building Coder, "Refreshment, Cloud Model Path, Angle and Direction".
+
 ## Verify (needs two Revit sessions or two users)
 
 1. User A opens a local copy and edits one target door without syncing.
@@ -2209,11 +2633,15 @@ Rules that go with it:
 
 # references/progress-cancel.md - Card 6 - Progress and Cancel on long runs
 
-**Status:** pyRevit pattern: From docs. C# pattern: Untested.
+**Status:** From docs (pyRevit source; Revit API reference 2026; sources below). C#: Compiles 2021-2027. Not yet run in Revit by this project.
 
 ## Symptom
 
 On a large model the tool runs for minutes. Revit's title bar shows "Not Responding". The user assumes a crash, ends the process and loses unsaved work.
+
+## Why
+
+The Revit API runs on Revit's own thread, so a long job keeps that thread busy and Windows marks Revit as not responding. Moving the work to another thread is not allowed (card 1). The job stays on Revit's thread and gives the window a moment to repaint and to read the Cancel button between items.
 
 ## Wrong code AI usually writes
 
@@ -2313,6 +2741,11 @@ Rules that go with it:
 - Do the slow part smartly first: collect with filters (`FilteredElementCollector` with class, category and view filters) rather than looping over everything and testing in code: references/speed.md. Often the best progress bar is a faster query.
 - While the progress window is up, the user must not start another command. Keep it owned by Revit's main window, disable Revit's main window for the run (C# above) and enable it again in `finally`.
 - After Cancel, say exactly what state the model is in: "Cancelled. No doors were changed."
+
+## Sources
+
+- pyRevit `forms.ProgressBar(title=..., cancellable=True)`, `update_progress(value, max_value)` and the `cancelled` attribute: the pyRevit source of 4.8.16 and 7.1.0 (`pyrevit/forms`).
+- `UIApplication.MainWindowHandle` for the owner and disabling Revit's main window while the C# progress window pumps messages; `System.Windows.Threading.Dispatcher` with `DispatcherPriority.Background` for the repaint (API reference 2026; .NET documentation).
 
 ## Verify (2 minutes)
 
@@ -2833,7 +3266,7 @@ doc = revit.doc
 
 # ---- Export: one row per element, the UniqueId first -------------------------
 doors = DB.FilteredElementCollector(doc).OfCategory(DB.BuiltInCategory.OST_Doors).WhereElementIsNotElementType()
-source = doc.PathName or doc.Title                 # the import refuses a file from another model
+source = dbcompat.model_key(doc)                   # the import refuses a file from another model
 rows = [["UniqueId", "Mark", "Mark (exported, do not edit)", "Model (read only)"]]
 for door in doors:
     mark = dbcompat.find_param(door, DB.BuiltInParameter.ALL_MODEL_MARK)
@@ -2864,7 +3297,7 @@ if len(rows) < 2:
 columns, missing = dbcsv.column_map(rows[0], ["UniqueId", "Mark", "Mark (exported, do not edit)", "Model (read only)"])
 if missing:
     forms.alert("The file has no '{}' column. Export again. Nothing was changed.".format(missing[0]), exitscript=True)
-if set(dbcsv.cell(r, columns["Model (read only)"]) for r in rows[1:]) != {doc.PathName or doc.Title}:
+if set(dbcsv.cell(r, columns["Model (read only)"]) for r in rows[1:]) != {dbcompat.model_key(doc)}:
     forms.alert("This file was exported from another model. Nothing was changed.", exitscript=True)
 
 planned, skipped = [], []
@@ -2901,7 +3334,7 @@ Copy `assets/csharp/DbCsv.cs` into the project. It needs no package and builds f
 
 ```csharp
 // Export
-string source = string.IsNullOrEmpty(doc.PathName) ? doc.Title : doc.PathName;
+string source = Worksharing.ModelKey(doc);                  // card 5: central or cloud path, else file or title
 var rows = new List<IList<string>> { new[] { "UniqueId", "Mark", "Mark (exported, do not edit)", "Model (read only)" } };
 foreach (Element door in new FilteredElementCollector(doc)
              .OfCategory(BuiltInCategory.OST_Doors).WhereElementIsNotElementType())
@@ -2919,7 +3352,7 @@ if (read.Count < 2) { /* show: "The file has no data rows."; stop */ }
 Dictionary<string, int> columns = Db.DbCsv.ColumnMap(read[0]);
 foreach (string need in new[] { "UniqueId", "Mark", "Mark (exported, do not edit)", "Model (read only)" })
     if (!columns.ContainsKey(need)) { /* say which column is missing; stop */ }
-// Refuse the file when any row's "Model (read only)" differs from this document's PathName (or Title).
+// Refuse the file when any row's "Model (read only)" differs from Worksharing.ModelKey(doc).
 
 var planned = new List<KeyValuePair<Parameter, string>>();
 var skipped = new List<string>();                          // shown in the result, with the reason
@@ -2959,7 +3392,7 @@ Ask for the file with `Microsoft.Win32.SaveFileDialog` / `OpenFileDialog` (WPF) 
 - Parameters that point to another element (a level, a type, a phase): export the name as a read-only column. Do not write them from text in a first version.
 - Skip and report: read-only parameters, missing parameters, elements owned by someone else (references/worksharing.md), values Revit refuses (`Set` returned false).
 - Three different things: an empty cell whose twin has a value is a deliberate clear (say so in the question: "4 cells are empty in the file and will be cleared"); an empty cell whose twin is empty is unchanged; a row that ends before a column has no cell there, so leave that value alone (`dbcsv.cell` and `DbCsv.Cell` return nothing for it). A missing column stops the import with a message.
-- Record the source model in the file (`doc.PathName`, or the title for an unsaved model) and refuse a file from another model. Refuse two rows with the same `UniqueId`, and two columns with the same header.
+- Record the source model in the file with `dbcompat.model_key(doc)` (C#: `ModelKey` on card 5) and refuse a file from another model. It names a workshared model by its central model and a cloud model by its cloud path, because every user's local copy has its own file path: a file a colleague exported from the same project is accepted, a file from a copy of the project is refused. Refuse two rows with the same `UniqueId`, and two columns with the same header.
 
 **What Excel does to a CSV**
 
@@ -3668,6 +4101,7 @@ name = "Door {}".format(mark)
 | Pick sheets / views | `forms.select_sheets()`, `forms.select_views()` |
 | Progress | `forms.ProgressBar(...)` - see references/progress-cancel.md |
 | Custom window from XAML | subclass `forms.WPFWindow(xaml_file)`; `show_dialog()` opens it modal. Start from `--kind window` (references/ux-patterns.md), not from an empty file |
+| Docked panel (like Properties) | subclass `forms.WPFPanel`, register it in the extension's `startup.py` with `forms.register_dockable_panel` behind `forms.is_registered_dockable_panel`, open it with `forms.open_dockable_panel(id)`. Start from `assets/pyrevit/panel_startup.py` (references/docked-panels.md) |
 
 Anything outside this table: check it exists in the installed pyRevit before using it, and tell the user it needs checking.
 
@@ -3738,6 +4172,7 @@ These are the faults the safety check script looks for. When you can run code, r
 | ERROR | py2-syntax | 8 pyRevit | Python 3 only syntax. The default pyRevit engine (IronPython 2.7) cannot run it. | Remove type hints, nonlocal and async, or switch the script to CPython with '#! python3'. |
 | ERROR | py2-modules | 8 pyRevit | This module is not available in the default pyRevit engine (IronPython 2.7). | Use os.path and the .NET libraries, or switch the script to CPython with '#! python3'. |
 | ERROR | host-version-compare | 8 pyRevit | HOST_APP.version is text and is compared with a number. In IronPython 2.7 the result is silently wrong. | Use HOST_APP.is_newer_than(2023) / is_older_than(2024), or int(HOST_APP.version). |
+| ERROR | dockable-pane-random-id | 15 Docked panels | The docked panel gets a new id every time. Revit treats each as a new panel and forgets where the user put it. | Write one fixed GUID in the code: new DockablePaneId(new Guid("...")). See references/docked-panels.md. |
 | ERROR | dynamo-pyrevit | no-install | pyrevit is imported in a Dynamo script. It does not exist inside Dynamo. | Use RevitServices (DocumentManager, TransactionManager). See references/no-install.md. |
 | ERROR | transaction-in-loop | 2 Transactions | A transaction is opened inside a loop, so each element becomes its own Undo entry. | Open one transaction around the loop, or wrap the steps in a TransactionGroup and Assimilate. |
 | ERROR | write-in-window-event | 1 Threading | A window's event handler (a button click) opens a Transaction itself. In a window that stays open this runs outside Revit's API context: Revit refuses it or crashes. A file with no Show() or ExternalEvent gets a WARN, because the window may be modal. | Hand the work to an IExternalEventHandler and call ExternalEvent.Raise() from the click. See references/threading.md. |
@@ -3752,6 +4187,8 @@ These are the faults the safety check script looks for. When you can run code, r
 | WARN | inactive-symbol | 12 Families | A family instance is placed and the file never activates the type. Revit refuses an inactive type with 'The symbol is not active'. | Before placing, inside the transaction: if not symbol.IsActive, call symbol.Activate() and doc.Regenerate(). See references/families.md. |
 | WARN | ifc-export-no-transaction | 14 IFC export | IFC export needs an open transaction, and the file opens none. Revit stops with 'the document has no open transaction'. | Open a transaction around doc.Export(...) and roll it back afterwards. See references/ifc-export.md. |
 | WARN | shared-param-file-changed | 13 Shared parameters | The tool changes the session's shared parameter file and the file never saves the old path, so the user's Manage > Shared Parameters setting is left pointing at the tool's file. | Save Application.SharedParametersFilename first and put it back in finally. See references/shared-parameters.md. |
+| WARN | dockable-pane-not-at-startup | 15 Docked panels | A docked panel is registered outside IExternalApplication.OnStartup. Revit accepts one registration per id per session and builds its panels when it starts, so a command that registers fails the second time and the panel is missing until it is clicked. | Register in OnStartup with a fixed DockablePaneId; the ribbon command only calls GetDockablePane(id).Show(). See references/docked-panels.md. |
+| WARN | dockable-pane-no-guard | 15 Docked panels | pyRevit runs startup.py again on every reload, and Revit refuses a second registration of the same panel id. | Register only when forms.is_registered_dockable_panel(PanelType) is False. See references/docked-panels.md. |
 | WARN | ironpython-detect | 8 pyRevit | sys.platform is 'cli' only in IronPython 2.7. IronPython 3 reports 'win32', so the test misses it. | Test '.net' in sys.version.lower(), as pyRevit itself does. See references/tool-versions.md. |
 | WARN | builtin-param-by-name | Rule 11 Languages | Revit's own parameter looked up by its English name. Revit translates these names, so the tool finds nothing in Revit in another language. | Use the BuiltInParameter (C# get_Parameter(BuiltInParameter.X), pyRevit dbcompat.find_param(el, DB.BuiltInParameter.X)). |
 | WARN | dynamo-own-transaction | no-install | A Transaction is opened directly in a Dynamo script. | Use TransactionManager.Instance.EnsureInTransaction(doc) and TransactionTaskDone(). |

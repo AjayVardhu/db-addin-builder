@@ -1,6 +1,6 @@
 ---
 name: db-addin-builder
-description: Plan, design, build, fix, review and release tools for Autodesk Revit in C#, pyRevit or Dynamo so they are safe inside Revit - no crashes from modeless windows, one undo step, project units, handled warnings, worksharing skips, progress with cancel, correct builds per Revit year. Use for any Revit API code, pyRevit script or bundle, Revit dialog or form, .csproj or .addin file; when deciding whether a Revit tool is worth building, or checking a plan or an add-in's architecture; when a Revit tool crashes, freezes, is slow or misbehaves, or an error is pasted from Revit, pyRevit, Dynamo, Visual Studio or a build; when reviewing a Revit tool, script, pull request, or a screenshot of its dialog or ribbon, or designing its UI/UX; when a tool reads or writes Excel or CSV; when continuing work on an existing tool or moving a Dynamo graph or old tool to pyRevit, C# or a newer Revit year; and when an architect or BIM coordinator with no coding background wants to build a Revit tool with AI.
+description: Plan, design, build, fix, review and release tools for Autodesk Revit in C#, pyRevit or Dynamo so they are safe inside Revit - no crashes from modeless windows or docked panels, one undo step, project units, handled warnings, worksharing skips, progress with cancel, correct builds per Revit year. Use for any Revit API code, pyRevit script or bundle, Revit dialog or form, .csproj or .addin file; when deciding whether a Revit tool is worth building, or checking a plan or an add-in's architecture; when a Revit tool crashes, freezes, is slow or misbehaves, or an error is pasted from Revit, pyRevit, Dynamo, Visual Studio or a build; when reviewing a Revit tool, script, pull request, or a screenshot of its dialog or ribbon, or designing its UI/UX; when a tool reads or writes Excel or CSV; when continuing work on an existing tool or moving a Dynamo graph or old tool to pyRevit, C# or a newer Revit year; and when an architect or BIM coordinator with no coding background wants to build a Revit tool with AI.
 ---
 
 # db.Addin Builder
@@ -41,7 +41,7 @@ Do not plan or write a new tool on guessed facts. Find these from the project fi
 - Where the code will run: C# add-in, pyRevit, a Dynamo Python node, or a Revit macro. If the user cannot install software, or has no pyRevit and no compiler, read references/no-install.md and use that route.
 - Revit versions to support, lowest and highest. For "any version", propose a range (for example 2021 to the newest release), say so, and say which years have no evidence instead of promising they work.
 - For pyRevit: the pyRevit version and the Python engine (IronPython 2.7, IronPython 3 or CPython). For C#: the Visual Studio or .NET SDK installed. For Dynamo: the engine shown in the Python node. What each version can run: references/tool-versions.md.
-- Window type: none, modal dialog, or modeless (stays open while the user works in Revit).
+- Window type: none, modal dialog, floating window (stays open while the user works in Revit), or docked panel (lives in Revit's frame like Properties, open all day across models). When unsure, suggest the modal dialog.
 - Does the command write to the model, to roughly how many elements, and in which scope (selection, active view, whole model)?
 - Who is asking: a developer, or someone who knows Revit but not code? For the second, read references/beginner.md before answering and follow it throughout.
 
@@ -52,10 +52,11 @@ Then write the target line from references/ask-first.md: what is known, and ever
 | The task involves | Read |
 |---|---|
 | A window that stays open, or any API call from a button click, timer, Task or thread | references/threading.md |
+| A docked panel or dockable pane (like Properties or the Project Browser), `IDockablePaneProvider`, `RegisterDockablePane`, pyRevit `WPFPanel`, or a tool kept open all day | references/docked-panels.md |
 | Any write to the model | references/transactions.md |
 | A length, area, angle or other measured value shown to or typed by the user | references/units.md |
 | Batch writes that can raise Revit warnings | references/failures.md |
-| Models that may be workshared | references/worksharing.md |
+| Models that may be workshared, cloud models (Autodesk Docs, BIM 360), or a file path built from `doc.PathName` | references/worksharing.md |
 | More than about 200 elements, or any run over 2 seconds | references/progress-cancel.md |
 | The user picks or clicks elements, points or faces in Revit while the tool waits | references/picking.md |
 | A tool that is slow, a model with many elements, any `FilteredElementCollector`, or `Regenerate` | references/speed.md |

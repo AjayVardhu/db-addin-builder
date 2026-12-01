@@ -25,7 +25,7 @@
 
 db.Addin Builder is an open-source skill that teaches an AI assistant how Autodesk® Revit® behaves, so the tool it writes for you follows Revit's rules and not only the compiler's. It is for architects and BIM coordinators who have never coded, and for developers who ship add-ins to whole offices. It works in **C#, pyRevit and Dynamo**, for **Revit 2021 to 2027**, on **new tools, half-built tools and tools that already exist**.
 
-- **14 rule cards** for what breaks inside Revit: one-step Undo, project units, floating windows, workshared models, warning dialogs, progress and Cancel, picking, speed, model traps such as links, groups and design options, and the everyday BIM jobs of families, shared parameters and IFC export.
+- **15 rule cards** for what breaks inside Revit: one-step Undo, project units, floating windows and docked panels, workshared and cloud models, warning dialogs, progress and Cancel, picking, speed, model traps such as links, groups and design options, and the everyday BIM jobs of families, shared parameters and IFC export.
 - **It asks before it builds.** One question at a time, it tells you where in Revit to find the answer, and it suggests one when you do not know. No guessed Revit year, no guessed scope.
 - **Starters that are ready to run:** pyRevit buttons that read, write and open a dialog, and a C# add-in that builds for seven Revit years from one project.
 - **Scripts that check the work:** a safety checker for Revit code, a decoder for Revit error messages, and an inventory for Dynamo graphs.
@@ -132,7 +132,7 @@ It starts from the tested pyRevit starter, runs the safety check and gives you w
 
 | Part | What it holds | What it does |
 |---|---|---|
-| **Rule cards** | 14 cards, each with the symptom, the wrong code AI usually writes, the right pattern in C# and pyRevit, and a check in Revit | Stops the faults that compile but fail inside Revit |
+| **Rule cards** | 15 cards, each with the symptom, the wrong code AI usually writes, the right pattern in C# and pyRevit, and a check in Revit | Stops the faults that compile but fail inside Revit |
 | **Stage guides** | Plan review, common jobs with a tool brief, architecture, UI/UX patterns, UI/UX defaults, UI/UX review, code review, upgrade, data exchange, debugging, beginner mode, no-install route | Starts the work at the stage you bring |
 | **Scripts** | Safety check, error decoder, Dynamo inspector, pyRevit and C# project generators | Checks and builds, so nothing relies on memory |
 | **Evidence log** | Ran in Revit, Compiles, Tested outside Revit, From docs, per card and per Revit year | Tells you what has really been tested |
@@ -150,7 +150,7 @@ You never have to follow every stage. Start wherever you are; the skill does tha
 | 🧰 [**Common jobs**](skills/db-addin-builder/references/recipes.md) | Start from the nearest of 13 everyday jobs (renumber, set a parameter, sheets from a list, batch export...), with a one-message tool brief and the trap particular to each; examples for architecture, structure and MEP |
 | 🧭 [**Plan**](skills/db-addin-builder/references/plan-review.md) | Choose pyRevit, C#, Dynamo or a no-install route; one run from click to result; the risks and the first test |
 | 🏗️ [**Architecture**](skills/db-addin-builder/references/architecture.md) | Structure a team tool or product: logic apart from Revit calls, startup, data, settings, events, one codebase for every Revit year |
-| 🎨 [**UI/UX design**](skills/db-addin-builder/references/ux-patterns.md) | Design a dialog or window from a screen your users already know in Revit, start from a ready dialog with a preview, then improve it with their feedback ([rules](skills/db-addin-builder/references/ux-defaults.md)) |
+| 🎨 [**UI/UX design**](skills/db-addin-builder/references/ux-patterns.md) | Choose a dialog, a floating window or a docked panel like Properties ([card 15](skills/db-addin-builder/references/docked-panels.md)), and design it from a screen your users already know in Revit, start from a ready dialog with a preview, then improve it with their feedback ([rules](skills/db-addin-builder/references/ux-defaults.md)) |
 | 🖼️ [**UI/UX review**](skills/db-addin-builder/references/ux-review.md) | Score a screenshot or XAML against 20 checks and get exact before-and-after changes |
 | 🛠️ [**Build**](skills/db-addin-builder/SKILL.md) | Get code from tested starters, checked by the safety script before you see it |
 | 🧩 [**Continue**](skills/db-addin-builder/SKILL.md#0-start-where-the-user-is) | Extend a half-built or existing tool without breaking what already works |
@@ -172,7 +172,7 @@ Each card has the symptom, the wrong code AI usually writes, the right pattern i
 | 2 Transactions | One action, one undo |
 | 3 Units | Project units instead of internal feet |
 | 4 Failures | Warning dialogs during batch writes |
-| 5 Worksharing | Elements owned by other users, with a skip report |
+| 5 Worksharing | Elements owned by other users, with a skip report; cloud models (Autodesk Docs, BIM 360) and one model name for every user's local copy |
 | 6 Progress | Progress and Cancel on long runs |
 | 7 Versions | .NET 4.8, .NET 8, .NET 10, 64-bit ElementId, and a per-year change matrix |
 | 8 pyRevit | IronPython vs CPython, real `forms` functions, bundle layout |
@@ -182,6 +182,7 @@ Each card has the symptom, the wrong code AI usually writes, the right pattern i
 | 12 Families | Load, reload, place and edit families: project values kept on reload, types activated before placing, no family edit inside a transaction |
 | 13 Shared parameters | Add and find parameters by GUID, bind to more categories without losing the old ones, leave the user's shared parameter file setting alone |
 | 14 IFC export | The transaction IFC export needs, rolled back afterwards; one 3D view; the office's saved IFC setup passed by name |
+| 15 Docked panels | A panel in Revit's frame like Properties: registered once at startup with a fixed id, follows the active model, writes through an external event; C# and pyRevit (`forms.WPFPanel`) |
 
 Plus pages for common jobs, UI/UX patterns, architecture, UI/UX defaults, UI/UX review, plan review, code review, Excel/CSV exchange, upgrading, debugging a C# add-in, a no-install route through Dynamo, and a beginner mode for architects and BIM coordinators who have never coded.
 
@@ -192,7 +193,7 @@ Rules alone depend on the assistant remembering them. These scripts do not.
 | Tool | What it does |
 |---|---|
 | `db_check.py` | Scans `.py`, `.cs`, `.csproj` and Dynamo `.dyn` files for the card faults: transactions in loops, hard-coded units, API calls from other threads, invented `pyrevit.forms` functions, Python 3 syntax in IronPython and more. The assistant runs it on its own code before you see it. |
-| `db_decode.py` | Paste an error from Revit, pyRevit, Visual Studio or a build; get the likely cause, the fix, the card, a check and a source. 28 messages. |
+| `db_decode.py` | Paste an error from Revit, pyRevit, Visual Studio or a build; get the likely cause, the fix, the card, a check and a source. 33 messages. |
 | `db_dyn.py` | Lists what is inside a Dynamo graph before it is moved: version, run mode, inputs, Python nodes and their engine, Revit nodes, packages it needs. |
 | `db_new_pyrevit.py` | Creates a complete pyRevit button that already follows the cards: selection scope, one undo step, worksharing skips, result report, light and dark icons. |
 | `db_new_csharp.py` | Creates one C# project that builds for Revit 2021 to 2027, with ribbon icons, four example commands, an installer and Visual Studio debug settings. |
@@ -219,8 +220,8 @@ Every card carries evidence per Revit year, and a level is never rounded up:
 | Evidence | What it covers today |
 |---|---|
 | **Ran in Revit** | Revit 2024.3, pyRevit 6.5.4, IronPython 2.7.12 (28 Nov 2026): the read-only starter (doors with no Mark); card 2, 13 doors changed as one Undo entry; card 3, typed lengths read correctly in metric and imperial projects. |
-| **Compiles** | The C# of cards 1 to 7 and 9 to 14, the API members named on the common jobs page, the data exchange page and the generated C# starter, for every year 2021 to 2027, on every push. The starter's installer also runs on GitHub's Windows machines. |
-| **Tested outside Revit** | The pyRevit starters and helpers parse, and the interface and environment helpers run, in IronPython 2.7.12, IronPython 3.4.2, CPython 3.8 and CPython 3.12 on every push; the CSV helpers in IronPython 2.7.12 and CPython 3, the CSV helper also in .NET Framework 4.8 and .NET 8; the dialog's XAML loaded by WPF; the dialog starter's logic with Revit replaced by stand-ins; all five scripts; the modeless test window's logic with Revit replaced by stand-ins. |
+| **Compiles** | The C# of cards 1 to 7 and 9 to 15, the API members named on the common jobs page, the data exchange page and the generated C# starter, for every year 2021 to 2027, on every push. The starter's installer also runs on GitHub's Windows machines. |
+| **Tested outside Revit** | The pyRevit starters and helpers parse, and the interface and environment helpers run, in IronPython 2.7.12, IronPython 3.4.2, CPython 3.8 and CPython 3.12 on every push; the CSV helpers in IronPython 2.7.12 and CPython 3, the CSV helper also in .NET Framework 4.8 and .NET 8; the dialog's XAML loaded by WPF; the dialog starter's logic with Revit replaced by stand-ins; all five scripts; the modeless test window's and the docked panel's logic with Revit replaced by stand-ins; the docked panel's XAML loaded by WPF. |
 
 **Next to be run in Revit.** These are built, compile or pass their tests outside Revit, and have a written Revit test ready. Results are added to [TESTING.md](TESTING.md) as each one runs:
 
@@ -233,6 +234,7 @@ Every card carries evidence per Revit year, and a level is never rounded up:
 - card 4 warnings, card 5 worksharing skips, card 6 progress and Cancel, card 10 timings
 - card 11 model traps (groups, design options, phases, pinned, nested, links), written from Autodesk's documentation
 - cards 12 to 14: families, shared parameters and IFC export, written from Autodesk's documentation
+- card 15, the docked panel (pyRevit test T4p is written and its button is in the test download)
 - light and dark ribbon icons switching with Revit's theme
 - every Revit year other than 2024
 
@@ -265,8 +267,8 @@ The author runs Revit 2024. **Revit testers are wanted for 2025, 2026 and 2027**
 
 | Release | What it brings |
 |---|---|
-| **0.7** (now) | 14 rule cards, the safety check with families, shared parameter and IFC rules, the v0.2 benchmark, every C# card compiled for 2021 to 2027 |
-| **0.8** | The written Revit 2024 test session run and recorded: C# starter, cards 1, 9 and 11 to 14, the Excel/CSV round trip. Migration notes for 2025 to 2027. Test buttons for cards 11 to 14 |
+| **0.7** (now) | 15 rule cards, the safety check with families, shared parameter, IFC and docked panel rules, 33 decoded error messages, the v0.2 benchmark, every C# card compiled for 2021 to 2027 |
+| **0.8** | The written Revit 2024 test session run and recorded: C# starter, cards 1, 9 and 11 to 15, the Excel/CSV round trip. Migration notes for 2025 to 2027. Test buttons for cards 11 to 14 |
 | **1.0** | Every card Ran in Revit 2024, each card confirmed in at least one other Revit year by an outside tester, a published release for every version, and the cards as a browsable documentation site |
 
 See the [changelog](CHANGELOG.md).

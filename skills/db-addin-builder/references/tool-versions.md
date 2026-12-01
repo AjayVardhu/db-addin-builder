@@ -58,6 +58,7 @@ From source (existence only; arguments can differ, so keep to the simple calls i
 - `HOST_APP.version`, `HOST_APP.is_newer_than()`, `HOST_APP.is_older_than()`, `HOST_APP.is_exactly()`
 - `versionmgr.get_pyrevit_version().get_formatted()`, `EXEC_PARAMS.engine_ver`
 - `forms.alert`, `forms.SelectFromList`, `forms.CommandSwitchWindow`, `forms.ProgressBar`, `forms.WPFWindow`, `forms.ask_for_string`, `forms.pick_file`, `forms.save_file`, `forms.select_sheets`, `forms.select_views`
+- Docked panels: `forms.WPFPanel` (`panel_id`, `panel_title`, `panel_source`), `forms.register_dockable_panel`, `forms.is_registered_dockable_panel`, `forms.open_dockable_panel`, `forms.close_dockable_panel` in 4.8.16, 5.3.1, 6.5.5 and 7.1.0; `forms.get_dockable_panel` and the `initial_state` / `editor_interaction` attributes in 6.5.5 and 7.1.0 (references/docked-panels.md)
 - `bundle.yaml` keys `min_revit_version` and `max_revit_version`
 - `with revit.Transaction(...)` hides a refused commit in every release to 7.1.0 (references/transactions.md)
 

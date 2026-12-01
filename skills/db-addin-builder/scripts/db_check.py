@@ -43,7 +43,9 @@ select_levels select_revisions select_titleblocks select_viewtemplates select_sc
 select_open_docs select_parameters select_family_parameters select_swatch select_image
 ProgressBar WPFWindow WarningBar toast inform_wip check_workshared check_selection
 check_modelview check_modeldoc check_familydoc check_viewtype TemplateListItem
-TemplateUserInputWindow ParamDef SheetOption ViewOption""".split())
+TemplateUserInputWindow ParamDef SheetOption ViewOption
+WPFPanel register_dockable_panel is_registered_dockable_panel open_dockable_panel close_dockable_panel
+toggle_dockable_panel get_dockable_panel""".split())
 
 # id, card, severity, languages, line pattern, message, fix, file-level "unless" pattern
 LINE_RULES = [
@@ -139,6 +141,25 @@ LINE_RULES = [
      "user's Manage > Shared Parameters setting is left pointing at the tool's file.",
      "Save Application.SharedParametersFilename first and put it back in finally. "
      "See references/shared-parameters.md.", r"=\s*[\w.]*\.SharedParametersFilename\b"),
+    ("dockable-pane-not-at-startup", "15 Docked panels", "WARN", ("cs",),
+     r"\.RegisterDockablePane\s*\(",
+     "A docked panel is registered outside IExternalApplication.OnStartup. Revit accepts one registration "
+     "per id per session and builds its panels when it starts, so a command that registers fails the second "
+     "time and the panel is missing until it is clicked.",
+     "Register in OnStartup with a fixed DockablePaneId; the ribbon command only calls GetDockablePane(id).Show(). "
+     "See references/docked-panels.md.", r"\bOnStartup\b"),
+    ("dockable-pane-random-id", "15 Docked panels", "ERROR", ("cs",),
+     r"DockablePaneId\s*\(\s*(?:new\s+Guid\s*\(\s*\)|Guid\.NewGuid\s*\()",
+     "The docked panel gets a new id every time. Revit treats each as a new panel and forgets where the user "
+     "put it.",
+     "Write one fixed GUID in the code: new DockablePaneId(new Guid(\"...\")). See references/docked-panels.md.",
+     None),
+    ("dockable-pane-no-guard", "15 Docked panels", "WARN", PYREVIT,
+     r"\bregister_dockable_panel\s*\(",
+     "pyRevit runs startup.py again on every reload, and Revit refuses a second registration of the same "
+     "panel id.",
+     "Register only when forms.is_registered_dockable_panel(PanelType) is False. "
+     "See references/docked-panels.md.", r"is_registered_dockable_panel|PaneIsRegistered"),
     ("ironpython-detect", "8 pyRevit", "WARN", PY,
      r"sys\.platform\s*[!=]=\s*[\"']cli[\"']|[\"']cli[\"']\s*[!=]=\s*sys\.platform",
      "sys.platform is 'cli' only in IronPython 2.7. IronPython 3 reports 'win32', so the test misses it.",
