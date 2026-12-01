@@ -121,6 +121,24 @@ LINE_RULES = [
      "ElementId constructor). The tool stops compiling or running in those years.",
      "Use Definition.GetDataType() / SpecTypeId, GroupTypeId, and new ElementId(long). Keep the old call only "
      "inside an #if for older years. See references/version-matrix.md.", None),
+    ("inactive-symbol", "12 Families", "WARN", ALL,
+     r"\bNewFamilyInstance\s*\(",
+     "A family instance is placed and the file never activates the type. Revit refuses an inactive type "
+     "with 'The symbol is not active'.",
+     "Before placing, inside the transaction: if not symbol.IsActive, call symbol.Activate() and "
+     "doc.Regenerate(). See references/families.md.", r"\bActivate\s*\("),
+    ("ifc-export-no-transaction", "14 IFC export", "WARN", ALL,
+     r"\bIFCExportOptions\s*\(",
+     "IFC export needs an open transaction, and the file opens none. Revit stops with 'the document has no "
+     "open transaction'.",
+     "Open a transaction around doc.Export(...) and roll it back afterwards. See references/ifc-export.md.",
+     r"\bTransaction\s*\("),
+    ("shared-param-file-changed", "13 Shared parameters", "WARN", ALL,
+     r"\.SharedParametersFilename\s*=(?!=)",
+     "The tool changes the session's shared parameter file and the file never saves the old path, so the "
+     "user's Manage > Shared Parameters setting is left pointing at the tool's file.",
+     "Save Application.SharedParametersFilename first and put it back in finally. "
+     "See references/shared-parameters.md.", r"=\s*[\w.]*\.SharedParametersFilename\b"),
     ("ironpython-detect", "8 pyRevit", "WARN", PY,
      r"sys\.platform\s*[!=]=\s*[\"']cli[\"']|[\"']cli[\"']\s*[!=]=\s*sys\.platform",
      "sys.platform is 'cli' only in IronPython 2.7. IronPython 3 reports 'win32', so the test misses it.",

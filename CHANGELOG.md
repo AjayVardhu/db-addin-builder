@@ -4,7 +4,15 @@ All notable changes to db.Addin Builder. Dates are when the change reached `main
 
 ## 0.7.0 - 1 December 2026
 
-Fixes from an outside review of 1 December 2026, each checked by a regression test (`tests/test_checker_review.py`).
+Second review of 1 December 2026 (GitHub Copilot), before the release:
+
+- Three new rule cards, the BIM jobs most often asked of an assistant: **card 12 Families** (load or find, reload keeping project values, place an active type, edit and reload with no transaction open, skip in-place families), **card 13 Shared parameters** (find by GUID, restore the user's shared parameter file setting, add categories without losing the existing ones, `BuiltInParameterGroup` for 2021 and `GroupTypeId` from 2022), **card 14 IFC export** (the transaction IFC export needs, rolled back; one 3D view; the office's IFC setup passed through `AddOption`). C# and pyRevit for each, sources on each card, the C# compiled for 2021 to 2027.
+- Safety check: `inactive-symbol`, `shared-param-file-changed` and `ifc-export-no-transaction`.
+- `ARCHITECTURE.md`: how the skill loads (a short router, cards read only when the task needs them), how the parts connect, and which files are generated from which source.
+- Card test form lists all 14 cards; README and CONTRIBUTING ask for testers in Revit 2025, 2026 and 2027; the roadmap names what 0.8 and 1.0 bring.
+- Interface pages and labels now say UI/UX.
+
+Fixes from the first outside review of 1 December 2026, each checked by a regression test (`tests/test_checker_review.py`).
 
 - Safety check (`db_check.py`): one scanner now separates code, strings and comments, and every rule reads the right one. Words inside a string or a docstring no longer raise or hide a finding; `db-check: skip-file` and `ignore` count only inside real comments.
 - New and wider rules: a window's click handler that opens a transaction itself (`write-in-window-event`, also when the file has an ExternalEvent elsewhere); `Task.Factory.StartNew`, `Parallel` and thread timers (`off-thread`); a `DispatcherTimer` or `Dispatcher.BeginInvoke` in a file with no ExternalEvent or Idling handler (`timer-dispatcher`); a thrown-away `Commit()` or `Assimilate()` result in C# and pyRevit (`unchecked-commit`); `ParameterType`, `BuiltInParameterGroup` and the `int` `ElementId` constructor (`removed-api`); area, volume and inch factors (`hard-unit`); `sys.platform == "cli"` (`ironpython-detect`).

@@ -1,4 +1,4 @@
-# Interface patterns: start from what the user already uses
+# UI/UX patterns: start from what the user already uses
 
 **Status:** The method and the screens are the author's judgment. The Revit dialogs named in the table are described from Autodesk's Revit help (Print, Purge Unused, Transfer Project Standards, Review Warnings); check the one you copy in the user's Revit year. The `--kind window` starter: ran outside Revit with stand-ins and the safety check; **not run in Revit yet** (test T1w in revit-tests/TEST-SESSION.md). The C# scope dialog: Compiles 2021-2027; not run in Revit. No screen here has been tried with real users.
 

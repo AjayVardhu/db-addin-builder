@@ -526,4 +526,179 @@ namespace Db.CompileCheck
         }
 #endif
     }
+
+    // ---- Card 12: families ---------------------------------------------------
+    /// <summary>Reload answers for an existing family. Keeps project values unless the user chose to overwrite.</summary>
+    public class KeepValuesLoadOptions : IFamilyLoadOptions
+    {
+        private readonly bool overwrite;
+        public KeepValuesLoadOptions(bool overwrite) { this.overwrite = overwrite; }
+
+        public bool OnFamilyFound(bool familyInUse, out bool overwriteParameterValues)
+        {
+            overwriteParameterValues = overwrite;
+            return true;
+        }
+
+        public bool OnSharedFamilyFound(Family sharedFamily, bool familyInUse,
+                                        out FamilySource source, out bool overwriteParameterValues)
+        {
+            source = FamilySource.Family;
+            overwriteParameterValues = overwrite;
+            return true;
+        }
+    }
+
+    public static class Families
+    {
+        /// <summary>Load a family file, or find it when it is already in the project. Call inside a transaction.</summary>
+        public static Family LoadOrFind(Document doc, string path, out bool wasLoaded)
+        {
+            Family family;
+            wasLoaded = doc.LoadFamily(path, new KeepValuesLoadOptions(false), out family);
+            if (family != null) return family;
+            string name = System.IO.Path.GetFileNameWithoutExtension(path);
+            foreach (Family existing in new FilteredElementCollector(doc).OfClass(typeof(Family)))
+                if (existing.Name == name) return existing;
+            return null;                                   // report: "<file> could not be loaded"
+        }
+
+        /// <summary>Place one instance on a level. Call inside a transaction.</summary>
+        public static FamilyInstance PlaceOnLevel(Document doc, FamilySymbol symbol, XYZ point, Level level)
+        {
+            if (!symbol.IsActive)
+            {
+                symbol.Activate();
+                doc.Regenerate();                          // the activated type's geometry exists after this
+            }
+            return doc.Create.NewFamilyInstance(point, symbol, level,
+                Autodesk.Revit.DB.Structure.StructuralType.NonStructural);
+        }
+
+        /// <summary>Edit a loaded family and load it back. Call with no transaction open in the project.</summary>
+        public static string EditAndReload(Document doc, Family family, Func<Document, bool> edit)
+        {
+            if (family.IsInPlace) return "In-place family - edit it in the model";
+            if (!family.IsEditable) return "Revit does not allow this family to be edited";
+            Document famDoc = doc.EditFamily(family);
+            try
+            {
+                bool kept;
+                using (var t = new Transaction(famDoc, "Edit family"))
+                {
+                    t.Start();
+                    if (famDoc.FamilyManager.CurrentType == null) famDoc.FamilyManager.NewType("Default");
+                    kept = edit(famDoc) && t.Commit() == TransactionStatus.Committed;
+                    if (t.HasStarted() && !t.HasEnded()) t.RollBack();
+                }
+                if (!kept) return "Revit did not keep the change in the family";
+                famDoc.LoadFamily(doc, new KeepValuesLoadOptions(false));
+                return null;                               // null = done
+            }
+            finally
+            {
+                famDoc.Close(false);
+            }
+        }
+    }
+
+    // ---- Card 13: shared parameters -------------------------------------------
+    public static class SharedParameters
+    {
+        /// <summary>Open a shared parameter file without leaving the user's setting changed.</summary>
+        public static ExternalDefinition FindDefinition(Autodesk.Revit.ApplicationServices.Application app,
+                                                        string sharedFile, Guid guid)
+        {
+            string before = app.SharedParametersFilename;
+            try
+            {
+                app.SharedParametersFilename = sharedFile;
+                DefinitionFile file = app.OpenSharedParameterFile();      // null if the file does not exist
+                if (file == null) return null;
+                foreach (DefinitionGroup group in file.Groups)
+                    foreach (Definition definition in group.Definitions)
+                    {
+                        ExternalDefinition external = definition as ExternalDefinition;
+                        if (external != null && external.GUID == guid) return external;
+                    }
+                return null;
+            }
+            finally
+            {
+                app.SharedParametersFilename = before;                    // put the user's file back
+            }
+        }
+
+        /// <summary>Bind a shared parameter to more categories without dropping the ones it already has.
+        /// Call inside a transaction. Returns false when Revit refused the binding.</summary>
+        public static bool BindToCategories(Document doc, ExternalDefinition definition,
+                                            IEnumerable<BuiltInCategory> wanted, bool instance)
+        {
+            var app = doc.Application;
+            CategorySet categories = app.Create.NewCategorySet();
+            // The project's own copy of the parameter, found by GUID; null when the project does not have it yet.
+            SharedParameterElement inProject = SharedParameterElement.Lookup(doc, definition.GUID);
+            Definition key = inProject != null ? (Definition)inProject.GetDefinition() : definition;
+            Binding existing = inProject != null ? doc.ParameterBindings.get_Item(key) : null;
+            ElementBinding existingElements = existing as ElementBinding;
+            if (existingElements != null)
+                foreach (Category category in existingElements.Categories) categories.Insert(category);
+            foreach (BuiltInCategory bic in wanted)
+            {
+                Category category = Category.GetCategory(doc, bic);
+                if (category != null && category.AllowsBoundParameters) categories.Insert(category);
+            }
+            Binding binding = instance ? (Binding)app.Create.NewInstanceBinding(categories)
+                                       : app.Create.NewTypeBinding(categories);
+#if PRE2022
+            return existing == null
+                ? doc.ParameterBindings.Insert(definition, binding, BuiltInParameterGroup.PG_DATA)
+                : doc.ParameterBindings.ReInsert(key, binding, BuiltInParameterGroup.PG_DATA);
+#else
+            return existing == null
+                ? doc.ParameterBindings.Insert(definition, binding, GroupTypeId.Data)
+                : doc.ParameterBindings.ReInsert(key, binding, GroupTypeId.Data);
+#endif
+        }
+
+        /// <summary>Read or write a shared parameter by GUID, never by name.</summary>
+        public static Parameter SharedParameter(Element element, Guid guid)
+        {
+            return element.get_Parameter(guid);                          // null when the element does not have it
+        }
+    }
+
+    // ---- Card 14: IFC export --------------------------------------------------
+    public static class IfcExport
+    {
+        /// <summary>Export one 3D view to IFC and leave the model exactly as it was.
+        /// Returns null when the file was written, or the reason it was not.</summary>
+        public static string ExportViewToIfc(Document doc, View3D view, string folder, string fileName,
+                                             IDictionary<string, string> namedOptions)
+        {
+            if (!OptionalFunctionalityUtils.IsIFCAvailable())
+                return "IFC export is not available in this Revit installation";
+
+            var options = new IFCExportOptions();
+            options.FilterViewId = view.Id;                       // only what this view shows
+            if (namedOptions != null)
+                foreach (KeyValuePair<string, string> pair in namedOptions)
+                    options.AddOption(pair.Key, pair.Value);      // the user's IFC setup, passed by name
+
+            bool written;
+            using (var t = new Transaction(doc, "Export IFC"))
+            {
+                t.Start();
+                try
+                {
+                    written = doc.Export(folder, fileName, options);
+                }
+                finally
+                {
+                    if (t.HasStarted() && !t.HasEnded()) t.RollBack();   // export only: nothing is kept
+                }
+            }
+            return written ? null : "Revit did not write the IFC file";
+        }
+    }
 }
