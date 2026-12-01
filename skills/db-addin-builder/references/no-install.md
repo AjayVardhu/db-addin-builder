@@ -101,13 +101,14 @@ public void RenumberDoors()
     UIDocument uidoc = this.ActiveUIDocument;
     Document doc = uidoc.Document;
 
+    bool kept;
     using (Transaction t = new Transaction(doc, "Renumber doors"))
     {
         t.Start();
         // ... writes ...
-        t.Commit();
+        kept = t.Commit() == TransactionStatus.Committed;
     }
-    TaskDialog.Show("Renumber doors", "Changed: 0. Skipped: 0.");
+    TaskDialog.Show("Renumber doors", kept ? "Changed: 0. Skipped: 0." : "Nothing was changed. Revit did not keep the change.");
 }
 ```
 

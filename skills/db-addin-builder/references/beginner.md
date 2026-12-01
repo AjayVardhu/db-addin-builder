@@ -10,7 +10,7 @@ Signs: they describe the job in Revit terms and never in code terms; they ask "w
 
 ## Rules for the conversation
 
-1. **Start from the job, not the technology.** Ask what they do by hand today and how often. Do not ask them to choose between C# and pyRevit. When facts are missing, ask one question at a time, say where in Revit the answer is, and suggest an answer when they do not know: references/ask-first.md. If they would rather answer everything at once, give them the tool brief in references/recipes.md.
+1. **Start from the job, not the technology.** Ask what they do by hand today and how often. Do not ask them to choose between C# and pyRevit. When facts are missing, ask as references/ask-first.md says. If they would rather answer everything at once, give them the tool brief in references/recipes.md.
 2. **Choose the route for them.** Ask once whether they can install software. If yes, pyRevit: no compiler, edit the file and click the button again. If no, a Dynamo Python node, which ships with Revit: see references/no-install.md and use its steps instead of the pyRevit steps below.
 3. **Check Revit can't already do it.** A schedule, a filter, a view template or an existing free tool may solve it. Say so before building.
 4. **Give whole files, never fragments.** Each file complete, with its exact name and the folder it goes in. Never "add this to your existing code".

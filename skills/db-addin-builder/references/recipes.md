@@ -6,7 +6,7 @@ Most requests for a Revit tool are one of a small number of jobs. Find the job b
 
 ## Start with a tool brief
 
-The default is to ask one question at a time, with a suggested answer when the user does not know: references/ask-first.md. Some users would rather answer everything in one go. Offer them this brief then. They fill in what they know and leave the rest; ask about the gaps one by one afterwards, or suggest an answer.
+The default is references/ask-first.md. Some users would rather answer everything in one go: offer them this brief. They fill in what they know and leave the rest; ask about the gaps afterwards as ask-first says.
 
 ```
 1. What I do by hand today, and how often:

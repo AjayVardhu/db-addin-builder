@@ -26,7 +26,7 @@ People arrive at any stage, with anything from a rough idea to a failing tool. D
 
 Rules for every stage:
 
-- Read what they supplied before asking anything. Ask one question at a time, only when the answer changes the work. When the user does not know the answer, suggest one and say it is a suggestion. Never fill a gap silently: references/ask-first.md.
+- Read what they supplied before asking anything, then ask only what changes the work, as references/ask-first.md says. Never fill a gap silently.
 - Keep what already exists: their naming, structure and choices. Do not rewrite working parts that were not asked about.
 - If an earlier issue makes a write unsafe (for example it can target the wrong model), explain it and keep the write disabled or read-only until its scope is fixed.
 - A small request gets a small answer. Renaming a button does not need a design review.
@@ -35,7 +35,7 @@ Rules for every stage:
 
 ## 1. Establish the target before a plan or code
 
-Do not plan or write a new tool on guessed facts. Find these from the project first (`.csproj` TargetFramework, `.addin`, `bundle.yaml`, the `script.py` first line). For each one still missing, ask: one question per message, in plain words, saying where the user can find the answer. If the user does not know, suggest an answer and ask if you may go with it. The questions, where to look and what to suggest are in references/ask-first.md.
+Do not plan or write a new tool on guessed facts. Find these from the project first (`.csproj` TargetFramework, `.addin`, `bundle.yaml`, the `script.py` first line). Ask for each one still missing the way references/ask-first.md says; it also holds where the user finds each answer and what to suggest.
 
 - Where the code will run: C# add-in, pyRevit, a Dynamo Python node, or a Revit macro. If the user cannot install software, or has no pyRevit and no compiler, read references/no-install.md and use that route.
 - Revit versions to support, lowest and highest. For "any version", propose a range (for example 2021 to the newest release), say so, and say which years have no evidence instead of promising they work.
@@ -112,7 +112,7 @@ Do not write a new pyRevit button or a new C# add-in project from scratch. When 
 
 `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind read|write|window`
 
-It creates the full extension folder, a script that already follows the cards (selection scope, one undo step, worksharing skips, result report), `bundle.yaml`, light and dark icons, and `lib/dbcompat.py` (year differences, units, parameters), `lib/dbui.py` (the scope question when nothing is selected, remembered values, grouped skip reasons) and `lib/dbcsv.py` (CSV files Excel can read). Then edit the generated `script.py` for the user's job. Use `--kind read` for a first tool, and `--kind window` when the tool needs input from the user: it adds a dialog (`ui.xaml`) laid out like Revit's own, with a preview, OK and Cancel. When you cannot run code, copy the matching file from `assets/pyrevit/` instead.
+It creates the full extension folder, a script that already follows the cards (selection scope, one undo step, worksharing skips, result report), `bundle.yaml`, light and dark icons, and `lib/dbcompat.py` (year differences, units, parameters), `lib/dbui.py` (the scope question when nothing is selected, remembered values, grouped skip reasons) and `lib/dbcsv.py` (CSV files Excel can read). Then edit the generated `script.py` for the user's job. Use `--kind read` for a first tool, and `--kind window` when the tool needs input from the user: it adds a dialog (`ui.xaml`) laid out like Revit's own, with a preview, OK and Cancel. When you cannot run code, copy the matching file from `assets/pyrevit/` instead. Two more complete buttons go into such an extension: a window that stays open (`modeless_script.py` + `modeless_ui.xaml`, card 1) and an Excel round trip (`csv_export_script.py` + `csv_import_script.py`, references/data-exchange.md).
 
 For a C# add-in:
 
@@ -692,8 +692,8 @@ Evidence: `From docs` = in Autodesk or pyRevit documentation or source. `From fo
 - **Cause:** Revit code ran from a button click in a window that stays open, a timer, a Task or async/await. Revit only accepts API calls during a command, an external event or a Revit event.
 - **Fix:** Move the Revit work into an IExternalEventHandler and call ExternalEvent.Raise() from the button. Do not await anything between Raise and the work.
 - **Card:** references/threading.md (card 1)
-- **Check in Revit:** Click the window's button twice in a row and once after switching projects; each run changes the model and adds one Undo entry.
-- **Source:** https://help.autodesk.com/cloudhelp/2018/ENU/Revit-API/Revit_API_Developers_Guide/Basic_Interaction_with_Revit_Elements/Transactions.html (From docs)
+- **Check in Revit:** Click Apply twice in a row: each click changes the model once and adds one Undo entry. Switch to another project and click Apply: the tool refuses and changes nothing, as card 1 requires.
+- **Source:** https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/f265a2c9-8540-9c97-9b37-4f7442becac2.htm (From docs)
 
 ## Model changed without an open transaction (`modify-outside-transaction`)
 
@@ -834,7 +834,7 @@ Evidence: `From docs` = in Autodesk or pyRevit documentation or source. `From fo
 
 - **Where:** C# or pyRevit code written for Revit 2023 or earlier
 - **Cause:** From Revit 2024 element ids are 64-bit. IntegerValue is deprecated in 2024 (it fails for large ids) and removed in 2026, together with the int constructor.
-- **Fix:** Use ElementId.Value (2024+) through one helper that picks the right member per year, such as dbcompat.element_id_value in the pyRevit starter.
+- **Fix:** Use ElementId.Value (2024+) through one helper that picks the right member per year, such as dbcompat.id_value in the pyRevit starter.
 - **Card:** references/version-matrix.md; references/versions.md (card 7)
 - **Check in Revit:** Run the tool in Revit 2024 or later on a model with elements; ids print correctly.
 - **Source:** https://raw.githubusercontent.com/jeremytammik/tbc/gh-pages/a/1989_whats_new_2024.html (From docs)
@@ -1136,7 +1136,7 @@ For what changed in each Revit year and how to write one codebase for several ye
 | 2025.5 and 2026.5 updates and later | .NET 10 runtime; the API is unchanged |
 | 2027 | .NET 10 |
 
-Microsoft's support for .NET 8 ended on 10 November 2026, so Autodesk moved Revit 2025 and 2026 to the .NET 10 runtime in the 2025.5 and 2026.5 updates. Autodesk states that add-ins built for .NET 8 should keep working there unless a .NET 10 breaking change or a third-party library affects them. So: keep building the 2025 and 2026 configurations for `net8.0-windows` (that build loads before and after the update), ask which update the user's machines are on, and test the add-in on both when you can. An add-in built for .NET 10 does not load in a 2025 or 2026 that has not had the update.
+Microsoft's support for .NET 8 ended on 10 November 2026, so Autodesk moved Revit 2025 and 2026 to the .NET 10 runtime in the 2025.5 and 2026.5 updates ([Autodesk developer blog](https://blog.autodesk.io/autodesk-desktop-products-2025-2026-net-10-updates/)). Autodesk states that add-ins built for .NET 8 should keep working there unless a .NET 10 breaking change or a third-party library affects them. So: keep building the 2025 and 2026 configurations for `net8.0-windows` (that build loads before and after the update), ask which update the user's machines are on, and test the add-in on both when you can. An add-in built for .NET 10 does not load in a 2025 or 2026 that has not had the update.
 
 ## Wrong code AI usually writes
 
@@ -1229,7 +1229,7 @@ One manifest per Revit year. The `<Assembly>` path points to that year's build. 
 | Current user (no admin rights needed) | `%AppData%\Autodesk\Revit\Addins\<year>\` | the same |
 | All users | `%ProgramData%\Autodesk\Revit\Addins\<year>\` | `C:\Program Files\Autodesk\Revit\Addins\<year>\` (needs admin rights) |
 
-Revit 2027 no longer reads the ProgramData folder: a manifest left there is ignored and the add-in is simply missing from the ribbon. The Program Files folder is `Autodesk\Revit\Addins\2027`, not the `Revit 2027` install folder. For a tool one person installs for themselves, use the per-user folder in every year.
+Revit 2027 no longer reads the ProgramData folder: a manifest left there is ignored and the add-in is simply missing from the ribbon. The Program Files folder is `Autodesk\Revit\Addins\2027`, not the `Revit 2027` install folder. For a tool one person installs for themselves, use the per-user folder in every year. The bundle folder moves the same way, from `C:\ProgramData\Autodesk\ApplicationPlugins` to `C:\Program Files\Autodesk\ApplicationPlugins`. An installer that asks Revit for the folder gets the new one in 2027: `Application.AllUsersAddinsLocation` returns the Program Files path there, so never hard-code the ProgramData path. Source: [Autodesk developer blog, Revit 2027 SDK](https://blog.autodesk.io/revit-2027-sdk-net-10-api-changes-and-additions/).
 
 ## pyRevit
 
@@ -1388,13 +1388,14 @@ public void RenumberDoors()
     UIDocument uidoc = this.ActiveUIDocument;
     Document doc = uidoc.Document;
 
+    bool kept;
     using (Transaction t = new Transaction(doc, "Renumber doors"))
     {
         t.Start();
         // ... writes ...
-        t.Commit();
+        kept = t.Commit() == TransactionStatus.Committed;
     }
-    TaskDialog.Show("Renumber doors", "Changed: 0. Skipped: 0.");
+    TaskDialog.Show("Renumber doors", kept ? "Changed: 0. Skipped: 0." : "Nothing was changed. Revit did not keep the change.");
 }
 ```
 
@@ -1576,7 +1577,7 @@ Signs: they describe the job in Revit terms and never in code terms; they ask "w
 
 ## Rules for the conversation
 
-1. **Start from the job, not the technology.** Ask what they do by hand today and how often. Do not ask them to choose between C# and pyRevit. When facts are missing, ask one question at a time, say where in Revit the answer is, and suggest an answer when they do not know: references/ask-first.md. If they would rather answer everything at once, give them the tool brief in references/recipes.md.
+1. **Start from the job, not the technology.** Ask what they do by hand today and how often. Do not ask them to choose between C# and pyRevit. When facts are missing, ask as references/ask-first.md says. If they would rather answer everything at once, give them the tool brief in references/recipes.md.
 2. **Choose the route for them.** Ask once whether they can install software. If yes, pyRevit: no compiler, edit the file and click the button again. If no, a Dynamo Python node, which ships with Revit: see references/no-install.md and use its steps instead of the pyRevit steps below.
 3. **Check Revit can't already do it.** A schedule, a filter, a view template or an existing free tool may solve it. Say so before building.
 4. **Give whole files, never fragments.** Each file complete, with its exact name and the folder it goes in. Never "add this to your existing code".
@@ -1807,7 +1808,7 @@ def apply_click(self, sender, args):
     self.status_tb.Text = "Revit did not accept Apply. Try again."
 ```
 
-See `revit-tests/card1_modeless/script.py` and `tools/make_test_extension.py` for the executable comparison, including effective flag logging, built-in Comments and an opening-document guard. The comparison explicitly applies to the selection **when Revit starts Apply** in the original model. That is not the same contract as editing a previously displayed element. For a tool with a preview, freeze the preview's document, element IDs and relevant values and recheck them before the transaction, as in the C# excerpt. Never substitute the latest selection for an approved preview.
+The complete button is `assets/pyrevit/modeless_script.py` with `assets/pyrevit/modeless_ui.xaml`: copy them into a button folder as `script.py` and `ui.xaml`, with the `bundle.yaml` above. It refuses to open when the persistent engine did not take effect, guards the opening document, lets one Apply run at a time, cancels a queued Apply on close and skips elements owned by other users. It applies to the selection **when Revit starts Apply** in the original model. That is not the same contract as editing a previously displayed element. For a tool with a preview, freeze the preview's document, element IDs and relevant values and recheck them before the transaction, as in the C# excerpt. Never substitute the latest selection for an approved preview.
 
 If the user does not need to work in Revit while the window is open, use a modal dialog and avoid this event/engine machinery.
 
@@ -1848,32 +1849,38 @@ foreach (Element door in doors)
 Prefer a single transaction around the whole loop:
 
 ```csharp
+bool kept;
 using (var t = new Transaction(doc, "Renumber doors"))
 {
     t.Start();
     foreach (Element door in doors)
         door.get_Parameter(BuiltInParameter.ALL_MODEL_MARK).Set(next++.ToString());
-    t.Commit();
+    kept = t.Commit() == TransactionStatus.Committed;
 }
+// Report what changed only when kept is true; otherwise say "Nothing was changed."
 ```
 
-Use a `TransactionGroup` only when later steps need the earlier ones committed (for example create elements, then read their regenerated geometry):
+To read geometry that the changes produce, call `doc.Regenerate()` inside the same transaction; that needs no group.
+
+Use a `TransactionGroup` when the work is split into steps that each need their own committed transaction: helpers or library calls that open their own transaction, or a step whose warnings Revit must resolve before the next step starts. Accept the group only when every step was kept:
 
 ```csharp
 using (var tg = new TransactionGroup(doc, "Place and tag rooms"))
 {
     tg.Start();
+    bool kept = false;
     try
     {
-        using (var t1 = new Transaction(doc, "Place")) { t1.Start(); /* ... */ t1.Commit(); }
-        using (var t2 = new Transaction(doc, "Tag"))   { t2.Start(); /* ... */ t2.Commit(); }
-        tg.Assimilate();      // merges into ONE undo entry named "Place and tag rooms"
+        // Each step opens its own Transaction and returns Commit() == TransactionStatus.Committed.
+        if (PlaceRooms(doc) && TagRooms(doc))
+            kept = tg.Assimilate() == TransactionStatus.Committed;   // ONE undo entry, "Place and tag rooms"
     }
-    catch
+    finally
     {
-        tg.RollBack();        // nothing is left half done
-        throw;
+        if (!kept && tg.HasStarted() && !tg.HasEnded())
+            tg.RollBack();    // a refused or failed step leaves nothing half done
     }
+    // Report what changed only when kept is true.
 }
 ```
 
@@ -2135,13 +2142,26 @@ foreach (ElementId id in targetIds)
 }
 
 // Tell the user BEFORE writing when anything will be skipped:
-// "312 doors can be updated. 9 are owned by other users and will be skipped. Continue?"
+// "312 doors can be updated. 9 are owned by other users and will be skipped."
+
+// Then borrow them, in ONE call, before the transaction starts. Revit asks the central model,
+// so this closes the gap between the check above and the write. Write only what came back.
+if (doc.IsWorkshared && editable.Count > 0)
+{
+    ICollection<ElementId> borrowed = WorksharingUtils.CheckoutElements(doc, editable);
+    var owned = new HashSet<ElementId>(borrowed);
+    foreach (ElementId id in editable.Where(id => !owned.Contains(id)).ToList())
+        skipped.Add((id, "Could not be borrowed - another user took it"));
+    editable = editable.Where(owned.Contains).ToList();
+}
 ```
 
 pyRevit:
 
 ```python
+from System.Collections.Generic import List
 from pyrevit import revit, DB
+import dbcompat
 
 doc = revit.doc
 editable, skipped = [], []
@@ -2157,11 +2177,20 @@ for eid in target_ids:
             skipped.append((eid, "Changed in central - Reload Latest first"))
             continue
     editable.append(eid)
+
+if doc.IsWorkshared and editable:
+    # Borrow in ONE call before the transaction; write only the ids Revit returns.
+    ids = List[DB.ElementId](editable)                 # from System.Collections.Generic import List
+    owned = set(dbcompat.id_value(i) for i in DB.WorksharingUtils.CheckoutElements(doc, ids))
+    skipped += [(eid, "Could not be borrowed - another user took it")
+                for eid in editable if dbcompat.id_value(eid) not in owned]
+    editable = [eid for eid in editable if dbcompat.id_value(eid) in owned]
 ```
 
 Rules that go with it:
 
-- The check is a snapshot. Still handle a failed write for a single element and add it to the skipped list.
+- `GetCheckoutStatus` reads a local copy that can be out of date ([Autodesk API reference](https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/1a4b4bbb-060d-1f42-fbb2-ab85081f8e7f.htm)). `CheckoutElements` asks the central model and returns the ids the user now owns ([CheckoutElements](https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/5553298f-e8a3-13f1-3f1b-f3505e82eb5c.htm)), so borrow before writing and write only those. Call it once for all elements, before `Start()`. It may borrow more than asked (a whole group), and it waits while another user holds the central model's lock: say "Borrowing elements from the central model..." first, and catch the `Central...` exceptions with a plain message ("The central model could not be reached. Nothing was changed.").
+- Still handle a failed write for a single element and add it to the skipped list.
 - A type parameter is owned through the type element, not the instance. Check the id you will actually write to.
 - The result lists skipped elements with owner names, and offers to select them or export the list.
 - Read-only tools need none of this.
@@ -2229,28 +2258,41 @@ Cancel here rolls back everything, which is the safe default: the result can say
 The work must stay on Revit's thread, so the progress window is shown modeless and the loop lets it repaint at intervals.
 
 ```csharp
-var progress = new ProgressWindow(total);            // small WPF window: bar, text, Cancel button
-new System.Windows.Interop.WindowInteropHelper(progress).Owner = uiapp.MainWindowHandle;
-progress.Show();
-
-using (var t = new Transaction(doc, "Update door data"))
+var progress = new ProgressWindow(total);            // small WPF window: bar, count, Cancel button
+IntPtr revitWindow = uiapp.MainWindowHandle;
+new System.Windows.Interop.WindowInteropHelper(progress).Owner = revitWindow;
+bool cancelled = false, kept = false;
+try
 {
-    t.Start();
-    for (int i = 0; i < ids.Count; i++)
+    EnableWindow(revitWindow, false);                // Revit's ribbon and views take no clicks during the run
+    progress.Show();
+    using (var t = new Transaction(doc, "Update door data"))
     {
-        if (i % 25 == 0)                              // do not repaint on every element
+        t.Start();
+        for (int i = 0; i < ids.Count; i++)
         {
-            progress.Report(i, total);
-            Pump();
-            if (progress.CancelRequested) break;
+            if (i % 25 == 0)                         // do not repaint on every element
+            {
+                progress.Report(i, total);
+                Pump();
+                if (progress.CancelRequested) { cancelled = true; break; }
+            }
+            // ... write ...
         }
-        // ... write ...
+        if (cancelled) t.RollBack();
+        else kept = t.Commit() == TransactionStatus.Committed;
     }
-
-    if (progress.CancelRequested) t.RollBack();
-    else t.Commit();
 }
-progress.Close();
+finally
+{
+    EnableWindow(revitWindow, true);                 // always, also when an exception leaves the loop
+    progress.Close();
+}
+// Report: cancelled -> "Cancelled. No doors were changed."  not kept -> "Nothing was changed. Revit did
+// not keep the change."  kept -> the counts (card 2: count only after Committed).
+
+[System.Runtime.InteropServices.DllImport("user32.dll")]
+static extern bool EnableWindow(IntPtr hWnd, bool enable);
 
 static void Pump()
 {
@@ -2260,11 +2302,13 @@ static void Pump()
 }
 ```
 
+`Pump()` lets Windows process every waiting message on Revit's thread, not only the progress window's: without the disabled main window, the user could click a ribbon button, switch views or close the project in the middle of an open transaction. Keep the three parts together: Revit's window disabled before the loop, the pump only inside the command's own `Execute`, and `finally` that enables Revit's window and closes the progress window whatever happens. A modal dialog does the same disabling; this pattern makes it explicit because the work runs while the window is up.
+
 Rules that go with it:
 
 - Show progress for anything over about 2 seconds. Show a count ("412 of 5,000"), not only a bar.
 - Do the slow part smartly first: collect with filters (`FilteredElementCollector` with class, category and view filters) rather than looping over everything and testing in code: references/speed.md. Often the best progress bar is a faster query.
-- While the progress window is up, the user must not start another command. Keep it owned by Revit's main window and block re-entry.
+- While the progress window is up, the user must not start another command. Keep it owned by Revit's main window, disable Revit's main window for the run (C# above) and enable it again in `finally`.
 - After Cancel, say exactly what state the model is in: "Cancelled. No doors were changed."
 
 ## Verify (2 minutes)
@@ -2464,6 +2508,7 @@ foreach (Element e in new FilteredElementCollector(doc).OfClass(typeof(Level)))
 // When the loop writes or deletes, take the ids first and loop over those.
 ICollection<ElementId> doorIds = doors.ToElementIds();
 
+bool kept;
 using (var t = new Transaction(doc, "Reset door sill heights"))
 {
     t.Start();
@@ -2472,7 +2517,7 @@ using (var t = new Transaction(doc, "Reset door sill heights"))
         Parameter sill = doc.GetElement(id).get_Parameter(BuiltInParameter.INSTANCE_SILL_HEIGHT_PARAM);
         if (sill != null && !sill.IsReadOnly) sill.Set(0.0);
     }
-    t.Commit();                          // regenerates once, here
+    kept = t.Commit() == TransactionStatus.Committed;   // regenerates once, here; report only if kept
 }
 ```
 
@@ -2509,7 +2554,7 @@ Most requests for a Revit tool are one of a small number of jobs. Find the job b
 
 ## Start with a tool brief
 
-The default is to ask one question at a time, with a suggested answer when the user does not know: references/ask-first.md. Some users would rather answer everything in one go. Offer them this brief then. They fill in what they know and leave the rest; ask about the gaps one by one afterwards, or suggest an answer.
+The default is references/ask-first.md. Some users would rather answer everything in one go: offer them this brief. They fill in what they know and leave the rest; ask about the gaps afterwards as ask-first says.
 
 ```
 1. What I do by hand today, and how often:
@@ -2785,13 +2830,12 @@ doc = revit.doc
 
 # ---- Export: one row per element, the UniqueId first -------------------------
 doors = DB.FilteredElementCollector(doc).OfCategory(DB.BuiltInCategory.OST_Doors).WhereElementIsNotElementType()
-rows = [["UniqueId", "Mark", "Comments"]]
+source = doc.PathName or doc.Title                 # the import refuses a file from another model
+rows = [["UniqueId", "Mark", "Mark (exported, do not edit)", "Model (read only)"]]
 for door in doors:
     mark = dbcompat.find_param(door, DB.BuiltInParameter.ALL_MODEL_MARK)
-    comments = dbcompat.find_param(door, DB.BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS)
-    rows.append([door.UniqueId,
-                 (mark.AsString() or "") if mark else "",
-                 (comments.AsString() or "") if comments else ""])
+    text = (mark.AsString() or "") if mark else ""
+    rows.append([door.UniqueId, text, text, source])   # the twin column keeps the value at export
 
 path = forms.save_file(file_ext="csv", default_name="Doors")
 if not path:
@@ -2803,7 +2847,7 @@ except (IOError, OSError):
 ```
 
 ```python
-# ---- Import: find each element by UniqueId, write only the cells that changed --
+# ---- Import: write a cell only where the user edited it AND the model still holds the exported value --
 path = forms.pick_file(file_ext="csv")
 if not path:
     script.exit()
@@ -2814,9 +2858,11 @@ except ValueError as error:              # not UTF-8: the message tells the user
 
 if len(rows) < 2:
     forms.alert("The file has no data rows. Nothing was changed.", exitscript=True)
-columns, missing = dbcsv.column_map(rows[0], ["UniqueId", "Mark"])
+columns, missing = dbcsv.column_map(rows[0], ["UniqueId", "Mark", "Mark (exported, do not edit)", "Model (read only)"])
 if missing:
-    forms.alert("The file has no '{}' column. Nothing was changed.".format(missing[0]), exitscript=True)
+    forms.alert("The file has no '{}' column. Export again. Nothing was changed.".format(missing[0]), exitscript=True)
+if set(dbcsv.cell(r, columns["Model (read only)"]) for r in rows[1:]) != {doc.PathName or doc.Title}:
+    forms.alert("This file was exported from another model. Nothing was changed.", exitscript=True)
 
 planned, skipped = [], []
 for row in rows[1:]:
@@ -2827,15 +2873,22 @@ for row in rows[1:]:
         continue
     param = dbcompat.find_param(element, DB.BuiltInParameter.ALL_MODEL_MARK)
     new_text = dbcsv.cell(row, columns["Mark"])
-    if param is None or new_text is None or new_text == (param.AsString() or ""):
-        continue                                                   # unchanged, or no such cell: do not touch it
+    exported = dbcsv.cell(row, columns["Mark (exported, do not edit)"])
+    if param is None or new_text is None or exported is None or new_text == exported:
+        continue                                                   # not edited, or no such cell: leave it alone
+    now = param.AsString() or ""
+    if now == new_text:
+        continue                                                   # already in the model
+    if now != exported:
+        skipped.append((unique_id, "Mark changed in the model since the export"))   # a conflict, never overwritten
+        continue
     planned.append((element, param, new_text))
 
-# Then: show how many cells differ and the first few as  was -> now, ask, write in ONE transaction,
+# Then: show how many cells were edited and the first few as  was -> now, ask, write in ONE transaction,
 # count only after Commit returned Committed, list the skipped rows. See references/transactions.md.
 ```
 
-The two complete buttons, with units, worksharing skips and the report, are in `revit-tests/csv_exchange/`.
+The two complete buttons, with duplicate-row and column checks, units, worksharing skips, the question and the report, are `assets/pyrevit/csv_export_script.py` and `assets/pyrevit/csv_import_script.py`. Copy each into a button folder of an extension made by `scripts/db_new_pyrevit.py` (it provides `lib/dbcompat.py` and `lib/dbcsv.py`).
 
 A real workbook, from the pyRevit source: `from pyrevit.interop import xl`, then `xl.dump(path, {"Doors": rows})` writes one sheet per dictionary key and `xl.load(path)` returns `{sheet name: {"headers": [...], "rows": [[...], ...]}}`. Ask for the path with `forms.save_excel_file()` and `forms.pick_excel_file()`. Text cells come back as text and number cells as decimals, so turn an id column back with `int(value)`.
 
@@ -2845,16 +2898,13 @@ Copy `assets/csharp/DbCsv.cs` into the project. It needs no package and builds f
 
 ```csharp
 // Export
-var rows = new List<IList<string>> { new[] { "UniqueId", "Mark", "Comments" } };
+string source = string.IsNullOrEmpty(doc.PathName) ? doc.Title : doc.PathName;
+var rows = new List<IList<string>> { new[] { "UniqueId", "Mark", "Mark (exported, do not edit)", "Model (read only)" } };
 foreach (Element door in new FilteredElementCollector(doc)
              .OfCategory(BuiltInCategory.OST_Doors).WhereElementIsNotElementType())
 {
-    rows.Add(new[]
-    {
-        door.UniqueId,
-        door.get_Parameter(BuiltInParameter.ALL_MODEL_MARK)?.AsString() ?? "",
-        door.get_Parameter(BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS)?.AsString() ?? "",
-    });
+    string mark = door.get_Parameter(BuiltInParameter.ALL_MODEL_MARK)?.AsString() ?? "";
+    rows.Add(new[] { door.UniqueId, mark, mark, source });   // the twin column keeps the value at export
 }
 try { Db.DbCsv.Write(path, rows); }
 catch (IOException) { /* show: "Close the file in Excel and run again." */ }
@@ -2864,7 +2914,9 @@ catch (UnauthorizedAccessException) { /* show: "This file or folder is read-only
 List<string[]> read = Db.DbCsv.Read(path);                 // InvalidDataException when not UTF-8
 if (read.Count < 2) { /* show: "The file has no data rows."; stop */ }
 Dictionary<string, int> columns = Db.DbCsv.ColumnMap(read[0]);
-if (!columns.ContainsKey("UniqueId") || !columns.ContainsKey("Mark")) { /* say which column is missing; stop */ }
+foreach (string need in new[] { "UniqueId", "Mark", "Mark (exported, do not edit)", "Model (read only)" })
+    if (!columns.ContainsKey(need)) { /* say which column is missing; stop */ }
+// Refuse the file when any row's "Model (read only)" differs from this document's PathName (or Title).
 
 var planned = new List<KeyValuePair<Parameter, string>>();
 var skipped = new List<string>();                          // shown in the result, with the reason
@@ -2875,7 +2927,11 @@ for (int i = 1; i < read.Count; i++)
     if (element == null) { skipped.Add("Row " + (i + 1) + ": not in this model"); continue; }
     Parameter mark = element.get_Parameter(BuiltInParameter.ALL_MODEL_MARK);
     string newText = Db.DbCsv.Cell(read[i], columns["Mark"]);
-    if (mark == null || newText == null || newText == (mark.AsString() ?? "")) continue;     // nothing to do
+    string exported = Db.DbCsv.Cell(read[i], columns["Mark (exported, do not edit)"]);
+    if (mark == null || newText == null || exported == null || newText == exported) continue;   // not edited
+    string now = mark.AsString() ?? "";
+    if (now == newText) continue;                                                              // already done
+    if (now != exported) { skipped.Add(element.Id + ": Mark changed in the model since the export"); continue; }
     if (mark.IsReadOnly) { skipped.Add(element.Id + ": Mark is read-only"); continue; }
     planned.Add(new KeyValuePair<Parameter, string>(mark, newText));
 }
@@ -2894,12 +2950,13 @@ Ask for the file with `Microsoft.Win32.SaveFileDialog` / `OpenFileDialog` (WPF) 
 
 **Values**
 
-- **Write only cells that differ from the model.** Compare the cell with what the model shows now, and leave equal cells alone. Then "Changed: 3" means 3, Undo holds only real changes, and unchanged measured values never drift through rounding.
+- **Write only the cells the user edited, and only where the model still holds the exported value.** Export each editable column twice: the value, and a twin "(exported, do not edit)" column with the same value. On import, a cell equal to its twin was not edited: leave it alone. A cell that differs is an edit: write it only if the model still shows the twin's value; if the model shows the new value already, there is nothing to do; if it shows something else, someone changed it after the export: report a conflict and do not overwrite. Then "Changed: 3" means 3, Undo holds only real changes, unchanged measured values never drift through rounding, and an Excel reformat applied to both columns (such as `001` to `1`) is not written.
 - Text parameters: `AsString()` out, `Set(text)` in.
-- Measured values (lengths, areas, angles): export `AsValueString()`, which is the text Properties shows, and put the unit in the header (`Sill Height [Millimeters]`, from `LabelUtils.GetLabelForUnit(param.GetUnitTypeId())`; a few number parameters have no unit and throw `InvalidOperationException` there). On import, if the cell equals the current `AsValueString()`, skip it. If not, let Revit parse it: `UnitFormatUtils.TryParse(doc.GetUnits(), param.Definition.GetDataType(), text, ...)` (`dbcompat.parse_value`; Revit 2022 and later). Never `float(cell)`, never a typed-in factor (references/units.md).
+- Measured values (lengths, areas, angles): export `AsValueString()`, which is the text Properties shows, and put the unit in the header (`Sill Height [Millimeters]`, from `LabelUtils.GetLabelForUnit(param.GetUnitTypeId())`; a few number parameters have no unit and throw `InvalidOperationException` there). On import, compare the text with the twin column as above. To write, let Revit parse it: `UnitFormatUtils.TryParse(doc.GetUnits(), param.Definition.GetDataType(), text, ...)` (`dbcompat.parse_value`; Revit 2022 and later). Never `float(cell)`, never a typed-in factor (references/units.md).
 - Parameters that point to another element (a level, a type, a phase): export the name as a read-only column. Do not write them from text in a first version.
 - Skip and report: read-only parameters, missing parameters, elements owned by someone else (references/worksharing.md), values Revit refuses (`Set` returned false).
-- An empty cell clears the value. Say so in the preview: "4 cells are empty in the file and will be cleared". A row that ends before a column has no cell there, which is not the same as empty: leave that value alone (`dbcsv.cell` and `DbCsv.Cell` return nothing for it).
+- Three different things: an empty cell whose twin has a value is a deliberate clear (say so in the question: "4 cells are empty in the file and will be cleared"); an empty cell whose twin is empty is unchanged; a row that ends before a column has no cell there, so leave that value alone (`dbcsv.cell` and `DbCsv.Cell` return nothing for it). A missing column stops the import with a message.
+- Record the source model in the file (`doc.PathName`, or the title for an unsaved model) and refuse a file from another model. Refuse two rows with the same `UniqueId`, and two columns with the same header.
 
 **What Excel does to a CSV**
 
@@ -2936,9 +2993,9 @@ Use this file whenever the supported Revit years are known, or when the user say
 | 2020 and older | .NET Framework 4.7.2 / 4.8 | Old units API only (`DisplayUnitType`, `UnitType`). Outside this skill's supported range; see "Older than 2021" below. |
 | 2021 | .NET Framework 4.8 | New units API arrives: `ForgeTypeId`, `SpecTypeId`, `UnitTypeId`. Old units API still works but is deprecated. |
 | 2022 | .NET Framework 4.8 | Old units API removed. `ParameterType` deprecated; data types become `ForgeTypeId` (`Definition.GetDataType()`). |
-| 2023 | .NET Framework 4.8 | `ParameterType` removed (verify). |
+| 2023 | .NET Framework 4.8 | `ParameterType` no longer usable: the Revit 2023 API makes it internal ([Autodesk forum](https://forums.autodesk.com/t5/revit-api-forum/add-parameter-on-family-not-working-in-revit-2023/m-p/13234868)). |
 | 2024 | .NET Framework 4.8 | `ElementId` becomes 64-bit: use `.Value` and the `long` constructor; `IntegerValue` deprecated. Dark theme and `UIThemeManager` added. `BuiltInParameterGroup` deprecated in favour of `GroupTypeId`. |
-| 2025 | .NET 8 | First release off .NET Framework: new project style, different dependency loading. `BuiltInParameterGroup` removed (verify). |
+| 2025 | .NET 8 | First release off .NET Framework: new project style, different dependency loading. `BuiltInParameterGroup` removed; use `GroupTypeId` ([Autodesk forum](https://forums.autodesk.com/t5/revit-api-forum/builtinparametergroup-is-not-found-in-revit-api-2025/td-p/12747852)). |
 | 2026 | .NET 8 at release; .NET 10 from the 2026.5 update (the 2025.5 update does the same for 2025) | `ElementId.IntegerValue` and the `int` constructor removed: code that still uses them does not compile or run here. First add-in dependency isolation settings in the manifest (`UseRevitContext`, `ContextName`). |
 | 2027 | .NET 10 | The all-users add-in folder moves from `C:\ProgramData\Autodesk\Revit\Addins\<year>` to `C:\Program Files\Autodesk\Revit\Addins\<year>`; the per-user folder is unchanged. More manifest isolation settings (shared assemblies, dependencies between add-ins). |
 
@@ -3218,7 +3275,8 @@ These are the faults the safety check script looks for. When you can run code, r
 |---|---|---|---|---|
 | ERROR | hard-unit | 3 Units | Hard-coded unit factor. This is wrong in any project that is not in the assumed unit. | Convert with UnitUtils.ConvertToInternalUnits / ConvertFromInternalUnits using the document's own unit. |
 | ERROR | removed-units-api | 3 Units | Uses the old units API, removed in Revit 2022. | Use SpecTypeId / UnitTypeId (ForgeTypeId). See references/units.md. |
-| ERROR | off-thread | 1 Threading | Work is started on another thread. The Revit API must only be called on Revit's own thread. | Keep Revit API calls in the command or an IExternalEventHandler. See references/threading.md. |
+| ERROR | off-thread | 1 Threading | Work is started on another thread or a thread timer. The Revit API may only be called while Revit has handed control to the tool: in a command or in an external event. | Keep Revit API calls in the command or an IExternalEventHandler. See references/threading.md. |
+| ERROR | timer-dispatcher | 1 Threading | A DispatcherTimer or Dispatcher.BeginInvoke runs later, outside Revit's API context, and the file has no ExternalEvent or Idling handler to hand the Revit work to. | Let the timer or dispatcher only update the window or call ExternalEvent.Raise(); do the Revit work in an IExternalEventHandler. See references/threading.md. |
 | ERROR | static-document | A3 Architecture | A Revit document or element is kept in a static field. It goes stale when the user switches or closes projects. | Take the document from the command's arguments each run; store ElementId, not Element. |
 | ERROR | py2-fstring | 8 pyRevit | f-string. The default pyRevit engine (IronPython 2.7) cannot run it. | Use "...{}".format(value), or switch the script to CPython with '#! python3' on line 1. |
 | ERROR | py2-syntax | 8 pyRevit | Python 3 only syntax. The default pyRevit engine (IronPython 2.7) cannot run it. | Remove type hints, nonlocal and async, or switch the script to CPython with '#! python3'. |
@@ -3226,11 +3284,16 @@ These are the faults the safety check script looks for. When you can run code, r
 | ERROR | host-version-compare | 8 pyRevit | HOST_APP.version is text and is compared with a number. In IronPython 2.7 the result is silently wrong. | Use HOST_APP.is_newer_than(2023) / is_older_than(2024), or int(HOST_APP.version). |
 | ERROR | dynamo-pyrevit | no-install | pyrevit is imported in a Dynamo script. It does not exist inside Dynamo. | Use RevitServices (DocumentManager, TransactionManager). See references/no-install.md. |
 | ERROR | transaction-in-loop | 2 Transactions | A transaction is opened inside a loop, so each element becomes its own Undo entry. | Open one transaction around the loop, or wrap the steps in a TransactionGroup and Assimilate. |
+| ERROR | write-in-window-event | 1 Threading | A window's event handler (a button click) opens a Transaction itself. In a window that stays open this runs outside Revit's API context: Revit refuses it or crashes. A file with no Show() or ExternalEvent gets a WARN, because the window may be modal. | Hand the work to an IExternalEventHandler and call ExternalEvent.Raise() from the click. See references/threading.md. |
+| ERROR | py2-call | 8 pyRevit | A call or name that exists only in Python 3: super() with no arguments, print(..., end=), open(..., encoding=), os.makedirs(..., exist_ok=), FileNotFoundError and similar. The default pyRevit engine (IronPython 2.7) fails on it when that line runs. | super(MyWindow, self), from __future__ import print_function, io.open(..., encoding=...), check os.path.isdir first, catch IOError / OSError; or switch the script to CPython with '#! python3'. |
 | ERROR | collector-no-filter | 10 Speed | A FilteredElementCollector is read or looped over with no filter applied. Revit throws "The collector does not have a filter applied". | Add OfClass / OfCategory, or at least WhereElementIsNotElementType(). See references/speed.md. |
 | WARN | element-id-int | 7 Versions | ElementId.IntegerValue is deprecated since Revit 2024, removed in Revit 2026, and fails on large ids. | Use .Value, or one compatibility helper if 2023 or older is supported. See references/version-matrix.md. |
 | WARN | unnamed-transaction | 2 Transactions | Transaction has no meaningful name. The name is what the user sees in the Undo list. | Name it for what the user did, in Revit terms, for example "Renumber doors". |
 | WARN | raw-exception | UX | A raw exception or stack trace is shown to the user. | Show a short message naming the elements and the next action; write details to a log. |
 | WARN | pyrevit-unchecked-commit | 2 Transactions | pyRevit's 'with revit.Transaction(...)' does not tell the script when Revit refuses the commit, so the tool can report changes Revit did not keep. | Open DB.Transaction yourself and check Commit() returns TransactionStatus.Committed before reporting. See references/transactions.md. |
+| WARN | unchecked-commit | 2 Transactions | The result of Commit() or Assimilate() is thrown away. When Revit refuses the change (a failure dialog, a rolled-back group) the tool still reports work Revit did not keep. | Keep the result and report changes only when it is TransactionStatus.Committed. See references/transactions.md. |
+| WARN | removed-api | 7 Versions | A Revit API member that later Revit years removed (ParameterType, BuiltInParameterGroup, the int ElementId constructor). The tool stops compiling or running in those years. | Use Definition.GetDataType() / SpecTypeId, GroupTypeId, and new ElementId(long). Keep the old call only inside an #if for older years. See references/version-matrix.md. |
+| WARN | ironpython-detect | 8 pyRevit | sys.platform is 'cli' only in IronPython 2.7. IronPython 3 reports 'win32', so the test misses it. | Test '.net' in sys.version.lower(), as pyRevit itself does. See references/tool-versions.md. |
 | WARN | builtin-param-by-name | Rule 11 Languages | Revit's own parameter looked up by its English name. Revit translates these names, so the tool finds nothing in Revit in another language. | Use the BuiltInParameter (C# get_Parameter(BuiltInParameter.X), pyRevit dbcompat.find_param(el, DB.BuiltInParameter.X)). |
 | WARN | dynamo-own-transaction | no-install | A Transaction is opened directly in a Dynamo script. | Use TransactionManager.Instance.EnsureInTransaction(doc) and TransactionTaskDone(). |
 | WARN | modeless-no-event | 1 Threading | A window is shown modeless (.Show()) and the file has no ExternalEvent. Its buttons cannot safely call the Revit API. | Use ShowDialog()/show_dialog() if the window need not stay open, otherwise route work through ExternalEvent. |

@@ -5,7 +5,7 @@
 #
 #   jobs:
 #     revit:
-#       uses: AjayVardhu/db-addin-builder/.github/workflows/revit-build.yml@main
+#       uses: AjayVardhu/db-addin-builder/.github/workflows/revit-build.yml@v0.7.0
 #       with:
 #         project: src/MyAddin/MyAddin.csproj
 #

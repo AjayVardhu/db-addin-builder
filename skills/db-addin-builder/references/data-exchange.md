@@ -68,13 +68,12 @@ doc = revit.doc
 
 # ---- Export: one row per element, the UniqueId first -------------------------
 doors = DB.FilteredElementCollector(doc).OfCategory(DB.BuiltInCategory.OST_Doors).WhereElementIsNotElementType()
-rows = [["UniqueId", "Mark", "Comments"]]
+source = doc.PathName or doc.Title                 # the import refuses a file from another model
+rows = [["UniqueId", "Mark", "Mark (exported, do not edit)", "Model (read only)"]]
 for door in doors:
     mark = dbcompat.find_param(door, DB.BuiltInParameter.ALL_MODEL_MARK)
-    comments = dbcompat.find_param(door, DB.BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS)
-    rows.append([door.UniqueId,
-                 (mark.AsString() or "") if mark else "",
-                 (comments.AsString() or "") if comments else ""])
+    text = (mark.AsString() or "") if mark else ""
+    rows.append([door.UniqueId, text, text, source])   # the twin column keeps the value at export
 
 path = forms.save_file(file_ext="csv", default_name="Doors")
 if not path:
@@ -86,7 +85,7 @@ except (IOError, OSError):
 ```
 
 ```python
-# ---- Import: find each element by UniqueId, write only the cells that changed --
+# ---- Import: write a cell only where the user edited it AND the model still holds the exported value --
 path = forms.pick_file(file_ext="csv")
 if not path:
     script.exit()
@@ -97,9 +96,11 @@ except ValueError as error:              # not UTF-8: the message tells the user
 
 if len(rows) < 2:
     forms.alert("The file has no data rows. Nothing was changed.", exitscript=True)
-columns, missing = dbcsv.column_map(rows[0], ["UniqueId", "Mark"])
+columns, missing = dbcsv.column_map(rows[0], ["UniqueId", "Mark", "Mark (exported, do not edit)", "Model (read only)"])
 if missing:
-    forms.alert("The file has no '{}' column. Nothing was changed.".format(missing[0]), exitscript=True)
+    forms.alert("The file has no '{}' column. Export again. Nothing was changed.".format(missing[0]), exitscript=True)
+if set(dbcsv.cell(r, columns["Model (read only)"]) for r in rows[1:]) != {doc.PathName or doc.Title}:
+    forms.alert("This file was exported from another model. Nothing was changed.", exitscript=True)
 
 planned, skipped = [], []
 for row in rows[1:]:
@@ -110,15 +111,22 @@ for row in rows[1:]:
         continue
     param = dbcompat.find_param(element, DB.BuiltInParameter.ALL_MODEL_MARK)
     new_text = dbcsv.cell(row, columns["Mark"])
-    if param is None or new_text is None or new_text == (param.AsString() or ""):
-        continue                                                   # unchanged, or no such cell: do not touch it
+    exported = dbcsv.cell(row, columns["Mark (exported, do not edit)"])
+    if param is None or new_text is None or exported is None or new_text == exported:
+        continue                                                   # not edited, or no such cell: leave it alone
+    now = param.AsString() or ""
+    if now == new_text:
+        continue                                                   # already in the model
+    if now != exported:
+        skipped.append((unique_id, "Mark changed in the model since the export"))   # a conflict, never overwritten
+        continue
     planned.append((element, param, new_text))
 
-# Then: show how many cells differ and the first few as  was -> now, ask, write in ONE transaction,
+# Then: show how many cells were edited and the first few as  was -> now, ask, write in ONE transaction,
 # count only after Commit returned Committed, list the skipped rows. See references/transactions.md.
 ```
 
-The two complete buttons, with units, worksharing skips and the report, are in `revit-tests/csv_exchange/`.
+The two complete buttons, with duplicate-row and column checks, units, worksharing skips, the question and the report, are `assets/pyrevit/csv_export_script.py` and `assets/pyrevit/csv_import_script.py`. Copy each into a button folder of an extension made by `scripts/db_new_pyrevit.py` (it provides `lib/dbcompat.py` and `lib/dbcsv.py`).
 
 A real workbook, from the pyRevit source: `from pyrevit.interop import xl`, then `xl.dump(path, {"Doors": rows})` writes one sheet per dictionary key and `xl.load(path)` returns `{sheet name: {"headers": [...], "rows": [[...], ...]}}`. Ask for the path with `forms.save_excel_file()` and `forms.pick_excel_file()`. Text cells come back as text and number cells as decimals, so turn an id column back with `int(value)`.
 
@@ -128,16 +136,13 @@ Copy `assets/csharp/DbCsv.cs` into the project. It needs no package and builds f
 
 ```csharp
 // Export
-var rows = new List<IList<string>> { new[] { "UniqueId", "Mark", "Comments" } };
+string source = string.IsNullOrEmpty(doc.PathName) ? doc.Title : doc.PathName;
+var rows = new List<IList<string>> { new[] { "UniqueId", "Mark", "Mark (exported, do not edit)", "Model (read only)" } };
 foreach (Element door in new FilteredElementCollector(doc)
              .OfCategory(BuiltInCategory.OST_Doors).WhereElementIsNotElementType())
 {
-    rows.Add(new[]
-    {
-        door.UniqueId,
-        door.get_Parameter(BuiltInParameter.ALL_MODEL_MARK)?.AsString() ?? "",
-        door.get_Parameter(BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS)?.AsString() ?? "",
-    });
+    string mark = door.get_Parameter(BuiltInParameter.ALL_MODEL_MARK)?.AsString() ?? "";
+    rows.Add(new[] { door.UniqueId, mark, mark, source });   // the twin column keeps the value at export
 }
 try { Db.DbCsv.Write(path, rows); }
 catch (IOException) { /* show: "Close the file in Excel and run again." */ }
@@ -147,7 +152,9 @@ catch (UnauthorizedAccessException) { /* show: "This file or folder is read-only
 List<string[]> read = Db.DbCsv.Read(path);                 // InvalidDataException when not UTF-8
 if (read.Count < 2) { /* show: "The file has no data rows."; stop */ }
 Dictionary<string, int> columns = Db.DbCsv.ColumnMap(read[0]);
-if (!columns.ContainsKey("UniqueId") || !columns.ContainsKey("Mark")) { /* say which column is missing; stop */ }
+foreach (string need in new[] { "UniqueId", "Mark", "Mark (exported, do not edit)", "Model (read only)" })
+    if (!columns.ContainsKey(need)) { /* say which column is missing; stop */ }
+// Refuse the file when any row's "Model (read only)" differs from this document's PathName (or Title).
 
 var planned = new List<KeyValuePair<Parameter, string>>();
 var skipped = new List<string>();                          // shown in the result, with the reason
@@ -158,7 +165,11 @@ for (int i = 1; i < read.Count; i++)
     if (element == null) { skipped.Add("Row " + (i + 1) + ": not in this model"); continue; }
     Parameter mark = element.get_Parameter(BuiltInParameter.ALL_MODEL_MARK);
     string newText = Db.DbCsv.Cell(read[i], columns["Mark"]);
-    if (mark == null || newText == null || newText == (mark.AsString() ?? "")) continue;     // nothing to do
+    string exported = Db.DbCsv.Cell(read[i], columns["Mark (exported, do not edit)"]);
+    if (mark == null || newText == null || exported == null || newText == exported) continue;   // not edited
+    string now = mark.AsString() ?? "";
+    if (now == newText) continue;                                                              // already done
+    if (now != exported) { skipped.Add(element.Id + ": Mark changed in the model since the export"); continue; }
     if (mark.IsReadOnly) { skipped.Add(element.Id + ": Mark is read-only"); continue; }
     planned.Add(new KeyValuePair<Parameter, string>(mark, newText));
 }
@@ -177,12 +188,13 @@ Ask for the file with `Microsoft.Win32.SaveFileDialog` / `OpenFileDialog` (WPF) 
 
 **Values**
 
-- **Write only cells that differ from the model.** Compare the cell with what the model shows now, and leave equal cells alone. Then "Changed: 3" means 3, Undo holds only real changes, and unchanged measured values never drift through rounding.
+- **Write only the cells the user edited, and only where the model still holds the exported value.** Export each editable column twice: the value, and a twin "(exported, do not edit)" column with the same value. On import, a cell equal to its twin was not edited: leave it alone. A cell that differs is an edit: write it only if the model still shows the twin's value; if the model shows the new value already, there is nothing to do; if it shows something else, someone changed it after the export: report a conflict and do not overwrite. Then "Changed: 3" means 3, Undo holds only real changes, unchanged measured values never drift through rounding, and an Excel reformat applied to both columns (such as `001` to `1`) is not written.
 - Text parameters: `AsString()` out, `Set(text)` in.
-- Measured values (lengths, areas, angles): export `AsValueString()`, which is the text Properties shows, and put the unit in the header (`Sill Height [Millimeters]`, from `LabelUtils.GetLabelForUnit(param.GetUnitTypeId())`; a few number parameters have no unit and throw `InvalidOperationException` there). On import, if the cell equals the current `AsValueString()`, skip it. If not, let Revit parse it: `UnitFormatUtils.TryParse(doc.GetUnits(), param.Definition.GetDataType(), text, ...)` (`dbcompat.parse_value`; Revit 2022 and later). Never `float(cell)`, never a typed-in factor (references/units.md).
+- Measured values (lengths, areas, angles): export `AsValueString()`, which is the text Properties shows, and put the unit in the header (`Sill Height [Millimeters]`, from `LabelUtils.GetLabelForUnit(param.GetUnitTypeId())`; a few number parameters have no unit and throw `InvalidOperationException` there). On import, compare the text with the twin column as above. To write, let Revit parse it: `UnitFormatUtils.TryParse(doc.GetUnits(), param.Definition.GetDataType(), text, ...)` (`dbcompat.parse_value`; Revit 2022 and later). Never `float(cell)`, never a typed-in factor (references/units.md).
 - Parameters that point to another element (a level, a type, a phase): export the name as a read-only column. Do not write them from text in a first version.
 - Skip and report: read-only parameters, missing parameters, elements owned by someone else (references/worksharing.md), values Revit refuses (`Set` returned false).
-- An empty cell clears the value. Say so in the preview: "4 cells are empty in the file and will be cleared". A row that ends before a column has no cell there, which is not the same as empty: leave that value alone (`dbcsv.cell` and `DbCsv.Cell` return nothing for it).
+- Three different things: an empty cell whose twin has a value is a deliberate clear (say so in the question: "4 cells are empty in the file and will be cleared"); an empty cell whose twin is empty is unchanged; a row that ends before a column has no cell there, so leave that value alone (`dbcsv.cell` and `DbCsv.Cell` return nothing for it). A missing column stops the import with a message.
+- Record the source model in the file (`doc.PathName`, or the title for an unsaved model) and refuse a file from another model. Refuse two rows with the same `UniqueId`, and two columns with the same header.
 
 **What Excel does to a CSV**
 

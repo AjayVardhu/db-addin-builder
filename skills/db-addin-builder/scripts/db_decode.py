@@ -37,9 +37,9 @@ ERRORS = [
         "fix": "Move the Revit work into an IExternalEventHandler and call ExternalEvent.Raise() from the button. "
                "Do not await anything between Raise and the work.",
         "card": "references/threading.md (card 1)",
-        "check": "Click the window's button twice in a row and once after switching projects; each run changes the model "
-                 "and adds one Undo entry.",
-        "source": "https://help.autodesk.com/cloudhelp/2018/ENU/Revit-API/Revit_API_Developers_Guide/Basic_Interaction_with_Revit_Elements/Transactions.html",
+        "check": "Click Apply twice in a row: each click changes the model once and adds one Undo entry. Switch to another "
+                 "project and click Apply: the tool refuses and changes nothing, as card 1 requires.",
+        "source": "https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/f265a2c9-8540-9c97-9b37-4f7442becac2.htm",
         "evidence": "From docs",
         "sample": "Autodesk.Revit.Exceptions.InvalidOperationException: Starting a transaction from an external "
                   "application running outside of API context is not allowed.",
@@ -307,7 +307,7 @@ ERRORS = [
         "cause": "From Revit 2024 element ids are 64-bit. IntegerValue is deprecated in 2024 (it fails for large ids) "
                  "and removed in 2026, together with the int constructor.",
         "fix": "Use ElementId.Value (2024+) through one helper that picks the right member per year, such as "
-               "dbcompat.element_id_value in the pyRevit starter.",
+               "dbcompat.id_value in the pyRevit starter.",
         "card": "references/version-matrix.md; references/versions.md (card 7)",
         "check": "Run the tool in Revit 2024 or later on a model with elements; ids print correctly.",
         "source": "https://raw.githubusercontent.com/jeremytammik/tbc/gh-pages/a/1989_whats_new_2024.html",

@@ -134,10 +134,12 @@ try:
         else:
             refused.append((el, "Revit refused the value"))
     kept = t.Commit() == DB.TransactionStatus.Committed
-except Exception as error:
+except Exception:
     if t.HasStarted() and not t.HasEnded():
         t.RollBack()
-    forms.alert("Nothing was changed. Revit reported:\n\n{}".format(error), title=TOOL_TITLE, exitscript=True)
+    # Never the raw exception text (always-on rule 7).
+    forms.alert("Nothing was changed. The change stopped before it finished. Check the selected elements "
+                "and run again.", title=TOOL_TITLE, exitscript=True)
 
 output.print_md("## {}".format(TOOL_TITLE))
 if not kept:

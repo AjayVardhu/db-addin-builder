@@ -27,7 +27,7 @@ People arrive at any stage, with anything from a rough idea to a failing tool. D
 
 Rules for every stage:
 
-- Read what they supplied before asking anything. Ask one question at a time, only when the answer changes the work. When the user does not know the answer, suggest one and say it is a suggestion. Never fill a gap silently: references/ask-first.md.
+- Read what they supplied before asking anything, then ask only what changes the work, as references/ask-first.md says. Never fill a gap silently.
 - Keep what already exists: their naming, structure and choices. Do not rewrite working parts that were not asked about.
 - If an earlier issue makes a write unsafe (for example it can target the wrong model), explain it and keep the write disabled or read-only until its scope is fixed.
 - A small request gets a small answer. Renaming a button does not need a design review.
@@ -36,7 +36,7 @@ Rules for every stage:
 
 ## 1. Establish the target before a plan or code
 
-Do not plan or write a new tool on guessed facts. Find these from the project first (`.csproj` TargetFramework, `.addin`, `bundle.yaml`, the `script.py` first line). For each one still missing, ask: one question per message, in plain words, saying where the user can find the answer. If the user does not know, suggest an answer and ask if you may go with it. The questions, where to look and what to suggest are in references/ask-first.md.
+Do not plan or write a new tool on guessed facts. Find these from the project first (`.csproj` TargetFramework, `.addin`, `bundle.yaml`, the `script.py` first line). Ask for each one still missing the way references/ask-first.md says; it also holds where the user finds each answer and what to suggest.
 
 - Where the code will run: C# add-in, pyRevit, a Dynamo Python node, or a Revit macro. If the user cannot install software, or has no pyRevit and no compiler, read references/no-install.md and use that route.
 - Revit versions to support, lowest and highest. For "any version", propose a range (for example 2021 to the newest release), say so, and say which years have no evidence instead of promising they work.
@@ -113,7 +113,7 @@ Do not write a new pyRevit button or a new C# add-in project from scratch. When 
 
 `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind read|write|window`
 
-It creates the full extension folder, a script that already follows the cards (selection scope, one undo step, worksharing skips, result report), `bundle.yaml`, light and dark icons, and `lib/dbcompat.py` (year differences, units, parameters), `lib/dbui.py` (the scope question when nothing is selected, remembered values, grouped skip reasons) and `lib/dbcsv.py` (CSV files Excel can read). Then edit the generated `script.py` for the user's job. Use `--kind read` for a first tool, and `--kind window` when the tool needs input from the user: it adds a dialog (`ui.xaml`) laid out like Revit's own, with a preview, OK and Cancel. When you cannot run code, copy the matching file from `assets/pyrevit/` instead.
+It creates the full extension folder, a script that already follows the cards (selection scope, one undo step, worksharing skips, result report), `bundle.yaml`, light and dark icons, and `lib/dbcompat.py` (year differences, units, parameters), `lib/dbui.py` (the scope question when nothing is selected, remembered values, grouped skip reasons) and `lib/dbcsv.py` (CSV files Excel can read). Then edit the generated `script.py` for the user's job. Use `--kind read` for a first tool, and `--kind window` when the tool needs input from the user: it adds a dialog (`ui.xaml`) laid out like Revit's own, with a preview, OK and Cancel. When you cannot run code, copy the matching file from `assets/pyrevit/` instead. Two more complete buttons go into such an extension: a window that stays open (`modeless_script.py` + `modeless_ui.xaml`, card 1) and an Excel round trip (`csv_export_script.py` + `csv_import_script.py`, references/data-exchange.md).
 
 For a C# add-in:
 

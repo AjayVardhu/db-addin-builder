@@ -202,7 +202,7 @@ python skills/db-addin-builder/scripts/db_decode.py error.txt
 python skills/db-addin-builder/scripts/db_dyn.py path/to/graph.dyn
 ```
 
-**For developers.** The safety check also runs as a GitHub Action (`uses: AjayVardhu/db-addin-builder@main`, findings shown as annotations) and as a [pre-commit](https://pre-commit.com) hook (`id: db-check`); both skip files with no Revit code. A [reusable workflow](.github/workflows/revit-build.yml) builds an add-in for every Revit year without Revit installed. `pip install git+https://github.com/AjayVardhu/db-addin-builder` gives `db-check`, `db-decode` and `db-dyn`. Pin a release tag or commit instead of `@main` in production pipelines.
+**For developers.** The safety check also runs as a GitHub Action (`uses: AjayVardhu/db-addin-builder@v0.7.0`, findings shown as annotations) and as a [pre-commit](https://pre-commit.com) hook (`id: db-check`); both skip files with no Revit code. A [reusable workflow](.github/workflows/revit-build.yml) builds an add-in for every Revit year without Revit installed. `pip install git+https://github.com/AjayVardhu/db-addin-builder` gives `db-check`, `db-decode` and `db-dyn`. Keep a release tag (as above) or a commit id in pipelines, so an update reaches them only when you choose.
 
 ## Honest status
 
@@ -236,7 +236,7 @@ The next test session in Revit 2024 is written out step by step in [revit-tests/
 
 ## Check it yourself
 
-Don't take this README's word for it. [benchmark/independent-review.md](benchmark/independent-review.md) describes a fair comparison anyone, person or AI, can repeat: the same prompts with and without the skill, on the same model, answers scored blind against written criteria. Report where the skill helps, where it makes no difference, and where it makes an answer worse. All three are useful. A first static run on one assistant is in [benchmark/results](benchmark/results/2026-11-27-claude-fable-5.2/README.md); it is one observation, not proof.
+Don't take this README's word for it. [benchmark/independent-review.md](benchmark/independent-review.md) describes a fair comparison anyone, person or AI, can repeat: the same prompts with and without the skill, on the same model, answers scored blind against written criteria. Report where the skill helps, where it makes no difference, and where it makes an answer worse. All three are useful. On ten requests where the obvious answer fails inside Revit ([task set v0.2](benchmark/tasks-v0.2.md)), Claude Sonnet 5.5 with the skill passed the static check on 10 of 10 and without it on 4 of 10: [results, answers and how to read them](benchmark/results/2026-12-01-claude-sonnet-5.5/README.md).
 
 ## Learn more
 

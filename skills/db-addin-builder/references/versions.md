@@ -17,7 +17,7 @@ For what changed in each Revit year and how to write one codebase for several ye
 | 2025.5 and 2026.5 updates and later | .NET 10 runtime; the API is unchanged |
 | 2027 | .NET 10 |
 
-Microsoft's support for .NET 8 ended on 10 November 2026, so Autodesk moved Revit 2025 and 2026 to the .NET 10 runtime in the 2025.5 and 2026.5 updates. Autodesk states that add-ins built for .NET 8 should keep working there unless a .NET 10 breaking change or a third-party library affects them. So: keep building the 2025 and 2026 configurations for `net8.0-windows` (that build loads before and after the update), ask which update the user's machines are on, and test the add-in on both when you can. An add-in built for .NET 10 does not load in a 2025 or 2026 that has not had the update.
+Microsoft's support for .NET 8 ended on 10 November 2026, so Autodesk moved Revit 2025 and 2026 to the .NET 10 runtime in the 2025.5 and 2026.5 updates ([Autodesk developer blog](https://blog.autodesk.io/autodesk-desktop-products-2025-2026-net-10-updates/)). Autodesk states that add-ins built for .NET 8 should keep working there unless a .NET 10 breaking change or a third-party library affects them. So: keep building the 2025 and 2026 configurations for `net8.0-windows` (that build loads before and after the update), ask which update the user's machines are on, and test the add-in on both when you can. An add-in built for .NET 10 does not load in a 2025 or 2026 that has not had the update.
 
 ## Wrong code AI usually writes
 
@@ -110,7 +110,7 @@ One manifest per Revit year. The `<Assembly>` path points to that year's build. 
 | Current user (no admin rights needed) | `%AppData%\Autodesk\Revit\Addins\<year>\` | the same |
 | All users | `%ProgramData%\Autodesk\Revit\Addins\<year>\` | `C:\Program Files\Autodesk\Revit\Addins\<year>\` (needs admin rights) |
 
-Revit 2027 no longer reads the ProgramData folder: a manifest left there is ignored and the add-in is simply missing from the ribbon. The Program Files folder is `Autodesk\Revit\Addins\2027`, not the `Revit 2027` install folder. For a tool one person installs for themselves, use the per-user folder in every year.
+Revit 2027 no longer reads the ProgramData folder: a manifest left there is ignored and the add-in is simply missing from the ribbon. The Program Files folder is `Autodesk\Revit\Addins\2027`, not the `Revit 2027` install folder. For a tool one person installs for themselves, use the per-user folder in every year. The bundle folder moves the same way, from `C:\ProgramData\Autodesk\ApplicationPlugins` to `C:\Program Files\Autodesk\ApplicationPlugins`. An installer that asks Revit for the folder gets the new one in 2027: `Application.AllUsersAddinsLocation` returns the Program Files path there, so never hard-code the ProgramData path. Source: [Autodesk developer blog, Revit 2027 SDK](https://blog.autodesk.io/revit-2027-sdk-net-10-api-changes-and-additions/).
 
 ## pyRevit
 

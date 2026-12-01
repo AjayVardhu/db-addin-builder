@@ -26,6 +26,7 @@ A clean result means none of these known faults were found.
 It does not prove the tool works in Revit.
 """
 import argparse
+import ast
 import json
 import re
 import sys
@@ -47,7 +48,8 @@ TemplateUserInputWindow ParamDef SheetOption ViewOption""".split())
 # id, card, severity, languages, line pattern, message, fix, file-level "unless" pattern
 LINE_RULES = [
     ("hard-unit", "3 Units", "ERROR", ALL,
-     r"(?<![\w.])(304\.8|0\.3048|3\.2808\d*|0\.00328\d*)(?![\w.])",
+     r"(?<![\w.])(304\.8|0\.3048|3\.2808\d*|0\.00328\d*|25\.4|0\.0254|0\.09290\d*|10\.7639\d*|"
+     r"35\.314[67]\d*|0\.02831\d*|0\.3937\d*|39\.370\d*)(?![\w.])",
      "Hard-coded unit factor. This is wrong in any project that is not in the assumed unit.",
      "Convert with UnitUtils.ConvertToInternalUnits / ConvertFromInternalUnits using the document's own unit.", None),
     ("removed-units-api", "3 Units", "ERROR", ALL,
@@ -55,14 +57,23 @@ LINE_RULES = [
      "Uses the old units API, removed in Revit 2022.",
      "Use SpecTypeId / UnitTypeId (ForgeTypeId). See references/units.md.", None),
     ("off-thread", "1 Threading", "ERROR", ALL,
-     r"\bTask\.Run\b|\bBackgroundWorker\b|\bnew\s+Thread\s*\(|\bThreadPool\b|\bthreading\.Thread\b",
-     "Work is started on another thread. The Revit API must only be called on Revit's own thread.",
+     r"\bTask\.Run\b|\bTask\.Factory\.StartNew\b|\bParallel\.(?:For|ForEach|Invoke)\b|\bBackgroundWorker\b|"
+     r"\bnew\s+Thread\s*\(|\bThreadPool\b|\bthreading\.(?:Thread|Timer)\b|"
+     r"\bSystem\.Threading\.Timer\b|\bSystem\.Timers\.Timer\b",
+     "Work is started on another thread or a thread timer. The Revit API may only be called while Revit "
+     "has handed control to the tool: in a command or in an external event.",
      "Keep Revit API calls in the command or an IExternalEventHandler. See references/threading.md.", None),
+    ("timer-dispatcher", "1 Threading", "ERROR", ("cs",),
+     r"\bDispatcherTimer\b|\bDispatcher\.(?:BeginInvoke|InvokeAsync)\b",
+     "A DispatcherTimer or Dispatcher.BeginInvoke runs later, outside Revit's API context, and the file has no "
+     "ExternalEvent or Idling handler to hand the Revit work to.",
+     "Let the timer or dispatcher only update the window or call ExternalEvent.Raise(); do the Revit work in "
+     "an IExternalEventHandler. See references/threading.md.", r"ExternalEvent|\bIdling\b"),
     ("element-id-int", "7 Versions", "WARN", ALL,
      r"\bIntegerValue\b",
      "ElementId.IntegerValue is deprecated since Revit 2024, removed in Revit 2026, and fails on large ids.",
      "Use .Value, or one compatibility helper if 2023 or older is supported. See references/version-matrix.md.",
-     r"is_newer_than|hasattr\([^)]*[\"']Value[\"']|#if\s"),
+     r"is_newer_than|is_older_than|hasattr\s*\("),
     ("static-document", "A3 Architecture", "ERROR", ("cs",),
      r"\bstatic\s+(?:readonly\s+)?(?:Document|UIDocument|UIApplication|Element|View)\s+\w+\s*[;={]",
      "A Revit document or element is kept in a static field. It goes stale when the user switches or closes projects.",
@@ -97,6 +108,24 @@ LINE_RULES = [
      "so the tool can report changes Revit did not keep.",
      "Open DB.Transaction yourself and check Commit() returns TransactionStatus.Committed before reporting. "
      "See references/transactions.md.", r"\.committed\b"),
+    ("unchecked-commit", "2 Transactions", "WARN", PYREVIT + ("cs",),
+     r"^\s*[\w.\[\]]+\.(?:Commit|Assimilate)\s*\(\s*\)\s*;?\s*$",
+     "The result of Commit() or Assimilate() is thrown away. When Revit refuses the change (a failure "
+     "dialog, a rolled-back group) the tool still reports work Revit did not keep.",
+     "Keep the result and report changes only when it is TransactionStatus.Committed. "
+     "See references/transactions.md.", None),
+    ("removed-api", "7 Versions", "WARN", ALL,
+     r"\bParameterType\.|\.ParameterType\b|\bBuiltInParameterGroup\b|"
+     r"\bnew\s+ElementId\s*\(\s*(?:\(\s*int\s*\)|int\.Parse|-?\d+\s*\))",
+     "A Revit API member that later Revit years removed (ParameterType, BuiltInParameterGroup, the int "
+     "ElementId constructor). The tool stops compiling or running in those years.",
+     "Use Definition.GetDataType() / SpecTypeId, GroupTypeId, and new ElementId(long). Keep the old call only "
+     "inside an #if for older years. See references/version-matrix.md.", None),
+    ("ironpython-detect", "8 pyRevit", "WARN", PY,
+     r"sys\.platform\s*[!=]=\s*[\"']cli[\"']|[\"']cli[\"']\s*[!=]=\s*sys\.platform",
+     "sys.platform is 'cli' only in IronPython 2.7. IronPython 3 reports 'win32', so the test misses it.",
+     "Test '.net' in sys.version.lower(), as pyRevit itself does. See references/tool-versions.md.",
+     r"sys\.version\b"),
     ("builtin-param-by-name", "Rule 11 Languages", "WARN", ALL,
      r"LookupParameter\s*\(\s*[\"'](Mark|Comments|Type Mark|Type Comments|Level|Base Level|Top Level|Area|Volume|Length|Width|Height|Description|Phase Created|Phase Demolished|Family|Type|Family and Type|Workset|Sheet Number|Sheet Name)[\"']",
      "Revit's own parameter looked up by its English name. Revit translates these names, so the tool finds "
@@ -120,6 +149,18 @@ FILE_RULES_DOC = [
     ("modeless-no-event", "1 Threading", "WARN",
      "A window is shown modeless (.Show()) and the file has no ExternalEvent. Its buttons cannot safely call the Revit API.",
      "Use ShowDialog()/show_dialog() if the window need not stay open, otherwise route work through ExternalEvent."),
+    ("write-in-window-event", "1 Threading", "ERROR",
+     "A window's event handler (a button click) opens a Transaction itself. In a window that stays open "
+     "this runs outside Revit's API context: Revit refuses it or crashes. A file with no Show() or "
+     "ExternalEvent gets a WARN, because the window may be modal.",
+     "Hand the work to an IExternalEventHandler and call ExternalEvent.Raise() from the click. "
+     "See references/threading.md."),
+    ("py2-call", "8 pyRevit", "ERROR",
+     "A call or name that exists only in Python 3: super() with no arguments, print(..., end=), "
+     "open(..., encoding=), os.makedirs(..., exist_ok=), FileNotFoundError and similar. The default "
+     "pyRevit engine (IronPython 2.7) fails on it when that line runs.",
+     "super(MyWindow, self), from __future__ import print_function, io.open(..., encoding=...), "
+     "check os.path.isdir first, catch IOError / OSError; or switch the script to CPython with '#! python3'."),
     ("unknown-forms-member", "8 pyRevit", "WARN",
      "A pyrevit.forms member that is not on the confirmed list. Assistants often invent these.",
      "Check it exists in the installed pyRevit, or use a member listed in references/pyrevit.md."),
@@ -185,20 +226,155 @@ def detect(path, text):
     return "pyrevit-cpython" if re.match(r"#!\s*python3", first) else "pyrevit"
 
 
+CS_TOKENS = re.compile(r'(?P<s>(?:\$@|@\$|@)"(?:[^"]|"")*"|\$?"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\')'
+                       r'|(?P<c>//[^\n]*|/\*[\s\S]*?\*/)')
+PY_TOKENS = re.compile(r'(?P<s>[rRbBuUfF]{0,2}(?:"""[\s\S]*?"""|\'\'\'[\s\S]*?\'\'\'|"(?:\\.|[^"\\\n])*"|'
+                       r'\'(?:\\.|[^\'\\\n])*\'))|(?P<c>#[^\n]*)')
+
+
+def _spaces(text):
+    return re.sub(r"[^\n]", " ", text)
+
+
+def split_code(text, lang):
+    """Three views of the code, each the same length as `text` with line breaks kept:
+    code     comments blanked; strings kept (for rules about a literal, such as a parameter name);
+             triple-quoted strings (docstrings) blanked too
+    bare     comments and the inside of every string blanked; quotes and prefixes kept
+    comments only the comments; everything else blanked (for db-check directives)"""
+    tokens = CS_TOKENS if lang == "cs" else PY_TOKENS
+    code, bare, comments, last = [], [], [], 0
+    for match in tokens.finditer(text):
+        between = text[last:match.start()]
+        code.append(between)
+        bare.append(between)
+        comments.append(_spaces(between))
+        token = match.group(0)
+        if match.group("c") is not None:
+            code.append(_spaces(token))
+            bare.append(_spaces(token))
+            comments.append(token)
+        else:
+            prefix = re.match(r'[rRbBuUfF$@]*', token).group(0)
+            body = token[len(prefix):]
+            quote = body[:3] if body[:3] in ('"""', "'''") else body[:1]
+            inner = body[len(quote):len(body) - len(quote)]
+            blanked = prefix + quote + _spaces(inner) + quote
+            code.append(blanked if len(quote) == 3 else token)
+            bare.append(blanked)
+            comments.append(_spaces(token))
+        last = match.end()
+    rest = text[last:]
+    code.append(rest)
+    bare.append(rest)
+    comments.append(_spaces(rest))
+    return "".join(code), "".join(bare), "".join(comments)
+
+
 def clean_lines(text, lang):
-    """Lines with whole-line comments blanked, so rules do not fire on commentary."""
-    out = []
-    for line in text.splitlines():
-        stripped = line.strip()
-        if lang == "cs":
-            if stripped.startswith("//") or stripped.startswith("*") or stripped.startswith("/*"):
-                line = ""
-            else:
-                line = re.sub(r"(?<!:)//.*$", "", line)
-        elif stripped.startswith("#") and not stripped.startswith("#!"):
-            line = ""
-        out.append(line)
-    return out
+    """Lines with comments blanked, so rules do not fire on commentary."""
+    return split_code(text, lang)[0].split("\n")
+
+
+# Python 3 only constructs, found by parsing the script with this Python's own parser.
+PY3_ONLY_NAMES = {"FileNotFoundError", "FileExistsError", "PermissionError", "IsADirectoryError",
+                  "NotADirectoryError", "TimeoutError", "ConnectionError", "ConnectionRefusedError",
+                  "ConnectionResetError", "BrokenPipeError", "ModuleNotFoundError", "RecursionError",
+                  "ProcessLookupError", "ChildProcessError", "InterruptedError", "BlockingIOError"}
+PY3_ONLY_MODULES = {"pathlib", "typing", "dataclasses", "asyncio", "enum", "concurrent", "statistics", "secrets",
+                    "queue", "configparser", "numpy", "pandas", "requests", "urllib.request", "urllib.parse",
+                    "urllib.error", "http.client", "http.server", "html.parser", "tkinter"}
+
+
+def _module_is_py3_only(name):
+    return name in PY3_ONLY_MODULES or name.split(".")[0] in PY3_ONLY_MODULES
+
+
+def py3_only(text):
+    """(rule, line, what) for each Python 3 only construct, or None when the code does not parse
+    as Python 3 (then it is Python 2 code and the line patterns are used instead)."""
+    try:
+        tree = ast.parse(text)
+    except (SyntaxError, ValueError):
+        return None
+    found = []
+    future = {alias.name for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)
+              and node.module == "__future__" for alias in node.names}
+    guarded = set()       # lines inside try: ... except ImportError / NameError
+    defined = set()       # names the script defines itself, e.g. FileNotFoundError = IOError
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Try) and any(
+                isinstance(h.type, (ast.Name, ast.Tuple)) and re.search(r"ImportError|NameError", ast.dump(h.type))
+                for h in node.handlers if h.type is not None):
+            for inner in node.body:
+                guarded.update(range(inner.lineno, getattr(inner, "end_lineno", inner.lineno) + 1))
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+            defined.add(node.id)
+
+    def add(rule, node, what):
+        found.append((rule, node.lineno, what))
+
+    match_type = getattr(ast, "Match", ())
+    for node in ast.walk(tree):
+        if isinstance(node, ast.JoinedStr):
+            add("py2-fstring", node, "f\"...\"")
+        elif isinstance(node, ast.AnnAssign):
+            add("py2-syntax", node, "variable annotation (x: int = 0)")
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            args = node.args
+            if isinstance(node, ast.AsyncFunctionDef):
+                add("py2-syntax", node, "async def")
+            if getattr(node, "returns", None) is not None:
+                add("py2-syntax", node, "return annotation (-> type)")
+            if any(a.annotation is not None for a in args.args + args.kwonlyargs + getattr(args, "posonlyargs", [])):
+                add("py2-syntax", node, "argument annotation (a: int)")
+            if args.kwonlyargs:
+                add("py2-syntax", node, "keyword-only arguments (def f(*, a))")
+            if getattr(args, "posonlyargs", []):
+                add("py2-syntax", node, "positional-only arguments (def f(a, /))")
+        elif isinstance(node, ast.Nonlocal):
+            add("py2-syntax", node, "nonlocal")
+        elif isinstance(node, (ast.Await, ast.AsyncFor, ast.AsyncWith)):
+            add("py2-syntax", node, "await / async")
+        elif isinstance(node, ast.NamedExpr if hasattr(ast, "NamedExpr") else ()):
+            add("py2-syntax", node, "assignment expression (:=)")
+        elif match_type and isinstance(node, match_type):
+            add("py2-syntax", node, "match statement")
+        elif isinstance(node, ast.YieldFrom):
+            add("py2-syntax", node, "yield from")
+        elif isinstance(node, ast.Raise) and node.cause is not None:
+            add("py2-syntax", node, "raise ... from ...")
+        elif isinstance(node, ast.Starred) and isinstance(node.ctx, ast.Store):
+            add("py2-syntax", node, "starred assignment (a, *rest = ...)")
+        elif isinstance(node, ast.Dict) and None in node.keys:
+            add("py2-syntax", node, "dictionary unpacking ({**a})")
+        elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.MatMult):
+            add("py2-syntax", node, "@ operator")
+        elif isinstance(node, (ast.Import, ast.ImportFrom)) and node.lineno not in guarded:
+            names = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module or ""]
+            if isinstance(node, ast.ImportFrom) and node.level:
+                continue
+            for name in names:
+                if _module_is_py3_only(name):
+                    add("py2-modules", node, "import " + name)
+        elif isinstance(node, ast.Call):
+            func = node.func
+            words = {k.arg for k in node.keywords}
+            name = func.id if isinstance(func, ast.Name) else None
+            dotted = (func.value.id + "." + func.attr) if isinstance(func, ast.Attribute) and isinstance(
+                func.value, ast.Name) else None
+            if name == "super" and not node.args:
+                add("py2-call", node, "super() with no arguments")
+            elif name == "print" and words & {"end", "sep", "file", "flush"} and "print_function" not in future:
+                add("py2-call", node, "print(..., %s=)" % sorted(words & {"end", "sep", "file", "flush"})[0])
+            elif name == "open" and words & {"encoding", "errors", "newline"}:
+                add("py2-call", node, "open(..., %s=)" % sorted(words & {"encoding", "errors", "newline"})[0])
+            elif dotted == "os.makedirs" and "exist_ok" in words:
+                add("py2-call", node, "os.makedirs(..., exist_ok=)")
+        elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load) and node.id in PY3_ONLY_NAMES \
+                and node.id not in defined and node.lineno not in guarded:
+            add("py2-call", node, node.id)
+    return found
 
 
 def lines_in_loops(lines, lang, pattern):
@@ -235,15 +411,84 @@ READS = (r"\.(?:ToElements|ToElementIds|FirstElement|FirstElementId|GetElementCo
 def without_text(code, lang):
     """The code with the inside of string literals and trailing comments blanked, line count kept,
     so words inside a message or a comment neither raise nor hide a finding."""
-    def blank(match):
-        return re.sub(r"[^\n]", " ", match.group(0))
-    if lang != "cs":
-        code = re.sub(r'("""|\'\'\')[\s\S]*?\1', blank, code)
-    code = re.sub(r'"(?:\\.|[^"\\\n])*"', blank, code)
-    code = re.sub(r"'(?:\\.|[^'\\\n])*'", blank, code)
-    if lang != "cs":
-        code = re.sub(r"#[^\n]*", blank, code)
-    return code
+    return split_code(code, lang)[1]
+
+
+CS_EVENT = re.compile(r"\bvoid\s+(\w+)\s*\(\s*object\s+\w+\s*,\s*[\w.]*Args\s+\w+\s*\)")
+PY_EVENT = re.compile(r"^([ \t]*)def\s+\w+\s*\(\s*self\s*,\s*sender\s*,\s*\w+\s*\)\s*:", re.M)
+OPENS_TXN = r"(?<![A-Za-z])(?:Sub)?Transaction(?:Group)?\s*\("
+
+
+def _drop_lambda_bodies(body):
+    """C#: blank the bodies of lambdas and anonymous delegates; that work runs later, elsewhere."""
+    out = list(body)
+    for match in re.finditer(r"(?:=>|\bdelegate\b[^{;]*?)\s*\{", body):
+        depth, i = 1, match.end()
+        while i < len(body) and depth:
+            depth += {"{": 1, "}": -1}.get(body[i], 0)
+            i += 1
+        for j in range(match.end(), i - 1):
+            if out[j] != "\n":
+                out[j] = " "
+    return "".join(out)
+
+
+def window_event_writes(bare, lang):
+    """Lines where a window event handler (sender, args) opens a transaction itself."""
+    hits = []
+    if lang == "cs":
+        for match in CS_EVENT.finditer(bare):
+            start = bare.find("{", match.end())
+            if start < 0 or bare[match.end():start].strip():
+                continue
+            depth, end = 1, start + 1
+            while end < len(bare) and depth:
+                depth += {"{": 1, "}": -1}.get(bare[end], 0)
+                end += 1
+            body = _drop_lambda_bodies(bare[start:end])
+            for txn in re.finditer(OPENS_TXN, body):
+                hits.append(bare.count("\n", 0, start + txn.start()) + 1)
+    else:
+        lines = bare.split("\n")
+        for match in PY_EVENT.finditer(bare):
+            indent = len(match.group(1).expandtabs())
+            first = bare.count("\n", 0, match.start()) + 1
+            nested = None
+            for number in range(first + 1, len(lines) + 1):
+                line = lines[number - 1]
+                if not line.strip():
+                    continue
+                depth = len(line) - len(line.lstrip())
+                if depth <= indent:
+                    break
+                if nested is not None and depth > nested:
+                    continue
+                nested = None
+                if re.match(r"\s*def\s", line):
+                    nested = depth
+                    continue
+                if re.search(OPENS_TXN, line.split("lambda")[0]):
+                    hits.append(number)
+    return sorted(set(hits))
+
+
+def revit_year_guarded_lines(bare):
+    """C#: lines inside an #if / #elif / #else block whose condition names a Revit year or version symbol."""
+    guarded, stack = set(), []
+    for number, line in enumerate(bare.split("\n"), 1):
+        directive = re.match(r"\s*#\s*(if|elif|else|endif)\b(.*)", line)
+        if directive:
+            kind, condition = directive.groups()
+            if kind == "if":
+                stack.append(bool(re.search(r"\d{4}|\bR\d{2}\b|REVIT", condition, re.I)))
+            elif kind == "endif" and stack:
+                stack.pop()
+            elif kind == "elif" and stack:
+                stack[-1] = stack[-1] or bool(re.search(r"\d{4}|\bR\d{2}\b|REVIT", condition, re.I))
+            continue
+        if any(stack):
+            guarded.add(number)
+    return guarded
 
 
 def collectors(code):
@@ -324,9 +569,16 @@ def ignored_rules(raw_line):
     return rules, bool(found.group(1))
 
 
-def apply_ignores(text, results):
+def comment_text(text, lang):
+    """Only the comments of the file, line count kept. db-check directives count only there,
+    so a string such as "db-check: skip-file" in generated code cannot switch the check off."""
+    return split_code(text, "cs" if lang in ("cs", "csproj") else "pyrevit")[2]
+
+
+def apply_ignores(text, results, lang="pyrevit"):
     """Split findings into (kept, suppressed) using db-check ignore comments in the original text."""
-    raw = text.splitlines()
+    raw = comment_text(text, lang).split("\n")
+    full = text.split("\n")
     file_wide = set()
     for line in raw:
         rules, whole = ignored_rules(line)
@@ -339,7 +591,7 @@ def apply_ignores(text, results):
             for number in (item["line"], item["line"] - 1):
                 if 1 <= number <= len(raw):
                     line_rules, whole = ignored_rules(raw[number - 1])
-                    if not whole and (number == item["line"] or raw[number - 1].strip().startswith(("#", "//"))):
+                    if not whole and (number == item["line"] or full[number - 1].strip().startswith(("#", "//"))):
                         rules |= line_rules
         (suppressed if item["rule"] in rules else kept).append(item)
     return kept, suppressed
@@ -355,36 +607,67 @@ def check_text(text, lang, suppressed=None):
                 break
         return results
 
-    lines = clean_lines(text, lang)
-    code = "\n".join(lines)
+    code, bare, _ = split_code(text, lang)
+    lines = code.split("\n")          # comments blanked, strings kept
+    bare_lines = bare.split("\n")     # comments and string contents blanked
+
+    # Python 3 only constructs: read from the syntax tree when the script parses as Python 3.
+    tree_findings = py3_only(text) if lang == "pyrevit" else None
+    from_tree = {"py2-fstring", "py2-syntax", "py2-modules"} if tree_findings is not None else set()
+    guarded = revit_year_guarded_lines(bare) if lang == "cs" else set()
+    by_id = {r[0]: r for r in LINE_RULES}
 
     for rule_id, card, severity, langs, pattern, message, fix, unless in LINE_RULES:
-        if lang not in langs:
+        if lang not in langs or rule_id in from_tree:
             continue
-        if unless and re.search(unless, code):
+        if unless and re.search(unless, bare):
             continue
-        for number, line in enumerate(lines, 1):
+        # Rules about a literal (a parameter name, a transaction name) read strings; all others ignore them.
+        source = lines if rule_id in ("builtin-param-by-name", "unnamed-transaction", "ironpython-detect") \
+            else bare_lines
+        for number, line in enumerate(source, 1):
+            if rule_id in ("element-id-int", "removed-api") and number in guarded:
+                continue
             if re.search(pattern, line):
                 results.append(finding(rule_id, card, severity, number, message, fix))
 
-    if lang != "dynamo" and not re.search(r"TransactionGroup|Assimilate", code):
-        for number in transaction_in_loop(lines, lang):
+    for rule_id, number, what in tree_findings or []:
+        if rule_id == "py2-call":
+            item = file_finding(rule_id, number)
+        else:
+            _, card, severity, _, _, message, fix, _ = by_id[rule_id]
+            item = finding(rule_id, card, severity, number, message, fix)
+        item["message"] = "%s: %s" % (what, item["message"])
+        results.append(item)
+
+    if lang != "dynamo" and not re.search(r"TransactionGroup|Assimilate", bare):
+        for number in transaction_in_loop(bare_lines, lang):
             results.append(file_finding("transaction-in-loop", number))
 
-    if not re.search(r"ExternalEvent", code):
-        show = r"\.Show\s*\(\s*\)" if lang == "cs" else r"\.show\s*\(\s*\)"
-        # Revit's own TaskDialog is modal: dialog.Show() on one is not a modeless window.
-        task_dialogs = set(re.findall(r"\b(\w+)\s*=\s*(?:new\s+)?TaskDialog\s*\(", code))
-        for number, line in enumerate(lines, 1):
-            found = re.search(r"(\w+)?" + show, line)
-            if not found:
-                continue
-            if found.group(1) in task_dialogs or "TaskDialogResult" in line:
-                continue
+    show = r"\.Show\s*\(\s*\)" if lang == "cs" else r"\.show\s*\(\s*\)"
+    # Revit's own TaskDialog is modal: dialog.Show() on one is not a modeless window.
+    task_dialogs = set(re.findall(r"\b(\w+)\s*=\s*(?:new\s+)?TaskDialog\s*\(", bare))
+    modeless = []
+    for number, line in enumerate(bare_lines, 1):
+        found = re.search(r"(\w+)?" + show, line)
+        if not found or found.group(1) in task_dialogs or "TaskDialogResult" in line:
+            continue
+        modeless.append(number)
+    if not re.search(r"ExternalEvent", bare):
+        for number in modeless:
             results.append(file_finding("modeless-no-event", number))
 
-    bare = without_text(code, lang)
-    bare_lines = bare.split("\n")
+    # A click handler that opens a transaction itself: wrong in a window that stays open,
+    # whether or not the file also has an ExternalEvent somewhere.
+    stays_open = modeless or re.search(r"ExternalEvent|IExternalEventHandler", bare)
+    modal_only = not stays_open and re.search(r"ShowDialog\s*\(|show_dialog\s*\(", bare)
+    if lang != "dynamo" and not modal_only:
+        for number in window_event_writes(bare, lang):
+            item = file_finding("write-in-window-event", number)
+            if not stays_open:
+                item["severity"] = "WARN"
+            results.append(item)
+
     picks = [number for number, line in enumerate(bare_lines, 1) if re.search(PICKS, line)]
     if picks and not re.search(r"OperationCanceledException", bare):
         for number in picks:
@@ -416,26 +699,26 @@ def check_text(text, lang, suppressed=None):
         results.append(file_finding("regenerate-in-loop", number))
 
     if lang in PYREVIT:
-        for number, line in enumerate(lines, 1):
+        for number, line in enumerate(bare_lines, 1):
             for name in re.findall(r"(?<![\w.])forms\.([A-Za-z_]\w*)", line):
                 if name not in FORMS_OK:
                     item = file_finding("unknown-forms-member", number)
                     item["message"] = "forms.%s: %s" % (name, item["message"])
                     results.append(item)
 
-    if lang == "dynamo" and re.search(WRITES, code) and not re.search(r"TransactionManager", code):
+    if lang == "dynamo" and re.search(WRITES, bare) and not re.search(r"TransactionManager", bare):
         results.append(file_finding("dynamo-no-transaction"))
 
-    if lang == "cs" and re.search(r"IExternalApplication", code):
-        startup = body_after(code, r"\bOnStartup\s*\(")
+    if lang == "cs" and re.search(r"IExternalApplication", bare):
+        startup = body_after(bare, r"\bOnStartup\s*\(")
         if re.search(r"\bFile\.(Read|Open)|HttpClient|WebClient|WebRequest|TaskDialog\.Show|\.ShowDialog\s*\(|Thread\.Sleep", startup):
             results.append(file_finding("heavy-startup"))
 
-    if re.search(WRITES, code) and re.search(r"\b(for|foreach|while)\b", code) \
-            and not re.search(r"IsWorkshared|GetCheckoutStatus|[Ww]orkshar\w*\s*\(", code):
+    if re.search(WRITES, bare) and re.search(r"\b(for|foreach|while)\b", bare) \
+            and not re.search(r"IsWorkshared|GetCheckoutStatus|CheckoutElements|[Ww]orkshar\w*\s*\(", bare):
         results.append(file_finding("workshared-unchecked"))
 
-    results, hidden = apply_ignores(text, results)
+    results, hidden = apply_ignores(text, results, lang)
     if suppressed is not None:
         suppressed.extend(hidden)
     order = {"ERROR": 0, "WARN": 1, "NOTE": 2}
@@ -526,7 +809,7 @@ def main(argv=None):
                     report.append({"file": "%s [Python node %s]" % (path, node_id), "language": "dynamo",
                                    "findings": check_text(code, "dynamo", hidden), "suppressed": hidden})
                 continue
-            if re.search(r"db-check:\s*skip-file", text):
+            if re.search(r"db-check:\s*skip-file", comment_text(text, detect(path, text))):
                 report.append({"file": str(path), "language": None, "findings": [], "suppressed": [], "skipped": True})
                 continue
             if args.revit_only and not re.search(REVIT_CODE, text):
