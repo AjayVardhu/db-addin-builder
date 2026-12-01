@@ -5,7 +5,7 @@
 <h1 align="center">db.Addin Builder</h1>
 
 <p align="center">
-  <b>The Revit rules your AI assistant does not know.<br>Tools that do not crash Revit, undo in one step, speak the project's units and report exactly what changed.</b>
+  <b>The Revit rules your AI assistant does not know.<br>Plan, build, check and fix Revit tools with any AI assistant, from idea to release.</b>
 </p>
 
 <p align="center">
@@ -23,7 +23,7 @@
   <img src="https://img.shields.io/badge/version-0.7-12161D.svg" alt="Version 0.7">
 </p>
 
-db.Addin Builder is an open-source skill that teaches an AI assistant how Autodesk® Revit® behaves, so the tool it writes for you follows Revit's rules and not only the compiler's. It is for architects and BIM coordinators who have never coded, and for developers who ship add-ins to whole offices. It works in **C#, pyRevit and Dynamo**, for **Revit 2021 to 2027**, on **new tools, half-built tools and tools that already exist**.
+db.Addin Builder is an open-source skill that teaches an AI assistant how Autodesk® Revit® behaves, so the tool it writes for you follows Revit's rules and not only the compiler's: it does not crash Revit, undoes in one step, speaks the project's units and reports exactly what changed. It is for anyone who builds Revit tools with AI: architects, engineers and BIM coordinators writing their first script, BIM managers and computational designers automating their office, and developers who ship add-ins to whole offices. It works in **C#, pyRevit and Dynamo**, for **Revit 2021 to 2027**, on **new tools, half-built tools and tools that already exist**.
 
 - **15 rule cards** for what breaks inside Revit: one-step Undo, project units, floating windows and docked panels, workshared and cloud models, warning dialogs, progress and Cancel, picking, speed, model traps such as links, groups and design options, and the everyday BIM jobs of families, shared parameters and IFC export.
 - **It asks before it builds.** One question at a time, it tells you where in Revit to find the answer, and it suggests one when you do not know. No guessed Revit year, no guessed scope.
@@ -45,6 +45,30 @@ Ask an AI for a Revit tool and the code usually compiles. Then, inside Revit:
 - on a workshared model, half the elements are silently missed
 - on a big model Revit shows "Not Responding" and the user ends the process
 - it loads in Revit 2024 and fails in 2025
+
+### Even if you write add-ins for a living
+
+You would catch the obvious faults yourself. These are the quiet ones, which pass review, compile, and show up weeks later in someone else's model:
+
+- pyRevit's `with revit.Transaction(...)` does not tell your script when Revit refused the commit, in every release up to 7.1.0. The tool reports "13 changed" and nothing changed.
+- Your Esc handler catches `System.OperationCanceledException`. Revit throws its own type, so a user pressing Esc during a pick gets an error dialog.
+- `GetCheckoutStatus` said the element was free, but it reads the local copy. Another user borrowed it a minute ago, and the write fails half way through.
+- The CSV export records `doc.PathName` to match the file later. On a workshared model every user's local copy has its own path, so a colleague's file is refused.
+- The family reload overwrites the type values the project team set, because `IFamilyLoadOptions` was told to.
+- The tool points Revit at its own shared parameter file and never puts the user's back.
+- IFC export throws "no open transaction", while PDF and DWG export never needed one.
+- The docked panel is registered in a ribbon command: it works once, then "already registered".
+- `IntegerValue` is removed in 2026, `BuiltInParameterGroup` in 2025, and Revit 2027 ignores manifests in ProgramData. The add-in simply disappears from the ribbon.
+
+Each of these is a rule card with the symptom, the code an assistant usually writes, the right pattern in C# and pyRevit, its source in Autodesk's or pyRevit's documentation, and a check to run in Revit.
+
+### What a developer gets out of it
+
+- **A reviewer that knows Revit.** `db_check.py` finds these faults in `.cs`, `.py`, `.csproj` and Dynamo files, and runs as a GitHub Action on every pull request or as a pre-commit hook before every commit.
+- **One project for seven Revit years.** The C# starter builds for 2021 to 2027 (.NET Framework 4.8, .NET 8 and .NET 10) from one `.csproj`, and a reusable workflow builds it in CI with no Revit installed.
+- **Every card's C# compiled against seven API years** on every push, so a member that does not exist in a year shows up before a user meets it.
+- **An error decoder** for the messages Revit, pyRevit and Visual Studio actually print: cause, fix, card and source.
+- **An assistant that asks before it builds**: which Revit years, which pyRevit and engine, which scope, which window. No guessed versions.
 
 These are not coding mistakes. They are Revit rules a general assistant does not apply unless it is told. This skill tells it, checks its work with scripts, and makes it say what was really tested.
 
@@ -102,7 +126,7 @@ It runs the safety check, follows one real job from click to result, and gives f
 
 🩺 **Fix** - paste the error exactly as Revit shows it:
 
-> My tool shows "Starting a transaction from an external application running outside of API context is not permitted". Revit 2024, pyRevit.
+> My tool shows "Starting a transaction from an external application running outside of API context is not allowed". Revit 2024, pyRevit.
 
 It decodes the message, names the cause, changes only what the fix needs and tells you how to confirm it in Revit.
 
@@ -124,9 +148,23 @@ You get one run from click to result, the risks and the first test.
 
 > Build it.
 
-It starts from the tested pyRevit starter, runs the safety check and gives you whole files with exact folder paths.
+It starts from the pyRevit starter, which already follows the cards, runs the safety check and gives you whole files with exact folder paths.
 
 ✅ **4. Test** - run it in Revit on a test model and paste back what you see. Read-only first, then the version that writes.
+
+### For developers
+
+🧱 **Add to an add-in you ship** - name the years and the shape:
+
+> Add a docked panel to our C# add-in that lists unplaced rooms and selects them on click. It ships for Revit 2024 to 2026.
+
+It asks what it cannot read from your `.csproj` and `.addin`, registers the panel at startup, keeps every model change behind an external event, and checks the members exist in each year.
+
+🚦 **Guard your pull requests** - let the checker review every change:
+
+> Add the db-check GitHub Action to this repository and fix what it finds.
+
+It adds the Action pinned to a release, runs the check, and fixes the findings with the card each one comes from.
 
 ## How it works
 
@@ -152,7 +190,7 @@ You never have to follow every stage. Start wherever you are; the skill does tha
 | 🏗️ [**Architecture**](skills/db-addin-builder/references/architecture.md) | Structure a team tool or product: logic apart from Revit calls, startup, data, settings, events, one codebase for every Revit year |
 | 🎨 [**UI/UX design**](skills/db-addin-builder/references/ux-patterns.md) | Choose a dialog, a floating window or a docked panel like Properties ([card 15](skills/db-addin-builder/references/docked-panels.md)), and design it from a screen your users already know in Revit, start from a ready dialog with a preview, then improve it with their feedback ([rules](skills/db-addin-builder/references/ux-defaults.md)) |
 | 🖼️ [**UI/UX review**](skills/db-addin-builder/references/ux-review.md) | Score a screenshot or XAML against 20 checks and get exact before-and-after changes |
-| 🛠️ [**Build**](skills/db-addin-builder/SKILL.md) | Get code from tested starters, checked by the safety script before you see it |
+| 🛠️ [**Build**](skills/db-addin-builder/SKILL.md) | Get code from starters that already follow the cards, checked by the safety script before you see it |
 | 🧩 [**Continue**](skills/db-addin-builder/SKILL.md#0-start-where-the-user-is) | Extend a half-built or existing tool without breaking what already works |
 | 🩺 [**Debug**](skills/db-addin-builder/references/errors.md) | Decode an error from Revit, pyRevit, Visual Studio or a build: cause, fix and a check |
 | 🔍 [**Review**](skills/db-addin-builder/references/review.md) | Rank findings by harm to the user and the model, with a clear verdict |
