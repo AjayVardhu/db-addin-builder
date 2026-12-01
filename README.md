@@ -143,6 +143,7 @@ You never have to follow every stage. Start wherever you are; the skill does tha
 
 | Stage | Use it to... |
 |---|---|
+| ❓ [**Ask first**](skills/db-addin-builder/references/ask-first.md) | Before planning or building, the assistant asks for the facts it would otherwise guess, one question at a time, tells you where in Revit to find the answer, and suggests one when you do not know |
 | 💡 [**Idea**](skills/db-addin-builder/references/plan-review.md) | Decide whether a tool is worth building, or whether Revit or your office already does the job |
 | 🧰 [**Common jobs**](skills/db-addin-builder/references/recipes.md) | Start from the nearest of 13 everyday jobs (renumber, set a parameter, sheets from a list, batch export...), with a one-message tool brief and the trap particular to each; examples for architecture, structure and MEP |
 | 🧭 [**Plan**](skills/db-addin-builder/references/plan-review.md) | Choose pyRevit, C#, Dynamo or a no-install route; one run from click to result; the risks and the first test |
@@ -156,6 +157,7 @@ You never have to follow every stage. Start wherever you are; the skill does tha
 | 📊 [**Excel and CSV**](skills/db-addin-builder/references/data-exchange.md) | Export a list, edit it in Excel and bring it back safely |
 | 🔁 [**Upgrade**](skills/db-addin-builder/references/upgrade.md) | Move a Dynamo graph to pyRevit or C#, or a tool to a newer Revit year |
 | 🚀 [**Release**](skills/db-addin-builder/references/versions.md) | Build for each Revit year, install for an office, and state which years have evidence |
+| 🧩 [**Tool versions**](skills/db-addin-builder/references/tool-versions.md) | Which pyRevit release, Python engine, Dynamo and Visual Studio go with which Revit year, each row with its source, and what to do when yours is not listed |
 | 🧱 [**Stuck**](skills/db-addin-builder/references/verify-and-resume.md) | Cross-check, test the likeliest causes, continue the safe parts and hand over cleanly |
 
 ## Rule cards
@@ -213,7 +215,7 @@ Every card carries evidence per Revit year, and a level is never rounded up:
 |---|---|
 | **Ran in Revit** | Revit 2024.3, pyRevit 6.5.4, IronPython 2.7.12 (28 Nov 2026): the read-only starter (doors with no Mark); card 2, 13 doors changed as one Undo entry; card 3, typed lengths read correctly in metric and imperial projects. |
 | **Compiles** | The C# of cards 1 to 7, 9, 10 and 11, the API members named on the common jobs page, the data exchange page and the generated C# starter, for every year 2021 to 2027, on every push. The starter's installer also runs on GitHub's Windows machines. |
-| **Tested outside Revit** | The CSV helpers and the interface helper (`dbui.py`) in IronPython 2.7.12 and CPython 3, the CSV helper also in .NET Framework 4.8 and .NET 8; the dialog's XAML loaded by WPF; the dialog starter's logic with Revit replaced by stand-ins; all five scripts; the modeless test window's logic with Revit replaced by stand-ins. |
+| **Tested outside Revit** | The pyRevit starters and helpers parse, and the interface and environment helpers run, in IronPython 2.7.12, IronPython 3.4.2, CPython 3.8 and CPython 3.12 on every push; the CSV helpers in IronPython 2.7.12 and CPython 3, the CSV helper also in .NET Framework 4.8 and .NET 8; the dialog's XAML loaded by WPF; the dialog starter's logic with Revit replaced by stand-ins; all five scripts; the modeless test window's logic with Revit replaced by stand-ins. |
 
 **Next to be run in Revit.** These are built, compile or pass their tests outside Revit, and have a written Revit test ready. Results are added to [TESTING.md](TESTING.md) as each one runs:
 

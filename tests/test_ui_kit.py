@@ -164,7 +164,8 @@ class WindowStarter(unittest.TestCase):
         pyrevit = N(revit=N(doc=N(IsWorkshared=False)), DB=db,
                     forms=N(WPFWindow=Window, alert=lambda *a, **k: self.alerts.append(a)),
                     script=N(get_output=lambda: out, exit=leave))
-        compat = N(find_param=lambda el, key: el.param, id_value=lambda i: i)
+        compat = N(find_param=lambda el, key: el.param, id_value=lambda i: i,
+                   environment_note=lambda: getattr(self, "note", ""))
         real_settings = dbui.Settings
         with patch.dict(sys.modules, {"pyrevit": pyrevit, "dbcompat": compat}), \
                 patch.object(dbui, "choose_scope", lambda title: (elements, "selection") if elements else (None, None)), \
@@ -194,6 +195,14 @@ class WindowStarter(unittest.TestCase):
         self.assertEqual([(t.name, t.state) for t in self.transactions], [("Set Comments on elements", "committed")])
         self.assertIn("**Changed:** 3  |  **Skipped:** 0  |  Scope: selection", self.output)
         self.assertEqual(settings.get("value"), "NEW")
+
+    def test_result_names_the_setup_when_it_is_not_the_reference_one(self):
+        self.note = "Running in Revit 2026 | pyRevit 7.1.0 | IronPython 2.7.12."
+        self.run_script(["", "", ""], lambda window: window.ok_click(None, None))
+        self.assertEqual(self.output[-1], "*Running in Revit 2026 | pyRevit 7.1.0 | IronPython 2.7.12.*")
+        self.note = ""                                                     # the reference setup: no extra line
+        self.run_script(["", "", ""], lambda window: window.ok_click(None, None))
+        self.assertEqual(self.output[-1], "One Ctrl+Z undoes this whole change.")
 
     def test_cancel_changes_nothing(self):
         settings = self.run_script(["a", "b", "c"], lambda window: None, remembered="LAST")

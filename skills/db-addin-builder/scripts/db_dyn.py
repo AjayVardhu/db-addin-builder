@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import db_check  # noqa: E402
 
 # Dynamo release -> the Revit year it ships with. From the Dynamo Primer "Host Integration Map".
-SHIPS_WITH = [((2, 13), (2, 16), "2023"), ((2, 17), (2, 19), "2024"), ((3, 0), (3, 3), "2025"),
+SHIPS_WITH = [((2, 5), (2, 6), "2021"), ((2, 10), (2, 12), "2022"), ((2, 13), (2, 16), "2023"), ((2, 17), (2, 19), "2024"), ((3, 0), (3, 3), "2025"),
               ((3, 4), (3, 7), "2026"), ((4, 0), (4, 99), "2027")]
 
 ENGINE_NOTES = {

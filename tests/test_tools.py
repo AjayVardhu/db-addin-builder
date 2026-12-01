@@ -509,7 +509,8 @@ class DynamoInventory(unittest.TestCase):
             self.db_dyn.inventory('{"Name": "no nodes"}')
 
     def test_revit_year_for_a_dynamo_version(self):
-        for version, year in (("2.13.1.3887", "2023"), ("2.19.3.6394", "2024"), ("3.0.3.7597", "2025"),
+        for version, year in (("2.5.2.7915", "2021"), ("2.6.1.8786", "2021"), ("2.10.1.3976", "2022"),
+                              ("2.12.1.8246", "2022"), ("2.13.1.3887", "2023"), ("2.19.3.6394", "2024"), ("3.0.3.7597", "2025"),
                               ("3.3.2.11986", "2025"), ("3.4.1.7055", "2026"), ("4.0.2.3852", "2027"), ("2.7.0.8544", "")):
             self.assertEqual(self.db_dyn.revit_year(version), year, version)
 
