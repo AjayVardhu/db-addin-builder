@@ -2,6 +2,10 @@
 
 All notable changes to db.Addin Builder. Dates are when the change reached `main`. Evidence levels for every card are in [TESTING.md](TESTING.md); this file lists what changed, not what is proven.
 
+## Unreleased
+
+- README shortened from 320 to 158 lines with the same facts: one install block, a quickstart table, the stage list moved to SKILL.md, and the full "next to be run" list kept in TESTING.md and the test session (#23).
+
 ## 0.7.0 - 1 December 2026
 
 Docked panels, cloud models and an audit of every card, before the release:
