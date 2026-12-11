@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="assets/brand/logo.png" alt="" width="96" height="96">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/lockup-dark.png">
+    <img src="assets/brand/lockup-light.png" alt="db. Addin Builder" width="464" height="88">
+  </picture>
 </p>
 
 <h1 align="center">db.Addin Builder</h1>
@@ -19,8 +22,8 @@
 <p align="center">
   <a href="https://github.com/AjayVardhu/db-addin-builder/actions/workflows/checks.yml"><img src="https://github.com/AjayVardhu/db-addin-builder/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
-  <a href="#honest-status"><img src="https://img.shields.io/badge/C%23%20compile%20coverage-Revit%202021%E2%80%932027-FFB800.svg" alt="C# compile coverage: Revit 2021 to 2027"></a>
-  <img src="https://img.shields.io/badge/version-0.8-12161D.svg" alt="Version 0.8">
+  <a href="#honest-status"><img src="https://img.shields.io/badge/C%23%20compile%20coverage-Revit%202021%E2%80%932027-2FA898.svg" alt="C# compile coverage: Revit 2021 to 2027"></a>
+  <img src="https://img.shields.io/badge/version-0.8-1F3D34.svg" alt="Version 0.8">
 </p>
 
 db.Addin Builder is an open-source skill that teaches an AI assistant how Autodesk® Revit® behaves, so the tool it writes follows Revit's rules and not only the compiler's. It is for anyone who builds Revit tools with AI: architects, engineers and BIM coordinators writing their first script, BIM managers and computational designers automating their office, and developers who ship add-ins to whole offices. **C#, pyRevit and Dynamo · Revit 2021 to 2027 · new, half-built or existing tools.**

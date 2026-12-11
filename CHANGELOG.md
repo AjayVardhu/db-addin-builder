@@ -15,6 +15,7 @@ Moving to newer Revit years, releasing a tool, and two quiet faults of pyRevit's
 - SKILL.md routes "moving to a newer Revit year" and "sharing or releasing" to the new pages; the upgrade, version, debugging and architecture pages point to them.
 - Test session: T1 says what the end of the report looks like in the reference setup.
 - Roadmap: the Revit 2024 test session moves to 0.9.
+- New brand identity: the db. mark with the product name beside it. README header for light and dark themes, social preview, banner and square logo are built from the master marks in `assets/brand/mark/` by `tools/make_brand.py`; the rules are in `assets/brand/README.md`.
 - README shortened from 320 to 158 lines with the same facts: one install block, a quickstart table, the stage list moved to SKILL.md, and the full "next to be run" list kept in TESTING.md and the test session (#23).
 
 ## 0.7.0 - 1 December 2026
