@@ -83,7 +83,7 @@ If unsure, ask one question: "Who else will run this, and on how many machines?"
 ## A9 - A real way to install, update and remove
 
 - **Symptom:** every machine has a different version. Users copy files by hand. An update needs IT on 50 machines.
-- **Right:** a version number shown in the tool (tooltip or About). One install method that puts the manifest and the files in the right per-year folders, and one documented way to remove them. A decided update path: a shared deployment folder, an installer rerun, or for pyRevit an extension folder or repository that every machine points to. Buttons that cannot work in the current context are disabled, with the reason in the tooltip (`IExternalCommandAvailability` in C#).
+- **Right:** a version number shown in the tool (tooltip or About). One install method that puts the manifest and the files in the right per-year folders, and one documented way to remove them. A decided update path: a shared deployment folder, an installer rerun, or for pyRevit an extension folder or repository that every machine points to. Buttons that cannot work in the current context are disabled, with the reason in the tooltip (`IExternalCommandAvailability` in C#). The routes, the package and the release checks are in references/release.md.
 - **Verify:** install on a clean machine following only the written steps. Update it. Uninstall it. Revit starts cleanly after each.
 
 ## Reporting an architecture review

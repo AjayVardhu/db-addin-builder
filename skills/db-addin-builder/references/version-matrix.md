@@ -2,7 +2,7 @@
 
 **Status:** From docs (checked 27 November 2026 against the Revit 2026 and 2027 API "What's New" pages and the pyRevit source). Rows marked (verify) should be confirmed in the Revit API "What's New" page or an API diff for that year before relying on them.
 
-Use this file whenever the supported Revit years are known, or when the user says "any version".
+Use this file whenever the supported Revit years are known, or when the user says "any version". To move an existing tool into Revit 2025, 2026 or 2027, continue with references/migration.md: what each of those years changes, what to do, and the source of each fact.
 
 ## What changed, by year
 

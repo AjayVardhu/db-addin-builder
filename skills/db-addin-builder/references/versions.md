@@ -112,6 +112,8 @@ One manifest per Revit year. The `<Assembly>` path points to that year's build. 
 
 Revit 2027 no longer reads the ProgramData folder: a manifest left there is ignored and the add-in is simply missing from the ribbon. The Program Files folder is `Autodesk\Revit\Addins\2027`, not the `Revit 2027` install folder. For a tool one person installs for themselves, use the per-user folder in every year. The bundle folder moves the same way, from `C:\ProgramData\Autodesk\ApplicationPlugins` to `C:\Program Files\Autodesk\ApplicationPlugins`. An installer that asks Revit for the folder gets the new one in 2027: `Application.AllUsersAddinsLocation` returns the Program Files path there, so never hard-code the ProgramData path. Source: [Autodesk developer blog, Revit 2027 SDK](https://blog.autodesk.io/revit-2027-sdk-net-10-api-changes-and-additions/).
 
+Handing the add-in to other people, the question Revit asks about an unsigned add-in, and signing: references/release.md.
+
 ## pyRevit
 
 pyRevit scripts are not compiled per Revit year, but the API underneath still changes. The same ElementId and removed-member rules apply. See references/pyrevit.md.

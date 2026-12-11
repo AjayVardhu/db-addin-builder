@@ -51,7 +51,7 @@ The two starters changed since they last passed (they now find parameters in any
 
 1. Click **Doors Without Mark** with nothing selected.
    Expected: a small list "Nothing is selected. Work on:" with three choices: "Pick elements now", "Active view (N doors)", "Whole model (N doors)". Choose **Whole model**.
-   Expected: a report with a count of doors checked and doors with an empty Mark. The model is not changed.
+   Expected: a report with a count of doors checked and doors with an empty Mark. The model is not changed. The report ends with the counts: in Revit 2024 with pyRevit 6.5 and IronPython 2.7 no line starting "Running in" follows them. If such a line appears, copy it into the result.
 1a. Click **Doors Without Mark** again with nothing selected and press **Esc** on the list.
    Expected: nothing happens, no error in the output window.
 1b. Click it once more, choose **Pick elements now**, select 2 doors and a wall, click **Finish**.

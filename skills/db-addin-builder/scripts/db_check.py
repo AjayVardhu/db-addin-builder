@@ -165,6 +165,13 @@ LINE_RULES = [
      "sys.platform is 'cli' only in IronPython 2.7. IronPython 3 reports 'win32', so the test misses it.",
      "Test '.net' in sys.version.lower(), as pyRevit itself does. See references/tool-versions.md.",
      r"sys\.version\b"),
+    ("py2-json-dumps", "8 pyRevit", "WARN", ("pyrevit",),
+     r"\bjson\.dumps?\s*\(",
+     "json.dumps and json.dump fail in pyRevit's default engine (IronPython 2.7.12) when the data holds an "
+     "accented or non-Latin letter, such as a family, view or sheet name. The tool works on the test model "
+     "and stops on the first project with such a name.",
+     "Write the text with dbui.to_json(value) from the starter's lib/dbui.py (json.load and json.loads read it "
+     "back), or switch the script to CPython with '#! python3'. See references/pyrevit.md.", None),
     ("builtin-param-by-name", "Rule 11 Languages", "WARN", ALL,
      r"LookupParameter\s*\(\s*[\"'](Mark|Comments|Type Mark|Type Comments|Level|Base Level|Top Level|Area|Volume|Length|Width|Height|Description|Phase Created|Phase Demolished|Family|Type|Family and Type|Workset|Sheet Number|Sheet Name)[\"']",
      "Revit's own parameter looked up by its English name. Revit translates these names, so the tool finds "
@@ -200,6 +207,12 @@ FILE_RULES_DOC = [
      "pyRevit engine (IronPython 2.7) fails on it when that line runs.",
      "super(MyWindow, self), from __future__ import print_function, io.open(..., encoding=...), "
      "check os.path.isdir first, catch IOError / OSError; or switch the script to CPython with '#! python3'."),
+    ("py2-int-division", "8 pyRevit", "WARN",
+     "Two whole numbers are divided with /. In pyRevit's default engine (IronPython 2.7) that drops the "
+     "fraction: 1 / 2 is 0. A percentage, an average or a progress value comes out as 0 or rounded down, "
+     "and no error is shown.",
+     "Write float(a) / b (or 100.0 * a / b), or put 'from __future__ import division' at the top of the "
+     "script. Write // where a whole-number result is meant. See references/tool-versions.md."),
     ("unknown-forms-member", "8 pyRevit", "WARN",
      "A pyrevit.forms member that is not on the confirmed list. Assistants often invent these.",
      "Check it exists in the installed pyRevit, or use a member listed in references/pyrevit.md."),
@@ -329,6 +342,88 @@ def _module_is_py3_only(name):
     return name in PY3_ONLY_MODULES or name.split(".")[0] in PY3_ONLY_MODULES
 
 
+INT_CALLS = ("len", "int", "ord", "hash")
+INT_OPS = (ast.Add, ast.Sub, ast.Mult, ast.FloorDiv, ast.Mod)
+
+
+def _is_int(node, names):
+    """True when the expression is certainly a whole number in Python 2: a whole-number literal, len(...),
+    int(...), a .NET .Count, a name from `names`, or + - * // % of those."""
+    if isinstance(node, ast.Constant):
+        return type(node.value) is int
+    if isinstance(node, ast.Name):
+        return node.id in names
+    if isinstance(node, ast.Call):
+        return isinstance(node.func, ast.Name) and node.func.id in INT_CALLS
+    if isinstance(node, ast.Attribute):
+        return node.attr == "Count"
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.USub, ast.UAdd)):
+        return _is_int(node.operand, names)
+    if isinstance(node, ast.BinOp) and isinstance(node.op, INT_OPS):
+        return _is_int(node.left, names) and _is_int(node.right, names)
+    return False
+
+
+def _target_names(target):
+    return [n.id for n in ast.walk(target) if isinstance(n, ast.Name)]
+
+
+def whole_number_names(tree):
+    """Names that only ever hold whole numbers: a range() or enumerate() counter, or a name that is
+    only assigned whole-number expressions. A name that is also an argument, or is assigned anything
+    else anywhere in the file, is left out."""
+    assigned = {}          # name -> list of value nodes (None: not a whole number for sure)
+
+    def note(name, value):
+        assigned.setdefault(name, []).append(value)
+
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.For, ast.comprehension)):
+            source, target = node.iter, node.target
+            call = source.func.id if isinstance(source, ast.Call) and isinstance(source.func, ast.Name) else None
+            counter = None
+            if call in ("range", "xrange") and isinstance(target, ast.Name):
+                counter = target
+            elif call == "enumerate" and isinstance(target, ast.Tuple) and target.elts \
+                    and isinstance(target.elts[0], ast.Name):
+                counter = target.elts[0]
+            for name in _target_names(target):
+                note(name, ast.Constant(value=0) if counter is not None and name == counter.id else None)
+        elif isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    note(target.id, node.value)
+                else:
+                    for name in _target_names(target):
+                        note(name, None)
+        elif isinstance(node, ast.AugAssign) and isinstance(node.target, ast.Name):
+            note(node.target.id, node.value if isinstance(node.op, INT_OPS) else None)
+        elif isinstance(node, ast.arguments):
+            for arg in node.args + node.kwonlyargs + getattr(node, "posonlyargs", []) + \
+                    [a for a in (node.vararg, node.kwarg) if a is not None]:
+                note(arg.arg, None)
+        elif isinstance(node, (ast.With, ast.ExceptHandler, ast.Import, ast.ImportFrom, ast.Global)):
+            for inner in ast.walk(node):
+                if isinstance(inner, ast.withitem) and inner.optional_vars is not None:
+                    for name in _target_names(inner.optional_vars):
+                        note(name, None)
+            if isinstance(node, ast.ExceptHandler) and node.name:
+                note(node.name, None)
+            if isinstance(node, (ast.Import, ast.ImportFrom)):
+                for alias in node.names:
+                    note((alias.asname or alias.name).split(".")[0], None)
+            if isinstance(node, ast.Global):
+                for name in node.names:
+                    note(name, None)
+    names = set()
+    while True:
+        grown = {name for name, values in assigned.items()
+                 if all(v is not None and _is_int(v, names) for v in values)}
+        if grown == names:
+            return names
+        names = grown
+
+
 def py3_only(text):
     """(rule, line, what) for each Python 3 only construct, or None when the code does not parse
     as Python 3 (then it is Python 2 code and the line patterns are used instead)."""
@@ -354,6 +449,7 @@ def py3_only(text):
         found.append((rule, node.lineno, what))
 
     match_type = getattr(ast, "Match", ())
+    whole = whole_number_names(tree)
     for node in ast.walk(tree):
         if isinstance(node, ast.JoinedStr):
             add("py2-fstring", node, "f\"...\"")
@@ -389,6 +485,9 @@ def py3_only(text):
             add("py2-syntax", node, "dictionary unpacking ({**a})")
         elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.MatMult):
             add("py2-syntax", node, "@ operator")
+        elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div) and "division" not in future \
+                and _is_int(node.left, whole) and _is_int(node.right, whole):
+            add("py2-int-division", node, "whole number / whole number")
         elif isinstance(node, (ast.Import, ast.ImportFrom)) and node.lineno not in guarded:
             names = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module or ""]
             if isinstance(node, ast.ImportFrom) and node.level:
@@ -671,7 +770,7 @@ def check_text(text, lang, suppressed=None):
                 results.append(finding(rule_id, card, severity, number, message, fix))
 
     for rule_id, number, what in tree_findings or []:
-        if rule_id == "py2-call":
+        if rule_id in FILE_RULE:
             item = file_finding(rule_id, number)
         else:
             _, card, severity, _, _, message, fix, _ = by_id[rule_id]

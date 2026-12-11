@@ -23,6 +23,8 @@ PROBES = [
     ("Keyword-only arguments `def f(*, a)`", "def f(*, a):\n    return a\nassert f(a=1) == 1"),
     ("`print \"text\"` without brackets", 'print ""'),
     ("`1 / 2` gives 0.5 (not 0)", "assert 1 / 2 == 0.5"),
+    ("`1 / 2` gives 0.5 after `from __future__ import division`",
+     "from __future__ import division\nassert 1 / 2 == 0.5\nassert 7 // 2 == 3"),
     ("`import pathlib`", "import pathlib"),
     ("`async def`", "async def f():\n    pass"),
     ("Walrus `(y := 2)`", "assert (y := 2) == 2"),
@@ -57,12 +59,13 @@ def expect(label_start, wanted):
 
 # Only what a source states is asserted. Everything else is recorded as found.
 expect("`\"{}\".format", True)
+expect("`1 / 2` gives 0.5 after", True)       # Python 2.2 and later: PEP 238
 if sys.version_info[0] == 2:
-    for start in ("f-string", "Type hints", "Variable annotation", "`nonlocal`", "`import pathlib`", "`1 / 2`"):
+    for start in ("f-string", "Type hints", "Variable annotation", "`nonlocal`", "`import pathlib`", "`1 / 2` gives 0.5 (not 0)"):
         expect(start, False)
     expect("`print", True)
 else:
-    for start in ("f-string", "Type hints", "`nonlocal`", "`1 / 2`"):      # IronPython 3.4.0 release notes: f-strings
+    for start in ("f-string", "Type hints", "`nonlocal`", "`1 / 2` gives 0.5 (not 0)"):      # IronPython 3.4.0 release notes: f-strings
         expect(start, True)
     expect("`print", False)
 if not iron and sys.version_info >= (3, 8):

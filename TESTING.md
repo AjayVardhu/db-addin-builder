@@ -226,6 +226,13 @@ Checked with the C# compiler and stand-in classes shaped like the documented Rev
 - `dbcompat.model_key` (central or cloud path for workshared and cloud models) runs with stand-ins in every engine (`tests/ipy_env.py`); the CSV round trip uses it, so an export by a colleague from the same central model is accepted. Not run on a workshared or cloud model.
 - Card 4 has a pyRevit pattern; cards 1 to 6 have their sources listed. Checker: `dockable-pane-not-at-startup`, `dockable-pane-random-id`, `dockable-pane-no-guard`. Decoder: five messages for cards 12, 14 and 15.
 
+### 11 Dec 2026 - 0.8.0: migration and release pages, two IronPython checks, public release build
+
+- `references/migration.md` (moving a tool to Revit 2025, 2026 or 2027) and `references/release.md` (sharing and releasing a tool): From docs and From source; every row names its source. Nothing on either page was run in Revit 2025, 2026 or 2027. The C# they point to (starter, cards) is the code that already compiles for 2021 to 2027.
+- Safety check `py2-int-division` and `py2-json-dumps`, decoder entry `json-dumps-non-ascii`: the behaviour behind them is run on every push in IronPython 2.7.12 outside Revit (`tests/engine_probe.py`: `1 / 2` is 0, and 0.5 after `from __future__ import division`; `tests/ipy_dbui.py`: `json.dumps` fails on accented text). The rules themselves: 6 tests in `tests/test_tools.py`, and the skill's own starters and helpers stay clean under them.
+- C# starter, `-p:PublicRelease=true`: on GitHub's Windows machines, for R24 and R27, the package is built over a debug build and checked: no `.pdb` file in the package, no `.pdb` path inside the DLL, installer and manifest present. Not loaded in Revit.
+- Test T1 in `revit-tests/TEST-SESSION.md` now says what the end of the report looks like in the reference setup (no "Running in" line).
+
 ## Revit tests waiting for a session (Phase 2 and 3)
 
 The steps, with the expected result of each, are in `revit-tests/TEST-SESSION.md`. GitHub builds both downloads on every push: `MyTools-pyRevit-tests` (from `tools/make_test_extension.py`) and `DbTestAddin-Revit2024`.

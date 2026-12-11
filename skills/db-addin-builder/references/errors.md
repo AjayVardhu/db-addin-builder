@@ -38,6 +38,7 @@ Evidence: `From docs` = in Autodesk or pyRevit documentation or source. `From fo
 | Found conflicts between different versions of "System.Drawing" that could not be resolved. | Build warning about conflicting versions of System.Drawing or Microsoft.VisualBasic | references/debugging.md | Reproduced in a build |
 | The collector does not have a filter applied. Extraction or iteration of elements is no... | A FilteredElementCollector was read before any filter was applied | references/speed.md (card 10) | From docs |
 | ordinal not in range(128) | Text with accents or non-Latin letters written to a file opened the Python 2 way | references/data-exchange.md | Ran in IronPython 2.7.12 |
+| 'unknown' codec can't decode byte 0xfc | json.dumps or json.dump fails on text with accents or non-Latin letters | references/pyrevit.md (card 8) | Ran in IronPython 2.7.12 |
 | Autodesk.Revit.Exceptions.ArgumentException: The symbol is not active. Parameter name: ... | Family type placed before it was activated | references/families.md (card 12) | From docs |
 | The document is currently modifiable! Close the transaction before calling EditFamily. | EditFamily called while a transaction is open | references/families.md (card 12) | From docs |
 | Modifying  is forbidden because the document has no open transaction. (IFC export) | IFC export without an open transaction | references/ifc-export.md (card 14) | From docs |
@@ -295,6 +296,15 @@ Evidence: `From docs` = in Autodesk or pyRevit documentation or source. `From fo
 - **Card:** references/data-exchange.md
 - **Check in Revit:** Put an accented letter in one element's Comments, export, and open the file in Excel: the letter shows correctly and every row is there.
 - **Source:** https://docs.python.org/2.7/library/codecs.html#codecs.open (Ran in IronPython 2.7.12)
+
+## json.dumps or json.dump fails on text with accents or non-Latin letters (`json-dumps-non-ascii`)
+
+- **Where:** pyRevit with the default IronPython 2.7 engine, saving settings or data as JSON
+- **Cause:** In IronPython 2.7.12 json.dumps and json.dump fail when the data holds a letter outside ASCII: an accented family, view, sheet or user name, a degree sign, non-Latin text. The same script works on a model whose names are plain English, so the fault appears late, on a real project.
+- **Fix:** Write the JSON text with dbui.to_json(value) from the starter's lib/dbui.py and save it with io.open(path, 'w', encoding='utf-8'). Reading is not affected: json.load and json.loads work. The safety check reports this as py2-json-dumps.
+- **Card:** references/pyrevit.md (card 8)
+- **Check in Revit:** Put an accented letter in a value the tool saves (a view name such as 'Geprüft'), run the tool twice: the second run reads the saved value back unchanged.
+- **Source:** https://github.com/AjayVardhu/db-addin-builder/blob/main/tests/ipy_dbui.py (Ran in IronPython 2.7.12)
 
 ## Family type placed before it was activated (`symbol-not-active`)
 

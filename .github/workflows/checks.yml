@@ -208,6 +208,24 @@ jobs:
           name: DbTestAddin-Revit2024
           path: out/DbTestAddin/dist/
           if-no-files-found: error
+      # After the download above is kept: the package for other people. Built over the debug build on
+      # purpose, to prove the switch rebuilds the DLL and that no .pdb from the earlier build gets in.
+      - name: Public release package has no debug file and no build-machine paths
+        if: matrix.revit == 'R24' || matrix.revit == 'R27'
+        shell: pwsh
+        run: |
+          $year = "20" + "${{ matrix.revit }}".Substring(1)
+          $dist = "out/DbTestAddin/dist/Revit $year"
+          if (-not (Get-ChildItem $dist -Recurse -Filter *.pdb)) { Write-Error "expected the debug package to hold a .pdb before the switch"; exit 1 }
+          dotnet build out/DbTestAddin/DbTestAddin.csproj -c ${{ matrix.revit }} -p:RevitApiFromNuGet=true -p:PublicRelease=true -warnaserror "-t:Package"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem $dist -Recurse -File | ForEach-Object { Write-Output $_.FullName }
+          if (Get-ChildItem $dist -Recurse -Filter *.pdb) { Write-Error "a .pdb file is in the public package"; exit 1 }
+          $dll = "$dist/DbTestAddin/DbTestAddin.dll"
+          if (-not (Test-Path $dll)) { Write-Error "no DLL in the public package"; exit 1 }
+          $text = [System.Text.Encoding]::GetEncoding(28591).GetString([System.IO.File]::ReadAllBytes($dll))
+          if ($text.Contains(".pdb")) { Write-Error "the DLL still names a .pdb file (a path from the build machine)"; exit 1 }
+          if (-not (Test-Path "$dist/Install.cmd") -or -not (Test-Path "$dist/DbTestAddin.addin")) { Write-Error "installer or manifest missing"; exit 1 }
 
   # The safety check as a GitHub Action, run on this repository's own starter files (must be clean),
   # and the pre-commit hook, run for real on a file with a known fault (must stop the commit).

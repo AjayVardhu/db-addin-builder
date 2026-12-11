@@ -29,10 +29,11 @@ from pathlib import Path              # not in the 2.7 standard library
 import numpy, pandas                  # not available in IronPython
 forms.show_message("Done")            # invented function
 forms.select_elements(...)            # invented function
+percent = 100 * done / len(doors)     # whole numbers divide to a whole number in Python 2.7: 0, 0, 0 ... 100
 json.dumps({"note": u"Gepr\u00fcft"})    # fails on accented text in IronPython 2.7.12: "'unknown' codec can't decode byte"
 ```
 
-For the last one, write JSON with `dbui.to_json(value)` from `lib/dbui.py` (reading with `json.load` is fine), or keep the text ASCII. Reproduced in IronPython 2.7.12 outside Revit by this project's checks.
+For the division, write `100.0 * done / len(doors)` or put `from __future__ import division` at the top of the script (the safety check reports `py2-int-division`). For the last one, write JSON with `dbui.to_json(value)` from `lib/dbui.py` (reading with `json.load` is fine), or keep the text ASCII. Reproduced in IronPython 2.7.12 outside Revit by this project's checks.
 
 ## Right pattern - IronPython 2.7
 

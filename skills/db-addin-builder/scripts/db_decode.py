@@ -504,6 +504,26 @@ ERRORS = [
                   "range(128)",
     },
     {
+        "id": "json-dumps-non-ascii",
+        "title": "json.dumps or json.dump fails on text with accents or non-Latin letters",
+        "patterns": [r"'unknown' codec can't decode byte", r"json[\\/]encoder\.py", r"\bjson\.dumps?\b",
+                     r"json[\s\S]{0,600}'ascii' codec can't encode character",
+                     r"encoder\.py[\s\S]{0,600}codec can't (?:en|de)code"],
+        "where": "pyRevit with the default IronPython 2.7 engine, saving settings or data as JSON",
+        "cause": "In IronPython 2.7.12 json.dumps and json.dump fail when the data holds a letter outside ASCII: "
+                 "an accented family, view, sheet or user name, a degree sign, non-Latin text. The same script "
+                 "works on a model whose names are plain English, so the fault appears late, on a real project.",
+        "fix": "Write the JSON text with dbui.to_json(value) from the starter's lib/dbui.py and save it with "
+               "io.open(path, 'w', encoding='utf-8'). Reading is not affected: json.load and json.loads work. "
+               "The safety check reports this as py2-json-dumps.",
+        "card": "references/pyrevit.md (card 8)",
+        "check": "Put an accented letter in a value the tool saves (a view name such as 'Gepr\u00fcft'), run the "
+                 "tool twice: the second run reads the saved value back unchanged.",
+        "source": "https://github.com/AjayVardhu/db-addin-builder/blob/main/tests/ipy_dbui.py",
+        "evidence": "Ran in IronPython 2.7.12",
+        "sample": "json.dumps(settings): 'unknown' codec can't decode byte 0xfc",
+    },
+    {
         "id": "symbol-not-active",
         "title": "Family type placed before it was activated",
         "patterns": [r"symbol is not active"],
