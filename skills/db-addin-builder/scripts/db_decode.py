@@ -510,7 +510,9 @@ ERRORS = [
                      r"json[\s\S]{0,600}'ascii' codec can't encode character",
                      r"encoder\.py[\s\S]{0,600}codec can't (?:en|de)code"],
         "where": "pyRevit with the default IronPython 2.7 engine, saving settings or data as JSON",
-        "cause": "In IronPython 2.7.12 json.dumps and json.dump fail when the data holds a letter outside ASCII: "
+        "cause": "In IronPython 2.7.12 json.dumps and json.dump fail when the data holds a letter outside ASCII. "
+                 "An accented Latin letter gives \"'unknown' codec can't decode byte\"; other scripts give "
+                 "\"'ascii' codec can't encode character\" from inside json. It happens with "
                  "an accented family, view, sheet or user name, a degree sign, non-Latin text. The same script "
                  "works on a model whose names are plain English, so the fault appears late, on a real project.",
         "fix": "Write the JSON text with dbui.to_json(value) from the starter's lib/dbui.py and save it with "
@@ -521,7 +523,8 @@ ERRORS = [
                  "tool twice: the second run reads the saved value back unchanged.",
         "source": "https://github.com/AjayVardhu/db-addin-builder/blob/main/tests/ipy_dbui.py",
         "evidence": "Ran in IronPython 2.7.12",
-        "sample": "json.dumps(settings): 'unknown' codec can't decode byte 0xfc",
+        "sample": "UnicodeDecodeError: 'unknown' codec can't decode byte 0xfc in position 3: Unable to translate "
+                  "bytes [FC] at index 3 from specified code page to Unicode.",
     },
     {
         "id": "symbol-not-active",

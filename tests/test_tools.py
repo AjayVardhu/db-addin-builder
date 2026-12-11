@@ -790,7 +790,8 @@ class IronPython2Traps(unittest.TestCase):
 
         def first(text):
             return db_decode.decode(text)[0][1]["id"]
-        self.assertEqual(first("json.dumps(settings): 'unknown' codec can't decode byte 0xfc"), "json-dumps-non-ascii")
+        self.assertEqual(first("UnicodeDecodeError: 'unknown' codec can't decode byte 0xfc in position 3: Unable to "
+                               "translate bytes [FC] at index 3 from specified code page to Unicode."), "json-dumps-non-ascii")
         self.assertEqual(first('  File "Lib\\json\\encoder.py", line 200, in encode\n'
                                "UnicodeEncodeError: 'ascii' codec can't encode character '\\u4E2D' in position 8: "
                                "ordinal not in range(128)"), "json-dumps-non-ascii")
