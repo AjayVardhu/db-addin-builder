@@ -21,8 +21,8 @@ People arrive at any stage, with anything from a rough idea to a failing tool. D
 | Code that fails, or an error message | A fix | Get the full error text, Revit year, engine or runtime, and what was selected. Decode the message first: run `python scripts/db_decode.py -` and paste it, or look it up in references/errors.md. Then find the first point where behavior leaves the intent, match it to a card and change only what the fix needs. |
 | Working code | A review | Follow references/review.md: run the safety check on the folder, walk one real job, rank findings by harm to the user and the model, and report in its format with a verdict. Edit the code only if asked. |
 | A screenshot or the code of a dialog, window, message or ribbon button | To know if it is good, or to improve it | Follow references/ux-review.md: score the checks you can see, mark the rest Not visible, and give exact before and after changes. Edit the code only if asked. |
-| A tool that works: a Dynamo graph, an old script or add-in | To move it to pyRevit or C#, or to a newer Revit year | Follow references/upgrade.md: record what it does now, take an inventory (`python scripts/db_dyn.py graph.dyn` for a Dynamo graph), move it, then compare the result with the record. |
-| A finished tool | To share or release it | references/versions.md for builds and install, references/architecture.md A5 to A9. State which Revit years have real evidence. |
+| A tool that works: a Dynamo graph, an old script or add-in | To move it to pyRevit or C#, or to a newer Revit year | Follow references/upgrade.md: record what it does now, take an inventory (`python scripts/db_dyn.py graph.dyn` for a Dynamo graph), move it, then compare the result with the record. For a move to Revit 2025, 2026 or 2027, work through that year's table in references/migration.md. |
+| A finished tool | To share or release it | Follow references/release.md: the route for who receives it, the package, the question Revit asks on first start, signing, and the checks before a release. references/versions.md for builds and install folders, references/architecture.md A5 to A9. State which Revit years have real evidence. |
 
 Rules for every stage:
 
@@ -67,10 +67,12 @@ Then write the target line from references/ask-first.md: what is known, and ever
 | Exporting to IFC, IFC export settings, or a batch IFC export | references/ifc-export.md |
 | Moving a Dynamo graph to pyRevit or C#, or an existing tool to a newer Revit year | references/upgrade.md |
 | More than one Revit year, "any version", or a member that may not exist in the target year | references/version-matrix.md |
+| Moving a tool to Revit 2025, 2026 or 2027, a new Revit year or Revit update in the office, .NET 8 or .NET 10, or a tool that "worked last year" | references/migration.md |
 | A pyRevit version, a Python engine (IronPython 2.7, IronPython 3, CPython), a Dynamo version, or which Visual Studio or .NET SDK a build needs | references/tool-versions.md |
 | A new tool, a vague request, or any fact about the user's setup you would otherwise guess | references/ask-first.md |
 | A .csproj, .addin manifest, build per Revit year, ElementId numbers | references/versions.md |
 | Starting a C# add-in, building or installing it, an add-in that does not appear in Revit, breakpoints | references/debugging.md |
+| Sharing a tool with a colleague, a team or an office, a release or installer, the unsigned add-in question on first start, or code signing | references/release.md |
 | Any pyRevit script, bundle or form | references/pyrevit.md |
 | Any dialog, message, ribbon button or icon | references/ux-defaults.md |
 | Designing or building a dialog or window (UI/UX), choosing its layout or wording, a tool that needs input from the user, or feedback from users about a screen | references/ux-patterns.md |
@@ -639,7 +641,7 @@ If unsure, ask one question: "Who else will run this, and on how many machines?"
 ## A9 - A real way to install, update and remove
 
 - **Symptom:** every machine has a different version. Users copy files by hand. An update needs IT on 50 machines.
-- **Right:** a version number shown in the tool (tooltip or About). One install method that puts the manifest and the files in the right per-year folders, and one documented way to remove them. A decided update path: a shared deployment folder, an installer rerun, or for pyRevit an extension folder or repository that every machine points to. Buttons that cannot work in the current context are disabled, with the reason in the tooltip (`IExternalCommandAvailability` in C#).
+- **Right:** a version number shown in the tool (tooltip or About). One install method that puts the manifest and the files in the right per-year folders, and one documented way to remove them. A decided update path: a shared deployment folder, an installer rerun, or for pyRevit an extension folder or repository that every machine points to. Buttons that cannot work in the current context are disabled, with the reason in the tooltip (`IExternalCommandAvailability` in C#). The routes, the package and the release checks are in references/release.md.
 - **Verify:** install on a clean machine following only the written steps. Update it. Uninstall it. Revit starts cleanly after each.
 
 ## Reporting an architecture review
@@ -689,6 +691,7 @@ Evidence: `From docs` = in Autodesk or pyRevit documentation or source. `From fo
 | Found conflicts between different versions of "System.Drawing" that could not be resolved. | Build warning about conflicting versions of System.Drawing or Microsoft.VisualBasic | references/debugging.md | Reproduced in a build |
 | The collector does not have a filter applied. Extraction or iteration of elements is no... | A FilteredElementCollector was read before any filter was applied | references/speed.md (card 10) | From docs |
 | ordinal not in range(128) | Text with accents or non-Latin letters written to a file opened the Python 2 way | references/data-exchange.md | Ran in IronPython 2.7.12 |
+| Unable to translate bytes [FC] at index 3 from specified code page to Unicode. | json.dumps or json.dump fails on text with accents or non-Latin letters | references/pyrevit.md (card 8) | Ran in IronPython 2.7.12 |
 | Autodesk.Revit.Exceptions.ArgumentException: The symbol is not active. Parameter name: ... | Family type placed before it was activated | references/families.md (card 12) | From docs |
 | The document is currently modifiable! Close the transaction before calling EditFamily. | EditFamily called while a transaction is open | references/families.md (card 12) | From docs |
 | Modifying  is forbidden because the document has no open transaction. (IFC export) | IFC export without an open transaction | references/ifc-export.md (card 14) | From docs |
@@ -947,6 +950,15 @@ Evidence: `From docs` = in Autodesk or pyRevit documentation or source. `From fo
 - **Check in Revit:** Put an accented letter in one element's Comments, export, and open the file in Excel: the letter shows correctly and every row is there.
 - **Source:** https://docs.python.org/2.7/library/codecs.html#codecs.open (Ran in IronPython 2.7.12)
 
+## json.dumps or json.dump fails on text with accents or non-Latin letters (`json-dumps-non-ascii`)
+
+- **Where:** pyRevit with the default IronPython 2.7 engine, saving settings or data as JSON
+- **Cause:** In IronPython 2.7.12 json.dumps and json.dump fail when the data holds a letter outside ASCII. An accented Latin letter gives "'unknown' codec can't decode byte"; a Chinese character gives "'ascii' codec can't encode character", raised inside json. It takes only an accented family, view, sheet or user name, a degree sign, non-Latin text. The same script works on a model whose names are plain English, so the fault appears late, on a real project.
+- **Fix:** Write the JSON text with dbui.to_json(value) from the starter's lib/dbui.py and save it with io.open(path, 'w', encoding='utf-8'). Reading is not affected: json.load and json.loads work. The safety check reports this as py2-json-dumps.
+- **Card:** references/pyrevit.md (card 8)
+- **Check in Revit:** Put an accented letter in a value the tool saves (a view name such as 'Geprüft'), run the tool twice: the second run reads the saved value back unchanged.
+- **Source:** https://github.com/AjayVardhu/db-addin-builder/blob/main/tests/ipy_dbui.py (Ran in IronPython 2.7.12)
+
 ## Family type placed before it was activated (`symbol-not-active`)
 
 - **Where:** C# or pyRevit, NewFamilyInstance
@@ -1139,7 +1151,7 @@ For every number in the graph, write down which side it came from, then convert 
 ## Old tool, newer Revit year
 
 1. Name the two years: the newest one it works in, and the one it must reach.
-2. Read the rows between them in references/version-matrix.md. Each row is a possible break.
+2. Read the rows between them in references/version-matrix.md. Each row is a possible break. For Revit 2025, 2026 and 2027, references/migration.md has the full table for each year and the work list.
 3. Run the safety check. `removed-units-api` and `element-id-int` are the two it finds most often in old tools.
 4. By kind of tool:
 
@@ -1167,6 +1179,214 @@ Say what was compared: the "before" and "after" runs, on which model and Revit y
 2. Counts match. The three or four recorded values match, to the last digit shown in Properties.
 3. One Ctrl+Z undoes the run. The old tool and the new tool report the same skipped elements.
 4. In the newer Revit year: the tool loads with no error on Revit start, and steps 1 to 3 pass there too.
+
+
+---
+
+# references/migration.md - Moving a tool to Revit 2025, 2026 or 2027
+
+**Status:** From docs, checked 11 December 2026: the Revit 2025, 2026 and 2027 API "What's New" pages, Autodesk's guide "Migrating From .NET 4.8 to .NET 8", the Autodesk developer blog and the pyRevit source. Every row names its source and its evidence. C# of the starter and the cards: Compiles 2021-2027. Ran in Revit: 2024 only; no row on this page has been run in Revit 2025, 2026 or 2027 by this project.
+
+Use this when a tool that works in one Revit year must work in a newer one, when an office installs a new Revit year or a Revit update, or when a user reports "it worked last year". references/version-matrix.md is the short table of what differs by year; this page is the work list for crossing each year.
+
+## How to use this page
+
+1. Name the jump: the newest year the tool works in, and the year it must reach. Ask for the update too (Help > About Autodesk Revit shows it): Revit 2025.5 and 2026.5 changed the runtime.
+2. Read every section between the two years. A tool going from 2023 to 2026 crosses "Into Revit 2025" and "Into Revit 2026".
+3. Do the work list at the end in order. It starts with a record of what the tool does today and ends with the same run in the new year (references/upgrade.md, rule zero).
+4. Keep one codebase. A change for the new year goes into the compatibility helper (`Compat.cs`, `lib/dbcompat.py`) so the older years keep working.
+
+Evidence words on this page: **From docs** means the fact is in the named source. **From source** means it was read in that release's source code. **Compiles** means this project's checks build that C# against the year's API on every push. **From forum** means a report by a named developer, not confirmed by Autodesk's documentation.
+
+## Into Revit 2025 (from 2024 or older)
+
+The largest jump. Revit left .NET Framework.
+
+| What changes | Affects | What to do | Source and evidence |
+|---|---|---|---|
+| Revit runs on .NET 8. An add-in built for .NET Framework 4.8 does not load. | Every C# add-in | Rebuild for `net8.0-windows` in an SDK-style project. `scripts/db_new_csharp.py` makes that project with one build per year; move the code into it instead of converting an old project file by hand. | Revit 2025 API What's New, "Revit now on .NET 8": add-ins "will need to be rebuilt". From docs. Starter: Compiles R25 |
+| The project file format | C# projects in the old style | SDK-style project; `<TargetFramework>net8.0-windows</TargetFramework>`; `<UseWPF>true</UseWPF>` and `<UseWindowsForms>true</UseWindowsForms>` where used; delete the `System.*` references; `packages.config` becomes `PackageReference`. | Autodesk, "Migrating From .NET 4.8 to .NET 8". From docs |
+| Build warning MSB3277 about conflicting versions of `System.Drawing` | C# builds for 2025 and later | `<UseWindowsForms>true</UseWindowsForms>` (the starter has it) or `<FrameworkReference Include="Microsoft.WindowsDesktop.App" />`. | Same guide. Reproduced in this project's build (decoder entry `msb3277-revit-desktop`) |
+| Build warning CA1416 "only supported on Windows" | C# builds for 2025 and later | `[assembly: System.Runtime.Versioning.SupportedOSPlatform("windows")]` once in the project. | Same guide. From docs |
+| Libraries | Any add-in with third-party DLLs | Each library needs a build for .NET 8. Match the versions Revit 2025 itself loads: CefSharp 119.4.30, Newtonsoft.Json 13.0.1. Fewer libraries is the durable fix (references/architecture.md A7). | Same guide, component versions; What's New, "CefSharp upgrade". From docs |
+| `Process.Start(path)` no longer opens a file, folder or web page | C# and pyRevit code that opens the result file or a help page | `new ProcessStartInfo(path) { UseShellExecute = true }`. The default was true on .NET Framework and is false on .NET 8. | Same guide, "Behavior changes". From docs |
+| `Encoding.Default` is UTF-8, not the Windows code page | Reading or writing CSV and text files with no encoding named | Name the encoding. Write UTF-8 with a byte order mark for Excel (references/data-exchange.md). | Same guide. From docs |
+| Number and text behaviour: `double.ToString()` prints different digits, `string.Compare` follows ICU rules, `List<T>.Sort()` orders equal items differently | Tools that compare numbers as text, sort names, or build keys from formatted values | Format with an explicit format (`"G15"` reproduces the old text), compare names with `StringComparison.Ordinal` when the order must not depend on culture, and never rely on the order of equal items. Compare the "before" and "after" results value by value. | Same guide. From docs |
+| `BinaryFormatter`, `Thread.Abort`, `Assembly.CodeBase`, `Delegate.BeginInvoke` | Old add-ins that saved settings in binary form, or located their folder through `CodeBase` | Save settings as JSON or XML; find the add-in folder with `Assembly.Location`. | Same guide. From docs |
+| `BuiltInParameterGroup` overloads are removed: `FamilyManager.AddParameter`, `FamilyManager.ReplaceParameter`, `BindingMap.Insert`, `BindingMap.ReInsert` | Tools that add shared, project or family parameters | `GroupTypeId` (references/shared-parameters.md has the pattern for 2021 and for 2022 on). | Revit 2025 API What's New, "Obsolete API removal". From docs. Card 13: Compiles 2021-2027 |
+| `ParameterFilterRuleFactory` string rules with a case-sensitive argument are removed | Tools that build view filters or parameter filters | Call the overload without the `bool`. When 2022 or older is also supported, put the call in the compatibility helper and build every year. | Revit 2025 API What's New, "Obsolete API removal". From docs |
+| `UIThemeManager.DefaultTheme` is removed | Theme-aware ribbon code written for 2024 | `UIThemeManager.CurrentTheme` (the starter's `Compat.cs` reads it). | Revit 2025 API What's New. From docs. Starter: Compiles R25 |
+| Macros: the Macro Manager is rebuilt, C# is the only macro language, and the document-level macro members are deprecated | Revit macros, VB.NET and Python macros | Move the macro to pyRevit, Dynamo or an add-in (references/no-install.md). | Revit 2025 API What's New, "Add-ins and macro changes". From docs |
+| pyRevit must be a release built for Revit 2025 | Every pyRevit tool | Update pyRevit before anything else: 4.8.16 has no Revit 2025 runtime; 5.3.1, 6.5.5 and 7.1.0 have one (references/tool-versions.md). The script stays one file for all years. | pyRevit source, `dev/pyRevitLabs.PyRevit.Runtime/<year>`. From source |
+| Dynamo 3.0 | Graphs with Python nodes | CPython3 engine; IronPython2 nodes need the DynamoIronPython2.7 package on every machine. Open a copy of the graph, never the original. | Dynamo Primer host map; references/tool-versions.md. From docs |
+| `ElementId.IntegerValue` and `new ElementId(int)` still work and warn | All code | Change them now: they are removed in 2026. | Revit 2026 API What's New. From docs |
+
+## Into Revit 2026
+
+| What changes | Affects | What to do | Source and evidence |
+|---|---|---|---|
+| `ElementId.IntegerValue` and the `ElementId(int)` constructor are removed | C#: does not compile. pyRevit: the script fails on the line that uses them | `id.Value` and `new ElementId(long)`; for 2023 and older keep one helper (`Compat.cs`, `dbcompat.id_value`). The safety check reports `element-id-int` and `removed-api`. | Revit 2026 API What's New, "Obsolete API removal". From docs. Starter and cards: Compiles R26 |
+| Revit no longer installs CefSharp | Add-ins with a web view that relied on Revit's copy | Ship the browser library with the add-in, and expect a clash when another add-in loads a different CefSharp. | Revit 2026 API What's New, "CefSharp removal". From docs |
+| `Floor.SlabShapeEditor` and `RoofBase.SlabShapeEditor` properties, `SlabShapeEditor.DrawPoint` and `DrawSplitLine` are removed | Tools that shape floors and roofs | `GetSlabShapeEditor()`, `AddPoint(XYZ)`, `AddSplitLine(...)`. | Revit 2025 and 2026 API What's New. From docs |
+| An add-in can ask for its own loading context | Add-ins whose libraries clash with another add-in | In the `.addin` file: `<ManifestSettings><UseRevitContext>False</UseRevitContext></ManifestSettings>`, with an optional `<ContextName>`. It applies to every add-in in that manifest, and the add-in must then ship every library it uses. It is optional in 2026. A developer's test project showed two add-ins still sharing a library in Revit 2026.1, so prove the isolation with the two add-ins that clash before relying on it. | Revit 2026 API What's New, "Option for Add-in Dependency Isolation". From docs. The 2026.1 report: Autodesk Revit API forum, "Context Isolation in Revit 2026". From forum |
+| `Curve.Intersect(Curve)` and `Curve.Intersect(Curve, out IntersectionResultArray)` are deprecated | Geometry code. It still runs in 2026 and 2027 and warns at build | `Intersect(Curve, CurveIntersectionResultOption.Simple)` or `.Detailed`. Older years have only the deprecated overloads, so the call goes into the compatibility helper with a branch per year, and every year is built. | Revit 2026 API What's New. From docs |
+| Rebar "hook" members are deprecated in favour of "termination" members; `Document.NewZone()` and `Mechanical.Zone` members in favour of `GenericZone`; `Viewport.ViewportPositioning` in favour of `ViewAnchor` | Structural rebar tools, MEP zone tools, sheet layout tools | Move to the replacements in 2026. All of these are removed in 2027. | Revit 2026 and 2027 API What's New. From docs |
+| The 2026.5 update moves Revit 2026 to the .NET 10 runtime (2025.5 does the same for 2025). The API is unchanged | Every C# add-in on an updated machine | Keep the `net8.0-windows` build: it loads before and after the update. A `net10.0` build does not load in a 2025 or 2026 without the update. Ask which update each machine has and run the tool on both (references/versions.md). | Autodesk developer blog, "Autodesk desktop products 2025, 2026: .NET 10 updates". From docs |
+| pyRevit must be a release built for Revit 2026 | Every pyRevit tool | 5.3.1, 6.5.5 and 7.1.0 have a Revit 2026 runtime. | pyRevit source. From source |
+| Dynamo 3.4 to 3.7 | Graphs | Same engine rules as 2025. | Dynamo Primer host map. From docs |
+
+## Into Revit 2027
+
+| What changes | Affects | What to do | Source and evidence |
+|---|---|---|---|
+| Revit runs on .NET 10 | Every C# add-in | Build `net10.0-windows` with the .NET 10 SDK. Visual Studio 2022 cannot target it: use Visual Studio 2026 or `dotnet build -c R27` (references/tool-versions.md). A `global.json` that pins an older SDK must be raised. Read Microsoft's breaking-change lists for .NET 9 and .NET 10 for the libraries the add-in uses. | Revit 2027 API What's New; Autodesk developer blog, "Revit 2027 SDK: .NET 10, API Changes and Additions". From docs. Starter: Compiles R27 |
+| The all-users add-in folder moves from `C:\ProgramData\Autodesk\Revit\Addins\2027` to `C:\Program Files\Autodesk\Revit\Addins\2027`; `ApplicationPlugins` moves the same way | Installers and deployment scripts. A manifest in the old folder is not read: the add-in is missing from the ribbon with no message | Install per user (`%AppData%\Autodesk\Revit\Addins\2027`, unchanged), or ask Revit for the folder with `Application.AllUsersAddinsLocation`. Never hard-code the ProgramData path (references/versions.md). | Same two sources. From docs |
+| More manifest settings for loading contexts: `<UseAllContextsForDependencyResolution>`, `<PublicAssemblies>`, `<Dependencies>` with `<DependsOnClientId>` and `<DependsOnContext>` | Add-ins that share a library with another add-in on purpose | Use them only when two add-ins must share an assembly; otherwise leave them out. `<UseRevitContext>` still defaults to True: an add-in is isolated only when its manifest says False. | Revit 2027 API What's New, "Isolation Settings". From docs |
+| Removed: the rebar hook members (`Rebar.GetHookOrientation`, `SetHookOrientation`, `RebarHookOrientation`, the older `Rebar.CreateFromCurves` overloads), `Document.NewZone()` and the `Mechanical.Zone` members, `Viewport.ViewportPositioning`, `MassSurfaceData` | Structural, MEP and sheet tools | The termination members (`GetTerminationOrientation`, `BarTerminationsData`), `GenericZone`, `Viewport.ViewAnchor`, and for `MassSurfaceData` the energy analysis classes that page names. | Revit 2027 API What's New, "Obsolete API removal". From docs |
+| Deprecated, still present: `ModelPathUtils.CloudRegionUS` and `CloudRegionEMEA`; `Creation.Document.NewPointBoundaryConditions`, `NewLineBoundaryConditions`, `NewAreaBoundaryConditions`; `EnergyDataSettings.GetFromDocument`; `FabricationPart.GetDimensions`; the parameters `INSTANCE_FREE_HOST_PARAM` and `TAG_LEADER_TYPE`; `ViewType.PresureLossReport` | Cloud model tools, structural analysis, energy, fabrication, tags | `ModelPathUtils.GetAllCloudRegions()`; `BoundaryConditions.CreatePointBoundaryConditions` and its line and area forms; `EnergyDataSettings.GetEnergyDataSettings`; `GetDimensionDefinitions()`; `INSTANCE_FREE_HOST_ID`, `TAG_LEADER_START_TYPE` and `TAG_LEADER_END_TYPE`; `ViewType.PressureLossReport`. | Revit 2027 API What's New. From docs |
+| pyRevit must be a release built for Revit 2027 | Every pyRevit tool | 6.5.5 and 7.1.0 have a Revit 2027 runtime; 5.3.1 does not. pyRevit 7 has no runtime for Revit 2020 and older, so an office that also runs such a year stays on pyRevit 6. | pyRevit source. From source |
+| Dynamo 4 | Graphs with Python nodes | PythonNet3 is the default engine, and CPython3 nodes are converted when the graph is opened, with a backup kept (references/upgrade.md). | Revit 2027 What's New; Dynamo blog. From docs |
+
+## The work list
+
+1. **Record what the tool does now**, in the year it works in: selection, counts, three or four values before and after, the report (references/upgrade.md).
+2. **Run the safety check** on the code: `python scripts/db_check.py <folder>`. For a year jump read `element-id-int`, `removed-api` and `removed-units-api` first.
+3. **C#: build for the target year with warnings shown.** With the starter project, `dotnet build -c R26 -p:RevitApiFromNuGet=true` needs no Revit installed. An error names a removed member: find it in the tables above. A warning CS0618 names a deprecated member: it works this year and is a break in a later one, so list each for the user with its replacement.
+4. **Libraries.** For each third-party DLL: is there a build for the target runtime, and does Revit load its own copy of it? (references/architecture.md A7)
+5. **pyRevit: update pyRevit first**, then reload. A script error on the first click is decoded before the code is changed (`scripts/db_decode.py`).
+6. **Install.** One manifest per year in that year's folder, pointing at that year's build. For 2027 check the all-users folder.
+7. **Run the tool in the new year** on the same copy of the model with the same input, and compare with the record from step 1. Then one Ctrl+Z.
+8. **Say what was proven.** "Builds for 2026" and "ran in 2026 on <model>" are different statements; give the one that is true, and give the user the steps for the other.
+
+## What to say about evidence
+
+This skill's C# compiles against the Revit 2021 to 2027 API on every push, and its patterns were run in Revit 2024. When the target is 2025, 2026 or 2027, say in one line that the code is built for that year and give the Verify step below, so the first run in that year is a planned check on a copy of the model.
+
+## Sources
+
+- Revit 2025 API What's New (the text of the SDK's `RevitAPI.chm`), as published by Autodesk's Jeremy Tammik: https://jeremytammik.github.io/tbc/a/2036_whats_new_2025.html
+- Autodesk, "Migrating From .NET 4.8 to .NET 8" (a section of the Revit 2025 `RevitAPI.chm`): https://jeremytammik.github.io/tbc/a/doc/migrating_to_net_core_8.html
+- Revit 2026 API What's New, read at https://rvtdocs.com/2026/whats-new/ (a copy of the SDK text).
+- Revit 2027 API What's New, read at https://rvtdocs.com/2027/whats-new/ (a copy of the SDK text).
+- Autodesk developer blog, "Revit 2027 SDK: .NET 10, API Changes and Additions": https://blog.autodesk.io/revit-2027-sdk-net-10-api-changes-and-additions/
+- Autodesk developer blog, .NET 10 updates for the 2025 and 2026 products: https://blog.autodesk.io/autodesk-desktop-products-2025-2026-net-10-updates/
+- Autodesk Revit API forum, "Context Isolation in Revit 2026": https://forums.autodesk.com/t5/revit-api-forum/context-isolation-in-revit-2026/td-p/13661248
+- pyRevit source at tags 4.8.16, 5.3.1, 6.5.5 and 7.1.0; the Dynamo Primer host map (both detailed in references/tool-versions.md).
+
+The complete list of members removed or deprecated in a year is in that year's What's New page. The tables above hold the ones that reach everyday tools; for a member not named here, search that page for it before changing code.
+
+## Verify (15 minutes, in the new Revit year, on a copy of the model)
+
+1. Revit starts with no add-in error, and the ribbon button or pyRevit tab is there.
+2. The read-only command gives the same counts as the record made in the old year.
+3. The write command changes the same elements to the same values, reports the same skips, and one Ctrl+Z undoes it.
+4. A dialog that shows lengths shows them in the project's units, and a file the tool writes opens in Excel with accented names intact.
+5. On a machine with the 2025.5 or 2026.5 update and on one without: steps 1 to 3 pass on both.
+
+
+---
+
+# references/release.md - Share and release a tool
+
+**Status:** From docs and from source, checked 11 December 2026: Autodesk's Revit help ("Security: Unsigned File or Add-In", "Security: Signed File or Add-In"), the Revit API Developers Guide ("Digitally Signing Your Revit Add-in"), the pyRevit documentation and the pyRevit 6.5.5 source. The C# package, its public release build and its installer are built and run on GitHub's build machines on every push (TESTING.md). Loading a released tool in Revit on a second machine has not been run by this project yet.
+
+Use this when a tool works on the author's machine and other people should use it: a colleague, a team, a whole office, or the public. A tool that stays with its author needs none of this.
+
+## Choose the route by who receives it
+
+| Who gets it | pyRevit tool | C# add-in | Dynamo graph |
+|---|---|---|---|
+| One colleague | Send the `.extension` folder as a zip | Send one year's package (below) | Send the `.dyn` and the list of packages it needs (`python scripts/db_dyn.py graph.dyn`) |
+| A team | One shared extension folder that every machine points to | The package on a shared drive, installed per user | A shared folder, run from Dynamo Player |
+| A whole office | The same folder, or a repository, set up by IT with the pyRevit command line | IT deploys the files to each machine's add-ins folder | references/no-install.md |
+| The public | A public repository with install steps | A signed add-in, one package per Revit year | A package with its dependencies listed |
+
+Before any of these: run the review (references/review.md) and reach "Ready for the tested scope". A tool that only its author has run goes to one colleague first, on a copy of a model.
+
+## Share a pyRevit extension
+
+What travels is the whole `<Name>.extension` folder, with its `lib/` folder. Nothing is compiled.
+
+| Way | Steps | Source and evidence |
+|---|---|---|
+| A shared folder | Put `<Name>.extension` inside a folder everyone can read, for example `\\server\bim\pyRevit\`. On each machine: pyRevit tab > Settings > Custom Extension Directories > add that parent folder (the folder that holds the `.extension` folder, not the extension itself), then save the settings and reload pyRevit. | pyRevit documentation, "Extensions and Commands": a separate folder for custom extensions, named in Settings. From docs. The parent-folder rule ran in Revit 2024 with pyRevit 6.5.4 |
+| The same, done by IT | `pyrevit extensions paths add <folder>` on each machine, in a login or deployment script. | pyRevit command line usage in the 6.5.5 source (`UsagePatterns.txt`). From source |
+| A repository | `pyrevit extend ui <Name> <repository url> --dest=<folder>` installs it; `pyrevit extensions update <Name>` or `--all` brings a machine up to date. | Same file. From source |
+
+Rules for an extension other people load:
+
+- Give users read access only to the shared folder. An edit there changes the tool for the whole office on the next reload, so changes are made in a copy, tested, then copied in.
+- Every machine needs a pyRevit release that supports its Revit year and the same Python engine the tool was written for (references/tool-versions.md). Write for IronPython 2.7, the default everywhere.
+- State the Revit years in each button's `bundle.yaml` (`min_revit_version`, `max_revit_version`). pyRevit compares them with the running Revit year and leaves the button out of a year it was not built for (`is_supported` in the 6.5.5 source).
+- No path from the author's machine in any script. Settings and logs are per user (`dbui.Settings`, references/architecture.md A5).
+- Put the tool's version and the author's contact in the button tooltip (`bundle.yaml`), so a screenshot of a problem says which version it was.
+- An update is a replaced folder and a pyRevit Reload. Tell users when it changes what a button does.
+
+## Release a C# add-in
+
+### Build the package
+
+One package per Revit year, from the starter project (references/debugging.md):
+
+`dotnet build -c R24 -p:PublicRelease=true "-t:Package"`
+
+Repeat with `R21` to `R27` for each year the tool supports. Each run makes `dist\Revit <year>\` with the add-in folder, the manifest and `Install.cmd`. Zip each folder under a name that carries the tool, its version and the Revit year, for example `DoorTools-1.2.0-Revit2024.zip`.
+
+`-p:PublicRelease=true` makes the build for other people: optimised, with no `.pdb` file, so no folder names from the build computer travel with the add-in. The everyday build stays a debug build. For years that are not installed on the build computer add `-p:RevitApiFromNuGet=true`; such a package is compiled for that year and has not been run in it, and the release notes say so.
+
+Set the version once, in `<Version>` in the `.csproj`, and show it in the ribbon tooltip. Keep the `AddInId` in the `.addin` file the same for the life of the tool.
+
+### Install, update, remove
+
+| Step | Per user (no admin rights) | All users |
+|---|---|---|
+| Install | Unzip, double-click `Install.cmd`. The files go to `%AppData%\Autodesk\Revit\Addins\<year>\` | IT copies the add-in folder and the manifest to the all-users folder for that year. That folder moved in Revit 2027: references/versions.md |
+| Update | Close Revit (it locks a loaded DLL), run the new `Install.cmd` | Close Revit, replace the folder |
+| Remove | Delete the add-in's folder and its `.addin` file from that year's folder | The same |
+
+Write these three steps into the release notes and try them on a machine that never had the tool, signed in as a standard user (references/architecture.md A9).
+
+### The question Revit asks on first start
+
+Revit checks the signature of every add-in it loads.
+
+| The add-in is | What the user sees | What it means for a release |
+|---|---|---|
+| Not signed | A security dialog with **Always Load**, **Load Once** and **Do Not Load** | Say so in the install steps, with the add-in's name, so the question is expected. Revit remembers Always Load for the same add-in id loaded from the same location: keep the `AddInId` and the install folder the same in every version, or every update asks again |
+| Signed, publisher not yet trusted on that machine | A dialog asking whether to trust the publisher. Always Load covers every file that publisher signs | One question per machine instead of one per add-in |
+| Signed, and the certificate is among the machine's Trusted Publishers | No dialog | The route for an office: IT installs the certificate once |
+
+Sources: Autodesk Revit help, "Security: Unsigned File or Add-In" and "Security: Signed File or Add-In" (From docs). The Trusted Publishers row: Autodesk's reply in the Revit API forum thread "Code signing of Revit Addins" (From forum).
+
+Never tell users to lower their office's add-in security settings, and never choose Always Load for them in a script. For a test, Load Once is enough.
+
+### Signing
+
+A signature is worth its cost when the add-in goes to many machines or to the public. A tool for the author's own team can stay unsigned with the question explained.
+
+1. Get a code signing certificate from a certificate authority. A certificate made on the author's own machine is trusted only where IT installs it.
+2. Sign the add-in's DLL after the build and before it is zipped, with Microsoft's SignTool: `signtool sign /fd SHA256 /tr <timestamp server url> /td SHA256 /f <certificate.pfx> /p <password> <AddIn>.dll`. The timestamp keeps the signature valid after the certificate expires.
+3. Sign every DLL of the add-in, then build the zip. Changing a signed file afterwards breaks its signature, and Revit reports an invalid signature.
+4. Keep the certificate file and its password out of the repository and out of chat messages. In a build pipeline they are secrets.
+
+Sources: Revit API Developers Guide, "Digitally Signing Your Revit Add-in" and "Digitally Signing Your App" (the SignTool command with `/fd SHA256`); Microsoft's SignTool documentation for the timestamp options. From docs.
+
+## Before every release
+
+1. `python scripts/db_check.py <folder>`: no ERROR, every WARN fixed or explained.
+2. The Revit years on the label match the evidence. "Built for 2021 to 2027, run in 2024" is a correct label; "supports 2021 to 2027" is not, until someone ran each year.
+3. A version number, and one line per change that a user would notice.
+4. Install, update and remove were each done once on a clean machine.
+5. The package holds only the tool: no sample models, no client names, no `.pdb`, no settings file from the author's machine, no `RevitAPI.dll` (the safety check reports `revitapi-copied`).
+6. The first-run question is described in the install steps.
+7. Users know where the log is and how to report a problem: Revit year and build, tool version, what was selected, the message (references/architecture.md A5).
+
+## Verify (15 minutes, on a second machine, standard user)
+
+1. Follow only the written install steps. Revit starts, the expected question appears once, and the button is on the ribbon.
+2. Run the read-only command on a copy of a model: the same counts as on the author's machine.
+3. Install the next version over it without removing the first: the tooltip shows the new version and Revit asks nothing new.
+4. Remove it by the written steps: Revit starts with no add-in error and the button is gone.
 
 
 ---
@@ -1284,6 +1504,8 @@ One manifest per Revit year. The `<Assembly>` path points to that year's build. 
 | All users | `%ProgramData%\Autodesk\Revit\Addins\<year>\` | `C:\Program Files\Autodesk\Revit\Addins\<year>\` (needs admin rights) |
 
 Revit 2027 no longer reads the ProgramData folder: a manifest left there is ignored and the add-in is simply missing from the ribbon. The Program Files folder is `Autodesk\Revit\Addins\2027`, not the `Revit 2027` install folder. For a tool one person installs for themselves, use the per-user folder in every year. The bundle folder moves the same way, from `C:\ProgramData\Autodesk\ApplicationPlugins` to `C:\Program Files\Autodesk\ApplicationPlugins`. An installer that asks Revit for the folder gets the new one in 2027: `Application.AllUsersAddinsLocation` returns the Program Files path there, so never hard-code the ProgramData path. Source: [Autodesk developer blog, Revit 2027 SDK](https://blog.autodesk.io/revit-2027-sdk-net-10-api-changes-and-additions/).
+
+Handing the add-in to other people, the question Revit asks about an unsigned add-in, and signing: references/release.md.
 
 ## pyRevit
 
@@ -1549,6 +1771,7 @@ Each cell was run by this project's checks (`tests/engine_probe.py`, job `engine
 | Keyword-only arguments `def f(*, a)` | No | Yes | Yes | Yes |
 | `print "text"` without brackets | Yes | No | No | No |
 | `1 / 2` gives 0.5 (not 0) | No | Yes | Yes | Yes |
+| `1 / 2` gives 0.5 after `from __future__ import division` | Yes | Yes | Yes | Yes |
 | `import pathlib` | No | Yes | Yes | Yes |
 | `async def` | No | No | Yes | Yes |
 | Walrus `(y := 2)` | No | No | Yes | Yes |
@@ -1558,7 +1781,7 @@ Each cell was run by this project's checks (`tests/engine_probe.py`, job `engine
 
 Rules that follow:
 
-- For the default engine write Python 2.7: `"{}".format(x)`, no type hints, no `pathlib`, `io.open(path, encoding="utf-8")` for text files. Write `1 / 2.0` or `float(a) / b` when you need a fraction: in IronPython 2.7 `1 / 2` is 0.
+- For the default engine write Python 2.7: `"{}".format(x)`, no type hints, no `pathlib`, `io.open(path, encoding="utf-8")` for text files. Write `1 / 2.0` or `float(a) / b` when you need a fraction, or put `from __future__ import division` at the top of the script: in IronPython 2.7 `1 / 2` is 0, so a percentage such as `100 * done / total` is rounded down with no error. The safety check reports it as `py2-int-division`.
 - IronPython 3.4 is Python 3.4 with f-strings added (IronPython 3.4.0 release notes). It is not Python 3.12. Syntax newer than 3.4 needs a "Yes" in the table before you use it: `async def` and the walrus are refused.
 - In CPython, `pyrevit.forms` is not available (table above), and implementing .NET interfaces is less reliable (references/pyrevit.md).
 - `numpy`, `pandas` and other compiled packages exist only for CPython, and only when installed for the interpreter pyRevit uses. Confirm with `import numpy` in a `#! python3` button before building on it.
@@ -3873,7 +4096,7 @@ def export_view_to_ifc(view, folder, file_name, named_options=None):
 
 **Status:** From docs (checked 27 November 2026 against the Revit 2026 and 2027 API "What's New" pages and the pyRevit source). Rows marked (verify) should be confirmed in the Revit API "What's New" page or an API diff for that year before relying on them.
 
-Use this file whenever the supported Revit years are known, or when the user says "any version".
+Use this file whenever the supported Revit years are known, or when the user says "any version". To move an existing tool into Revit 2025, 2026 or 2027, continue with references/migration.md: what each of those years changes, what to do, and the source of each fact.
 
 ## What changed, by year
 
@@ -3973,10 +4196,11 @@ It creates one project that builds for every Revit year from 2021 to 2027, with 
 | `dotnet build -c R24` | Builds for Revit 2024 into `bin\2024\`. Needs Revit 2024 installed, for its API files. |
 | `dotnet build -c R24 -p:DeployToRevit=true` | Builds and installs for the current user. Close Revit first. |
 | `dotnet build -c R27 -p:RevitApiFromNuGet=true` | Builds for a year that is not installed, with the API taken from a NuGet package. This proves the code compiles for that year, nothing more. |
+| `dotnet build -c R24 -p:PublicRelease=true "-t:Package"` | The package for other people: optimised, no `.pdb` file (references/release.md). |
 
 `R21` to `R27` are the Revit years. The project picks the runtime: .NET Framework 4.8 up to 2024, .NET 8 for 2025 and 2026, .NET 10 for 2027 (references/versions.md). One build never serves two years.
 
-To hand the add-in to someone else: `dotnet build -c R24 "-t:Package"` makes `dist\Revit 2024\` with the add-in folder, the manifest and `Install.cmd`. Zip that folder. The other person unzips it and double-clicks `Install.cmd`, which copies the files to their per-user add-ins folder, clears the "downloaded from the internet" mark Windows puts on them, and writes the manifest with the full path of the DLL (Autodesk's guide asks for the full path). Windows may ask whether to run a downloaded `.cmd` file. On an office computer where IT restricts PowerShell the manifest step can fail; the script says so, and the manifest can then be written by hand from the table further down. The package holds a debug build and its `.pdb` file, which contains folder names from the computer that built it; for a public release build on GitHub or a clean machine.
+To hand the add-in to someone else: `dotnet build -c R24 "-t:Package"` makes `dist\Revit 2024\` with the add-in folder, the manifest and `Install.cmd`. Zip that folder. The other person unzips it and double-clicks `Install.cmd`, which copies the files to their per-user add-ins folder, clears the "downloaded from the internet" mark Windows puts on them, and writes the manifest with the full path of the DLL (Autodesk's guide asks for the full path). Windows may ask whether to run a downloaded `.cmd` file. On an office computer where IT restricts PowerShell the manifest step can fail; the script says so, and the manifest can then be written by hand from the table further down. That package holds a debug build and its `.pdb` file, which contains folder names from the computer that built it: right for a colleague who may need to debug. For anyone else add `-p:PublicRelease=true`: the build is optimised and the package has no `.pdb`. Sharing, the first-start question and signing: references/release.md.
 
 ## Debug with Visual Studio
 
@@ -4069,10 +4293,11 @@ from pathlib import Path              # not in the 2.7 standard library
 import numpy, pandas                  # not available in IronPython
 forms.show_message("Done")            # invented function
 forms.select_elements(...)            # invented function
+percent = 100 * done / len(doors)     # whole numbers divide to a whole number in Python 2.7: 0, 0, 0 ... 100
 json.dumps({"note": u"Gepr\u00fcft"})    # fails on accented text in IronPython 2.7.12: "'unknown' codec can't decode byte"
 ```
 
-For the last one, write JSON with `dbui.to_json(value)` from `lib/dbui.py` (reading with `json.load` is fine), or keep the text ASCII. Reproduced in IronPython 2.7.12 outside Revit by this project's checks.
+For the division, write `100.0 * done / len(doors)` or put `from __future__ import division` at the top of the script (the safety check reports `py2-int-division`). For the last one, write JSON with `dbui.to_json(value)` from `lib/dbui.py` (reading with `json.load` is fine), or keep the text ASCII. Reproduced in IronPython 2.7.12 outside Revit by this project's checks.
 
 ## Right pattern - IronPython 2.7
 
@@ -4190,9 +4415,11 @@ These are the faults the safety check script looks for. When you can run code, r
 | WARN | dockable-pane-not-at-startup | 15 Docked panels | A docked panel is registered outside IExternalApplication.OnStartup. Revit accepts one registration per id per session and builds its panels when it starts, so a command that registers fails the second time and the panel is missing until it is clicked. | Register in OnStartup with a fixed DockablePaneId; the ribbon command only calls GetDockablePane(id).Show(). See references/docked-panels.md. |
 | WARN | dockable-pane-no-guard | 15 Docked panels | pyRevit runs startup.py again on every reload, and Revit refuses a second registration of the same panel id. | Register only when forms.is_registered_dockable_panel(PanelType) is False. See references/docked-panels.md. |
 | WARN | ironpython-detect | 8 pyRevit | sys.platform is 'cli' only in IronPython 2.7. IronPython 3 reports 'win32', so the test misses it. | Test '.net' in sys.version.lower(), as pyRevit itself does. See references/tool-versions.md. |
+| WARN | py2-json-dumps | 8 pyRevit | json.dumps and json.dump fail in pyRevit's default engine (IronPython 2.7.12) when the data holds an accented or non-Latin letter, such as a family, view or sheet name. The tool works on the test model and stops on the first project with such a name. | Write the text with dbui.to_json(value) from the starter's lib/dbui.py (json.load and json.loads read it back), or switch the script to CPython with '#! python3'. See references/pyrevit.md. |
 | WARN | builtin-param-by-name | Rule 11 Languages | Revit's own parameter looked up by its English name. Revit translates these names, so the tool finds nothing in Revit in another language. | Use the BuiltInParameter (C# get_Parameter(BuiltInParameter.X), pyRevit dbcompat.find_param(el, DB.BuiltInParameter.X)). |
 | WARN | dynamo-own-transaction | no-install | A Transaction is opened directly in a Dynamo script. | Use TransactionManager.Instance.EnsureInTransaction(doc) and TransactionTaskDone(). |
 | WARN | modeless-no-event | 1 Threading | A window is shown modeless (.Show()) and the file has no ExternalEvent. Its buttons cannot safely call the Revit API. | Use ShowDialog()/show_dialog() if the window need not stay open, otherwise route work through ExternalEvent. |
+| WARN | py2-int-division | 8 pyRevit | Two whole numbers are divided with /. In pyRevit's default engine (IronPython 2.7) that drops the fraction: 1 / 2 is 0. A percentage, an average or a progress value comes out as 0 or rounded down, and no error is shown. | Write float(a) / b (or 100.0 * a / b), or put 'from __future__ import division' at the top of the script. Write // where a whole-number result is meant. See references/tool-versions.md. |
 | WARN | unknown-forms-member | 8 pyRevit | A pyrevit.forms member that is not on the confirmed list. Assistants often invent these. | Check it exists in the installed pyRevit, or use a member listed in references/pyrevit.md. |
 | WARN | dynamo-no-transaction | no-install | A Dynamo script writes to the model without TransactionManager. | Wrap writes in TransactionManager.Instance.EnsureInTransaction(doc) and TransactionTaskDone(). |
 | WARN | heavy-startup | A2 Architecture | OnStartup does file, network or dialog work. This slows Revit's start for every user. | Create the ribbon only; load everything else when a command first runs. |

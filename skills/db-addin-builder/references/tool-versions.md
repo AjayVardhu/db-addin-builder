@@ -85,6 +85,7 @@ Each cell was run by this project's checks (`tests/engine_probe.py`, job `engine
 | Keyword-only arguments `def f(*, a)` | No | Yes | Yes | Yes |
 | `print "text"` without brackets | Yes | No | No | No |
 | `1 / 2` gives 0.5 (not 0) | No | Yes | Yes | Yes |
+| `1 / 2` gives 0.5 after `from __future__ import division` | Yes | Yes | Yes | Yes |
 | `import pathlib` | No | Yes | Yes | Yes |
 | `async def` | No | No | Yes | Yes |
 | Walrus `(y := 2)` | No | No | Yes | Yes |
@@ -94,7 +95,7 @@ Each cell was run by this project's checks (`tests/engine_probe.py`, job `engine
 
 Rules that follow:
 
-- For the default engine write Python 2.7: `"{}".format(x)`, no type hints, no `pathlib`, `io.open(path, encoding="utf-8")` for text files. Write `1 / 2.0` or `float(a) / b` when you need a fraction: in IronPython 2.7 `1 / 2` is 0.
+- For the default engine write Python 2.7: `"{}".format(x)`, no type hints, no `pathlib`, `io.open(path, encoding="utf-8")` for text files. Write `1 / 2.0` or `float(a) / b` when you need a fraction, or put `from __future__ import division` at the top of the script: in IronPython 2.7 `1 / 2` is 0, so a percentage such as `100 * done / total` is rounded down with no error. The safety check reports it as `py2-int-division`.
 - IronPython 3.4 is Python 3.4 with f-strings added (IronPython 3.4.0 release notes). It is not Python 3.12. Syntax newer than 3.4 needs a "Yes" in the table before you use it: `async def` and the walrus are refused.
 - In CPython, `pyrevit.forms` is not available (table above), and implementing .NET interfaces is less reliable (references/pyrevit.md).
 - `numpy`, `pandas` and other compiled packages exist only for CPython, and only when installed for the interpreter pyRevit uses. Confirm with `import numpy` in a `#! python3` button before building on it.

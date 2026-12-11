@@ -71,7 +71,7 @@ For every number in the graph, write down which side it came from, then convert 
 ## Old tool, newer Revit year
 
 1. Name the two years: the newest one it works in, and the one it must reach.
-2. Read the rows between them in references/version-matrix.md. Each row is a possible break.
+2. Read the rows between them in references/version-matrix.md. Each row is a possible break. For Revit 2025, 2026 and 2027, references/migration.md has the full table for each year and the work list.
 3. Run the safety check. `removed-units-api` and `element-id-int` are the two it finds most often in old tools.
 4. By kind of tool:
 

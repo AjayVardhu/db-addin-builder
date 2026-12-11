@@ -54,4 +54,9 @@ if ".net" in sys.version.lower() and sys.version_info[0] == 2:      # IronPython
         failed = True
         print("json.dumps on accented text in this engine: {}: {}".format(type(error).__name__, error))
     assert failed, "json.dumps now works here; to_json may no longer be needed"
+    try:                                     # the message for one accented letter, for the error decoder
+        json.dumps({"value": b"Gepr\xc3\xbcft".decode("utf-8")})
+        print("json.dumps on u-umlaut alone in this engine: no error")
+    except Exception as error:
+        print("json.dumps on u-umlaut alone in this engine: {}: {}".format(type(error).__name__, error))
 print("dbui helpers OK")

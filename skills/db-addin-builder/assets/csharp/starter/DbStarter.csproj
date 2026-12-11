@@ -6,6 +6,7 @@
       dotnet build -c R24                      build for Revit 2024 (needs Revit 2024 installed)
       dotnet build -c R24 -p:DeployToRevit=true    build, then install for the current user (close Revit first)
       dotnet build -c R27 -p:RevitApiFromNuGet=true    build for a year that is not installed
+      dotnet build -c R24 -p:PublicRelease=true "-t:Package"    a package for other people: optimised, no debug file
 
     In Visual Studio: pick R24 (or another year) in the configuration box, press F5.
     The build installs the add-in for the current user and Revit starts under the debugger.
@@ -54,6 +55,19 @@
     <!-- Pressing F5 in Visual Studio installs the build so Revit loads exactly what was built. -->
     <DeployToRevit Condition="'$(DeployToRevit)'=='' And '$(BuildingInsideVisualStudio)'=='true'">true</DeployToRevit>
     <RevitAddinsFolder>$(AppData)\Autodesk\Revit\Addins\$(RevitVersion)</RevitAddinsFolder>
+  </PropertyGroup>
+
+  <!--
+    -p:PublicRelease=true is the build to give to other people. No .pdb file is made, so no folder
+    names from the build computer travel with the add-in, and the code is optimised. Everyday builds
+    stay debug builds so breakpoints work. The extra constant makes the compiler build again when you
+    switch between the two.
+  -->
+  <PropertyGroup Condition="'$(PublicRelease)'=='true'">
+    <DebugSymbols>false</DebugSymbols>
+    <DebugType>none</DebugType>
+    <Optimize>true</Optimize>
+    <DefineConstants>$(DefineConstants);PUBLIC_RELEASE</DefineConstants>
   </PropertyGroup>
 
   <!-- The Revit API. Private=false: RevitAPI.dll must never be copied next to the add-in. -->
@@ -107,14 +121,18 @@
   <!--
     A folder to hand to someone else:  dotnet build -c R24 "-t:Package"   (keep the quotes)
     Makes dist\Revit 2024\ with the add-in folder, the manifest and Install.cmd. Zip that folder and send it.
+    For people outside your team add -p:PublicRelease=true (see above). The add-in folder inside the
+    package is emptied first, so the package holds this build and nothing from an earlier one.
   -->
   <Target Name="Package" DependsOnTargets="Build">
     <ItemGroup>
-      <PackageFiles Include="$(OutDir)**\*" />
+      <PackageFiles Include="$(OutDir)**\*" Condition="'$(PublicRelease)'!='true'" />
+      <PackageFiles Include="$(OutDir)**\*" Exclude="$(OutDir)**\*.pdb" Condition="'$(PublicRelease)'=='true'" />
     </ItemGroup>
     <PropertyGroup>
       <PackageFolder>$(MSBuildProjectDirectory)\dist\Revit $(RevitVersion)</PackageFolder>
     </PropertyGroup>
+    <RemoveDir Directories="$(PackageFolder)\$(AssemblyName)" />
     <Copy SourceFiles="@(PackageFiles)" DestinationFolder="$(PackageFolder)\$(AssemblyName)\%(RecursiveDir)" />
     <Copy SourceFiles="$(MSBuildProjectDirectory)\DbStarter.addin;$(MSBuildProjectDirectory)\Install.cmd" DestinationFolder="$(PackageFolder)" />
     <WriteLinesToFile File="$(PackageFolder)\revit-year.txt" Lines="$(RevitVersion)" Overwrite="true" />

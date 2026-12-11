@@ -22,8 +22,8 @@ People arrive at any stage, with anything from a rough idea to a failing tool. D
 | Code that fails, or an error message | A fix | Get the full error text, Revit year, engine or runtime, and what was selected. Decode the message first: run `python scripts/db_decode.py -` and paste it, or look it up in references/errors.md. Then find the first point where behavior leaves the intent, match it to a card and change only what the fix needs. |
 | Working code | A review | Follow references/review.md: run the safety check on the folder, walk one real job, rank findings by harm to the user and the model, and report in its format with a verdict. Edit the code only if asked. |
 | A screenshot or the code of a dialog, window, message or ribbon button | To know if it is good, or to improve it | Follow references/ux-review.md: score the checks you can see, mark the rest Not visible, and give exact before and after changes. Edit the code only if asked. |
-| A tool that works: a Dynamo graph, an old script or add-in | To move it to pyRevit or C#, or to a newer Revit year | Follow references/upgrade.md: record what it does now, take an inventory (`python scripts/db_dyn.py graph.dyn` for a Dynamo graph), move it, then compare the result with the record. |
-| A finished tool | To share or release it | references/versions.md for builds and install, references/architecture.md A5 to A9. State which Revit years have real evidence. |
+| A tool that works: a Dynamo graph, an old script or add-in | To move it to pyRevit or C#, or to a newer Revit year | Follow references/upgrade.md: record what it does now, take an inventory (`python scripts/db_dyn.py graph.dyn` for a Dynamo graph), move it, then compare the result with the record. For a move to Revit 2025, 2026 or 2027, work through that year's table in references/migration.md. |
+| A finished tool | To share or release it | Follow references/release.md: the route for who receives it, the package, the question Revit asks on first start, signing, and the checks before a release. references/versions.md for builds and install folders, references/architecture.md A5 to A9. State which Revit years have real evidence. |
 
 Rules for every stage:
 
@@ -68,10 +68,12 @@ Then write the target line from references/ask-first.md: what is known, and ever
 | Exporting to IFC, IFC export settings, or a batch IFC export | references/ifc-export.md |
 | Moving a Dynamo graph to pyRevit or C#, or an existing tool to a newer Revit year | references/upgrade.md |
 | More than one Revit year, "any version", or a member that may not exist in the target year | references/version-matrix.md |
+| Moving a tool to Revit 2025, 2026 or 2027, a new Revit year or Revit update in the office, .NET 8 or .NET 10, or a tool that "worked last year" | references/migration.md |
 | A pyRevit version, a Python engine (IronPython 2.7, IronPython 3, CPython), a Dynamo version, or which Visual Studio or .NET SDK a build needs | references/tool-versions.md |
 | A new tool, a vague request, or any fact about the user's setup you would otherwise guess | references/ask-first.md |
 | A .csproj, .addin manifest, build per Revit year, ElementId numbers | references/versions.md |
 | Starting a C# add-in, building or installing it, an add-in that does not appear in Revit, breakpoints | references/debugging.md |
+| Sharing a tool with a colleague, a team or an office, a release or installer, the unsigned add-in question on first start, or code signing | references/release.md |
 | Any pyRevit script, bundle or form | references/pyrevit.md |
 | Any dialog, message, ribbon button or icon | references/ux-defaults.md |
 | Designing or building a dialog or window (UI/UX), choosing its layout or wording, a tool that needs input from the user, or feedback from users about a screen | references/ux-patterns.md |

@@ -2,8 +2,20 @@
 
 All notable changes to db.Addin Builder. Dates are when the change reached `main`. Evidence levels for every card are in [TESTING.md](TESTING.md); this file lists what changed, not what is proven.
 
-## Unreleased
+## 0.8.0 - 11 December 2026
 
+Moving to newer Revit years, releasing a tool, and two quiet faults of pyRevit's default Python:
+
+- **Moving a tool to Revit 2025, 2026 or 2027** (`references/migration.md`): one table per year with what changes, who is affected, what to do, and the source and evidence of each row. Covers the move to .NET 8 and .NET 10, the 2025.5 and 2026.5 runtime updates, removed and deprecated API members that reach everyday tools (`BuiltInParameterGroup`, `ElementId.IntegerValue`, slab shape editing, `Curve.Intersect`, rebar hooks, zones), .NET behaviour changes that alter results without an error (`Process.Start`, `Encoding.Default`, number and text formatting), CefSharp, the loading-context settings of the manifest, the all-users folder move in 2027, and the pyRevit and Dynamo release each year needs. Ends with a work list and a check to run in the new year. From docs and from source; not run in Revit 2025 to 2027.
+- **Share and release a tool** (`references/release.md`): the route by who receives the tool; sharing a pyRevit extension through a shared folder, the pyRevit command line or a repository; the C# package per Revit year with install, update and remove; the question Revit asks about an unsigned add-in and how signing changes it; code signing with SignTool; a list of checks before every release.
+- C# starter: `dotnet build -c R24 -p:PublicRelease=true "-t:Package"` makes the package for other people: optimised, with no `.pdb` file, so no folder names from the build computer leave with the add-in. The package folder is emptied before it is filled. Checked on every push for Revit 2024 and 2027.
+- Safety check: `py2-int-division` (two whole numbers divided with `/` in IronPython 2.7: a percentage or average comes out as 0 or rounded down, with no error; counters from `range` and `enumerate`, `len(...)`, `int(...)` and .NET `.Count` are followed) and `py2-json-dumps` (`json.dumps` and `json.dump` fail in IronPython 2.7.12 on accented or non-Latin text).
+- Error decoder: 34 messages, adding the `json.dumps` failure, told apart from the same Python error raised by a file opened without an encoding.
+- Engine table (`references/tool-versions.md`): `from __future__ import division` gives `1 / 2 == 0.5` in all four engines, run in each on every push.
+- SKILL.md routes "moving to a newer Revit year" and "sharing or releasing" to the new pages; the upgrade, version, debugging and architecture pages point to them.
+- Test session: T1 says what the end of the report looks like in the reference setup.
+- Roadmap: the Revit 2024 test session moves to 0.9.
+- New brand identity: the db. mark with the product name in one of three layouts, chosen by the space (two lines, stacked, or a word beside the mark). README header for light and dark themes, social preview, banner and square images are built from the master marks in `assets/brand/mark/` by `tools/make_brand.py`; the rules are in `assets/brand/README.md`.
 - README shortened from 320 to 158 lines with the same facts: one install block, a quickstart table, the stage list moved to SKILL.md, and the full "next to be run" list kept in TESTING.md and the test session (#23).
 
 ## 0.7.0 - 1 December 2026

@@ -744,3 +744,56 @@ class TestExtension(unittest.TestCase):
                 self.assertIn(name.replace(".pushbutton", ""), session, "the test steps must cover every button")
             self.assertEqual(db_check.main([tmp]), 0)
 
+
+
+class IronPython2Traps(unittest.TestCase):
+    """Two faults that raise no error on the author's machine: whole-number division and json.dumps."""
+
+    def test_whole_number_division(self):
+        bad = ("items = list(doors)\n"
+               "for i, door in enumerate(items):\n"
+               "    percent = 100 * i / len(items)\n"
+               "half = len(items) / 2\n"
+               "share = items.Count / 3\n")
+        found = [f["line"] for f in db_check.check_text(bad, "pyrevit") if f["rule"] == "py2-int-division"]
+        self.assertEqual(found, [3, 4, 5])
+
+    def test_division_that_keeps_the_fraction_is_clean(self):
+        for good in ("percent = 100.0 * done / len(items)",
+                     "share = float(done) / len(items)",
+                     "half = len(items) // 2",
+                     "from __future__ import division\nhalf = len(items) / 2",
+                     "half_width = door.Width / 2",                  # a Revit length is a float
+                     "def ratio(a, b):\n    return a / b",           # arguments: not known to be whole numbers
+                     "total = 0\ntotal = 2.5\nmean = total / 2",     # the name also holds a fraction
+                     'path = folder + "/" + name'):
+            self.assertNotIn("py2-int-division", rules(good, "pyrevit"), good)
+
+    def test_division_is_not_reported_for_python_3_scripts(self):
+        self.assertNotIn("py2-int-division", rules("half = len(items) / 2", "pyrevit-cpython"))
+
+    def test_json_dumps(self):
+        self.assertIn("py2-json-dumps", rules("text = json.dumps(settings)", "pyrevit"))
+        self.assertIn("py2-json-dumps", rules("json.dump(settings, handle)", "pyrevit"))
+        for good in ("settings = json.load(handle)", "settings = json.loads(text)",
+                     "text = dbui.to_json(settings)", "# json.dumps fails here", 'note = "json.dumps(x)"'):
+            self.assertNotIn("py2-json-dumps", rules(good, "pyrevit"), good)
+        self.assertNotIn("py2-json-dumps", rules("text = json.dumps(settings)", "pyrevit-cpython"))
+
+    def test_the_wrong_code_on_the_pyrevit_card_is_caught(self):
+        wrong = code_blocks("pyrevit.md", "python")[0]
+        self.assertIn("json.dumps", wrong)
+        self.assertIn("py2-json-dumps", rules(wrong, "pyrevit"))
+
+    def test_decoder_tells_a_json_failure_from_a_file_failure(self):
+        import db_decode
+
+        def first(text):
+            return db_decode.decode(text)[0][1]["id"]
+        self.assertEqual(first("UnicodeDecodeError: 'unknown' codec can't decode byte 0xfc in position 3: Unable to "
+                               "translate bytes [FC] at index 3 from specified code page to Unicode."), "json-dumps-non-ascii")
+        self.assertEqual(first('  File "Lib\\json\\encoder.py", line 200, in encode\n'
+                               "UnicodeEncodeError: 'ascii' codec can't encode character '\\u4E2D' in position 8: "
+                               "ordinal not in range(128)"), "json-dumps-non-ascii")
+        self.assertEqual(first("UnicodeEncodeError: 'ascii' codec can't encode character '\\u65E5' in position 9: "
+                               "ordinal not in range(128)"), "csv-ascii-encode")
