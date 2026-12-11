@@ -85,12 +85,12 @@ Copy-Item -Recurse '.\db-addin-builder\skills\db-addin-builder' -Destination $sk
 
 | You want to | Say |
 |---|---|
-| 💡 Decide if a tool is worth it | *I'm an architect and have never coded. Every week I check which doors have no Mark. Is a tool worth it?* |
-| 🛠️ Build it | *Plan it as a read-only pyRevit button for Revit 2024.* Then: *Build it.* |
-| 🔍 Review a tool | *Review this pyRevit tool before we roll it out to the office.* |
-| 🩺 Fix an error | *My tool shows "Starting a transaction from an external application running outside of API context is not allowed". Revit 2024, pyRevit.* |
-| 🧱 Extend an add-in | *Add a docked panel to our C# add-in that lists unplaced rooms. It ships for Revit 2024 to 2026.* |
-| 🚦 Guard pull requests | *Add the db-check GitHub Action to this repository and fix what it finds.* |
+| Decide if a tool is worth it | *I'm an architect and have never coded. Every week I check which doors have no Mark. Is a tool worth it?* |
+| Build it | *Plan it as a read-only pyRevit button for Revit 2024.* Then: *Build it.* |
+| Review a tool | *Review this pyRevit tool before we roll it out to the office.* |
+| Fix an error | *My tool shows "Starting a transaction from an external application running outside of API context is not allowed". Revit 2024, pyRevit.* |
+| Extend an add-in | *Add a docked panel to our C# add-in that lists unplaced rooms. It ships for Revit 2024 to 2026.* |
+| Guard pull requests | *Add the db-check GitHub Action to this repository and fix what it finds.* |
 
 The skill starts at the stage you bring: idea, plan, architecture, UI/UX design and review, build, debug, review, Excel/CSV, upgrade, release. See [SKILL.md](skills/db-addin-builder/SKILL.md) for every stage.
 
@@ -148,7 +148,7 @@ The next Revit 2024 session is written step by step in [revit-tests/TEST-SESSION
 
 **Revit testers are wanted for 2025, 2026 and 2027**, and for 2021 to 2023. Pick one card, run its Verify step on a copy of a model (most take 5 minutes) and send the [card test form](https://github.com/AjayVardhu/db-addin-builder/issues/new?template=card_test.yml). Each result goes into [TESTING.md](TESTING.md) under your name. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-**Roadmap:** 0.8 (this release) adds the Revit 2025–2027 migration page, the share-and-release page and two more checks for pyRevit's default Python; 0.9 records the Revit 2024 test session; 1.0 has every card Ran in Revit 2024 and confirmed in another year by an outside tester. See the [changelog](CHANGELOG.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
+**Roadmap:** 0.8 (this release) adds the Revit 2025 to 2027 migration page, the share-and-release page and two more checks for pyRevit's default Python; 0.9 records the Revit 2024 test session; 1.0 has every card Ran in Revit 2024 and confirmed in another year by an outside tester. See the [changelog](CHANGELOG.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Security, license and scope
 

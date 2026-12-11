@@ -11,7 +11,7 @@ For a fault in generated Revit code that could damage a model (wrong elements ch
 - `db_check.py`, `db_decode.py` and `db_dyn.py` read the files you name and print a report. They do not run the code they read.
 - `db_new_pyrevit.py` and `db_new_csharp.py` write only into the folder given with `--out`.
 - None of the scripts makes network calls or collects telemetry. They use Python's standard library only.
-- The C# starter's `Install.cmd` writes one `.addin` manifest and copies the add-in into the current user's Revit add-ins folder, removes the "downloaded from the internet" mark from the copied files so Revit can load them, and writes the manifest. No admin rights. Read it before running it.
+- The C# starter's `Install.cmd` copies the add-in into the current user's Revit add-ins folder, removes the "downloaded from the internet" mark from the copied files so Revit can load them, and writes one `.addin` manifest. No admin rights. Read it before running it.
 
 ## Supported versions
 

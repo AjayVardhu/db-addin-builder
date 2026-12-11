@@ -17,7 +17,7 @@ It works, with limits. The assistant gets a shorter version of the rules, and th
 
 ## Option 1 - a shared agent (best for an office)
 
-One person sets it up; everyone else just opens it.
+One person sets it up; everyone else opens it.
 
 1. In Microsoft 365 Copilot, choose Create agent, then the Configure tab.
 2. Name: `db.Addin Builder`. Description: "Helps you build and review Revit tools."

@@ -47,5 +47,5 @@ Cards: <list>
 ## Rules
 
 - A plan review is short. If it runs over a page, the tool is too big for one step: propose the first useful slice.
-- Recommend "Use what exists" when it honestly fits; it is a good outcome, not a failure.
+- Recommend "Use what exists" when it fits; it is a good outcome, not a failure.
 - When reviewing a plan another AI wrote, check it against the cards: a plan that writes from a modeless window without an external event, keeps documents in static fields, or reports before the commit is a Critical finding in the plan, not a detail for later.
