@@ -1,6 +1,6 @@
 # Help verify a card in your Revit version
 
-The author tests in Revit 2024. Every other year needs someone who has it installed. A single verified card is a real contribution and you will be credited by name in [TESTING.md](TESTING.md).
+The author tests in Revit 2024. Every other year needs someone who has it installed. One verified card is a contribution, and you are credited by name in [TESTING.md](TESTING.md).
 
 **Most wanted:** Revit 2025, 2026 and 2027 (the .NET 8 and .NET 10 years), any card. Then 2021 to 2023. Cards 1, 2 and 5 matter most, because a fault there changes the model.
 
@@ -17,7 +17,7 @@ The author tests in Revit 2024. Every other year needs someone who has it instal
 
 ## Report a fault the cards do not cover
 
-Open an issue with the symptom a user sees, the code that causes it, and the Revit year. Symptoms users actually hit are the most valuable input.
+Open an issue with the symptom a user sees, the code that causes it, and the Revit year. Symptoms that users have hit are the most valuable input.
 
 ## Rules
 

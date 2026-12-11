@@ -271,7 +271,7 @@ Cards: <list>
 ## Rules
 
 - A plan review is short. If it runs over a page, the tool is too big for one step: propose the first useful slice.
-- Recommend "Use what exists" when it honestly fits; it is a good outcome, not a failure.
+- Recommend "Use what exists" when it fits; it is a good outcome, not a failure.
 - When reviewing a plan another AI wrote, check it against the cards: a plan that writes from a modeless window without an external event, keeps documents in static fields, or reports before the commit is a Critical finding in the plan, not a detail for later.
 
 
@@ -1468,7 +1468,7 @@ Microsoft's support for .NET 8 ended on 10 November 2026, so Autodesk moved Revi
 
 The complete project, with all seven years, the install step and debug settings, comes from `scripts/db_new_csharp.py` (references/debugging.md). Start from that instead of typing this file.
 
-Add R21 to R23 blocks the same way (all `net48`) when those years are supported. Use `#if` blocks only where the API really differs, and keep them in one small compatibility file, not scattered.
+Add R21 to R23 blocks the same way (all `net48`) when those years are supported. Use `#if` blocks only where the API differs, and keep them in one small compatibility file, not scattered.
 
 No Revit installed for a year? Reference that year's API from a NuGet package of Revit API reference assemblies instead of a HintPath, and build in CI. That gives "Compiles" evidence for years you cannot run.
 
@@ -3183,7 +3183,7 @@ using (var t = new Transaction(doc, "Reset door sill heights"))
 Rules that go with it:
 
 - **Filter in this order:** category or class first (`OfCategory`, `OfClass`, `WhereElementIsNotElementType`), then other Revit filters through `WherePasses`, and only then tests in your own code. The Building Coder (Autodesk) ranks them the same way: quick filters, slow filters, then .NET or Python post-processing as the slowest.
-- **Never collect every element in the model** unless the tool truly is about every element. If it is, say so to the user and show progress (references/progress-cancel.md).
+- **Never collect every element in the model** unless the tool is about every element. If it is, say so to the user and show progress (references/progress-cancel.md).
 - **Do not create a collector inside a loop.** Collect once before the loop and build a dictionary keyed by `ElementId` (or by name, Mark, level).
 - **Loop over the collector directly when only reading.** `ToElements()` and `ToElementIds()` build a complete list first; Autodesk's API team notes this takes extra time compared with direct iteration. Use them when you need a list to keep, to count, or to pass on.
 - **When the loop changes or deletes elements, take `ToElementIds()` first** and loop over the ids. Changing the model while walking a live collector is not safe.

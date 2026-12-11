@@ -93,7 +93,7 @@ using (var t = new Transaction(doc, "Reset door sill heights"))
 Rules that go with it:
 
 - **Filter in this order:** category or class first (`OfCategory`, `OfClass`, `WhereElementIsNotElementType`), then other Revit filters through `WherePasses`, and only then tests in your own code. The Building Coder (Autodesk) ranks them the same way: quick filters, slow filters, then .NET or Python post-processing as the slowest.
-- **Never collect every element in the model** unless the tool truly is about every element. If it is, say so to the user and show progress (references/progress-cancel.md).
+- **Never collect every element in the model** unless the tool is about every element. If it is, say so to the user and show progress (references/progress-cancel.md).
 - **Do not create a collector inside a loop.** Collect once before the loop and build a dictionary keyed by `ElementId` (or by name, Mark, level).
 - **Loop over the collector directly when only reading.** `ToElements()` and `ToElementIds()` build a complete list first; Autodesk's API team notes this takes extra time compared with direct iteration. Use them when you need a list to keep, to count, or to pass on.
 - **When the loop changes or deletes elements, take `ToElementIds()` first** and loop over the ids. Changing the model while walking a live collector is not safe.
