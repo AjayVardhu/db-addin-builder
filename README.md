@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/brand/lockup-dark.png">
-    <img src="assets/brand/lockup-light.png" alt="db. Addin Builder" width="464" height="88">
+    <img src="assets/brand/lockup-light.png" alt="db. Addin Builder" width="274" height="88">
   </picture>
 </p>
 
