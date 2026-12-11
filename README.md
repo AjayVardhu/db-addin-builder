@@ -5,8 +5,6 @@
   </picture>
 </p>
 
-<h1 align="center">db.Addin Builder</h1>
-
 <p align="center">
   <b>The Revit rules your AI assistant does not know.<br>Plan, build, check and fix Revit tools with any AI assistant, from idea to release.</b>
 </p>
