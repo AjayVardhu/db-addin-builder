@@ -300,7 +300,7 @@ Evidence: `From docs` = in Autodesk or pyRevit documentation or source. `From fo
 ## json.dumps or json.dump fails on text with accents or non-Latin letters (`json-dumps-non-ascii`)
 
 - **Where:** pyRevit with the default IronPython 2.7 engine, saving settings or data as JSON
-- **Cause:** In IronPython 2.7.12 json.dumps and json.dump fail when the data holds a letter outside ASCII. An accented Latin letter gives "'unknown' codec can't decode byte"; other scripts give "'ascii' codec can't encode character" from inside json. It happens with an accented family, view, sheet or user name, a degree sign, non-Latin text. The same script works on a model whose names are plain English, so the fault appears late, on a real project.
+- **Cause:** In IronPython 2.7.12 json.dumps and json.dump fail when the data holds a letter outside ASCII. An accented Latin letter gives "'unknown' codec can't decode byte"; a Chinese character gives "'ascii' codec can't encode character", raised inside json. It takes only an accented family, view, sheet or user name, a degree sign, non-Latin text. The same script works on a model whose names are plain English, so the fault appears late, on a real project.
 - **Fix:** Write the JSON text with dbui.to_json(value) from the starter's lib/dbui.py and save it with io.open(path, 'w', encoding='utf-8'). Reading is not affected: json.load and json.loads work. The safety check reports this as py2-json-dumps.
 - **Card:** references/pyrevit.md (card 8)
 - **Check in Revit:** Put an accented letter in a value the tool saves (a view name such as 'Geprüft'), run the tool twice: the second run reads the saved value back unchanged.
