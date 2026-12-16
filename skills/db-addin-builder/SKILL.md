@@ -14,7 +14,7 @@ People arrive at any stage, with anything from a rough idea to a failing tool. D
 | They bring | They want | Do this |
 |---|---|---|
 | A problem or idea, no code | To know if and what to build | Get the missing facts first, one question at a time: references/ask-first.md. Then follow references/plan-review.md: the job today, whether Revit or the office already does it, then Build, Narrow or Use what exists, in its report format. |
-| A described tool or a written plan, no code | A design, or a check of the plan | Follow references/plan-review.md steps 4 and 5: size, route, one real run from click to result, cards, risks, first test. Use references/ux-defaults.md for the run. |
+| A described tool or a written plan, no code | A design, or a check of the plan | Follow references/plan-review.md steps 4 to 6: size, route, one real run from click to result, a second run, what is fixed and what moves, cards, risks, first test, and a probe of any prototype that comes with it. One page with an evidence label on each finding; the full audit only when asked. Use references/ux-defaults.md for the run. |
 | A new window, dialog or ribbon layout to design (UI/UX) | A screen that is clear and safe to use | Start from a screen the user already knows: references/ux-patterns.md (which Revit dialog to follow, four ready screens, the words, and how to improve it with users' feedback). Show the screen as text before coding. Apply references/ux-defaults.md (scope shown before writing, preview, units, Revit words, Cancel changes nothing), then score your own draft with the checklist in references/ux-review.md before showing it. |
 | A tool for a team or office, or a question about structure | An architecture that will last | Follow references/architecture.md: size the tool first, then only the checks for that size (logic apart from Revit calls, startup, stored data, settings, events, one codebase for all years, install and update). |
 | A tool half built, or an existing tool to extend | To continue without breaking what works | Follow the command from its button to every model change. Write down what it does today, keep the choices already made, and change the smallest part that does the job. For a tool other people use, also check its structure, Revit years and install with references/architecture.md. |
@@ -53,7 +53,7 @@ Then write the target line from references/ask-first.md: what is known, and ever
 |---|---|
 | A window that stays open, or any API call from a button click, timer, Task or thread | references/threading.md |
 | A docked panel or dockable pane (like Properties or the Project Browser), `IDockablePaneProvider`, `RegisterDockablePane`, pyRevit `WPFPanel`, or a tool kept open all day | references/docked-panels.md |
-| Any write to the model | references/transactions.md |
+| Any write to the model, or a way to restore a run after the Undo list is gone | references/transactions.md |
 | A length, area, angle or other measured value shown to or typed by the user | references/units.md |
 | Batch writes that can raise Revit warnings | references/failures.md |
 | Models that may be workshared, cloud models (Autodesk Docs, BIM 360), or a file path built from `doc.PathName` | references/worksharing.md |
@@ -61,11 +61,12 @@ Then write the target line from references/ask-first.md: what is known, and ever
 | The user picks or clicks elements, points or faces in Revit while the tool waits | references/picking.md |
 | A tool that is slow, a model with many elements, any `FilteredElementCollector`, or `Regenerate` | references/speed.md |
 | A common job (renumber, set or copy a parameter, sheets from a list, rename views, place views, batch export, delete or purge, health report), a vague request, or elements of structure or MEP | references/recipes.md |
-| "All" elements of a kind from the whole model, a count that must match a schedule, groups, linked models, design options, phases, pinned elements, nested families, or a type parameter | references/model-traps.md |
+| "All" elements of a kind from the whole model, a count that must match a schedule, groups, linked models, design options, phases, pinned elements, nested families, a type parameter, or sheets that may already be issued | references/model-traps.md |
 | Reading or writing Excel or CSV, or exporting a list and importing it back | references/data-exchange.md |
 | Loading, reloading, placing or editing a family, `FamilySymbol`, `NewFamilyInstance`, `EditFamily`, or a family document | references/families.md |
 | Shared parameters, a shared parameter file, adding a parameter to categories, project parameters, or a parameter found by GUID | references/shared-parameters.md |
 | Exporting to IFC, IFC export settings, or a batch IFC export | references/ifc-export.md |
+| Placing, measuring or arranging views on sheets, viewports, view titles, schedules or legends on sheets, title blocks, view scale, or a sheet layout tool | references/views-and-sheets.md |
 | Moving a Dynamo graph to pyRevit or C#, or an existing tool to a newer Revit year | references/upgrade.md |
 | More than one Revit year, "any version", or a member that may not exist in the target year | references/version-matrix.md |
 | Moving a tool to Revit 2025, 2026 or 2027, a new Revit year or Revit update in the office, .NET 8 or .NET 10, or a tool that "worked last year" | references/migration.md |
@@ -136,7 +137,7 @@ State what was actually verified: read only, compiled, unit-tested outside Revit
 These patterns were run in Revit 2024 with pyRevit 6.5 and IronPython 2.7, compiled against the Revit 2021 to 2027 API, and checked against Autodesk's documentation and the pyRevit source. Revit, pyRevit and Dynamo keep changing, and the user's setup can be newer or different. Checking and adapting is your part of the work.
 
 - **In depth:** the cards, starters and pages routed above.
-- **Lighter here:** families and the family editor, shared parameter files, views and sheets in depth, MEP systems and structural analysis, Revit LT, cloud models and Autodesk Platform Services, Rhino.Inside.Revit, IFC. For these, work from Autodesk's documentation for the target year and keep the rules of section 3.
+- **Lighter here:** families and the family editor, shared parameter files, view creation, view templates and graphics, MEP systems and structural analysis, Revit LT, cloud models and Autodesk Platform Services, Rhino.Inside.Revit, IFC. For these, work from Autodesk's documentation for the target year and keep the rules of section 3.
 - **Member signatures:** Autodesk's API documentation for the target year is the reference.
 - **Tool versions:** references/tool-versions.md.
 

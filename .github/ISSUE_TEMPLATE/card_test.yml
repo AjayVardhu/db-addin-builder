@@ -28,6 +28,7 @@ body:
         - 13 Shared parameters
         - 14 IFC export
         - 15 Docked panels
+        - 16 Views and sheets
     validations:
       required: true
   - type: dropdown

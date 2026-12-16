@@ -2,6 +2,19 @@
 
 All notable changes to db.Addin Builder. Dates are when the change reached `main`. Evidence levels for every card are in [TESTING.md](TESTING.md); this file lists what changed, not what is proven.
 
+## Unreleased
+
+Views on sheets and a stronger plan review, from a review of a view-placement tool (db.ViewPlacer) that found these points outside the skill's pages:
+
+- **Card 16 Views and sheets** (`references/views-and-sheets.md`): measure a view's size on paper by placing it in a rolled-back transaction with one `Regenerate` per sheet (`GetBoxOutline` plus `GetLabelOutline`), never from the crop box; crop region off; annotation keeps its paper size when the scale changes; scales fixed by a view template, a primary view or a perspective; `CanAddViewToSheet`, legends on many sheets; schedules as `ScheduleSheetInstance`; zones measured from the title block; everything already on the sheet is an obstacle; rotated viewports; `LabelOffset` and `LabelLineLength` from Revit 2022. C# and pyRevit; from docs; C# compiled for 2021 to 2027. The "place views" job on the common jobs page lists these traps.
+- Card 11: **sheets with issued revisions** are left out of sheet jobs by default, named in the result, and changed only on an explicit choice (`IssuedRevisions`).
+- Card 2: **beyond Undo**. Reload Latest and Synchronize with Central clear the Undo list; layout and bulk tools on live projects save the replaced values by `UniqueId` and offer "Restore last run". Architecture A4: stored references use `UniqueId`.
+- Plan review: two standard questions (what a second run does; what is fixed and what moves, with Pinned as the fixed signal), live-project checks, a step that runs and probes a prototype that comes with the plan, an evidence label on every finding (`[skill: page]`, `[probe]`, `[general knowledge]`), and a full audit format when the user asks for a thorough review.
+- Verify and resume: an optional lens pass by one reviewer (simplicity, debuggability, live-project safety, inventive).
+- Architecture A5: a run record for team tools, validation at the boundary with a rejected list, and result codes turned into words only in the report.
+- Ask first: for a sheet or view tool, whether the office lines views up across sheets.
+- 16 rule cards, 36 reference pages.
+
 ## 0.8.0 - 11 December 2026
 
 Moving to newer Revit years, releasing a tool, and two quiet faults of pyRevit's default Python:

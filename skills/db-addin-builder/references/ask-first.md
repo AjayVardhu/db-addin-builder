@@ -33,6 +33,8 @@ Ask only the rows you cannot answer from what you have. Skip rows that cannot ch
 | 9 | Who will run it: only you, or other people too? | Decides how much structure, install and settings work is needed: references/architecture.md. | They know. | Only them, for now. |
 | 10 | What must never happen? | Becomes a guard in the code. | They know the project. | Never write outside the chosen scope, and never without a confirmation that shows the count. |
 
+For any tool that places, moves or arranges views on sheets, ask also: "Does the office line views up across sheets, with a guide grid or fixed positions for plans, keys and notes?" If yes, the tool follows those positions instead of packing views wherever they fit, and the guide grid is read from the sheet, not redrawn (references/views-and-sheets.md).
+
 For a C# add-in, ask also which Visual Studio or .NET SDK is installed when the tool must build for Revit 2025 or newer (references/tool-versions.md).
 
 If the user would rather answer everything at once, give them the tool brief in references/recipes.md instead.

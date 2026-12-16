@@ -81,7 +81,7 @@ for theme in ("light", "dark"):
 svg, _w, _h = place(word_beside("dark", "Addin Builder"), 96, 118, 150)
 social = (svg + words(96, 388, 42, 600, "#FFFFFF", "The Revit rules your AI assistant doesn't know.", -.01)
           + words(96, 440, 29, 400, SOFT["dark"], "Plan, build, check and fix Revit tools, from idea to release.")
-          + words(96, 534, 20, 500, TEAL_ON_DARK, "OPEN SOURCE · 15 RULE CARDS · C# · PYREVIT · DYNAMO · REVIT 2021–2027", .04))
+          + words(96, 534, 20, 500, TEAL_ON_DARK, "OPEN SOURCE · 16 RULE CARDS · C# · PYREVIT · DYNAMO · REVIT 2021–2027", .04))
 png(write("social-preview", 1280, 640, social, INK))
 
 # Banner (1280 x 320): two lines on the left, a fine rule, the brand line on the right.

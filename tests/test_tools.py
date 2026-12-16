@@ -170,6 +170,15 @@ class GoodPatternsPass(unittest.TestCase):
         self.assertIn("shared-param-file-changed", rules(code_blocks("shared-parameters.md", "csharp")[0], "cs"))
         self.assertIn("ifc-export-no-transaction", rules(code_blocks("ifc-export.md", "csharp")[0], "cs"))
 
+    def test_card_16(self):
+        """Views and sheets: right patterns clean, the crop-box sizing with a Regenerate per view caught."""
+        for language, lang, index in (("csharp", "cs", 1), ("python", "pyrevit", 0)):
+            with self.subTest(language=language):
+                found = [f["rule"] for f in db_check.check_text(code_blocks("views-and-sheets.md", language)[index], lang)
+                         if f["severity"] in ("ERROR", "WARN")]
+                self.assertEqual(found, [])
+        self.assertIn("regenerate-in-loop", rules(code_blocks("views-and-sheets.md", "csharp")[0], "cs"))
+
     def test_card_csharp_is_mirrored_in_compile_check(self):
         """Every public method in a card's C# is in compile-check/Cards.cs with the same parameters,
         so CI compiles what the cards teach. The no-install page's code runs as a Revit macro instead."""

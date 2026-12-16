@@ -16,7 +16,7 @@ The tool runs with no error and the count looks wrong, or the model is wrong aft
 
 A `FilteredElementCollector` returns what is stored in this model file, not what the user sees in a view or a schedule. A view applies a phase filter, a design option and visibility; a collector on the whole model applies none of them. Code written by an AI assistant usually treats "all doors" as one simple list.
 
-## The seven traps
+## The traps
 
 | Trap | What the tool gets | How to tell | What to do |
 |---|---|---|---|
@@ -27,6 +27,7 @@ A `FilteredElementCollector` returns what is stored in this model file, not what
 | **Pinned elements** | They are returned. Moving one fails: `ElementTransformUtils.MoveElement` throws `InvalidOperationException`, and deleting raises a warning. | `element.Pinned` | A tool that moves, rotates or deletes skips pinned elements and reports them. Never unpin without asking. A tool that only writes a text or number parameter does not need this check. |
 | **Nested families** | A family nested inside another and marked Shared appears as its own element, so it is counted beside its parent. | `familyInstance.SuperComponent` is not null. | Decide with the user whether nested parts count. Say which was done: "38 doors (4 nested panels not counted)". |
 | **Type parameters** | A parameter can belong to the type, not the element. Writing it changes every element of that type, selected or not. | The instance has no such parameter; the type element (`doc.GetElement(element.GetTypeId())`) has it. | Before writing a type parameter, count the elements of that type in the model and show it: "This changes 3 types, used by 146 doors." |
+| **Sheets with issued revisions** | Sheets returned with every other sheet. Renumbering, renaming or rearranging one changes a drawing that was already sent out, and the issued record no longer matches the model. | `sheet.GetAllRevisionIds()` holds a `Revision` whose `Issued` is true. | Leave these sheets out of any job that changes sheets or what is on them, name them in the result with the revision ("A-101: issued in revision 3"), and include them only when the user explicitly chooses to. Under ISO 19650 an issued sheet changes through a new revision, not in place. |
 
 When the scope is the **active view**, the view has already applied its own phase filter, design option and visibility, because the collector is given the view id. Whole model is the scope where these traps bite. That is one more reason the scope question shows counts (references/ux-patterns.md).
 
@@ -69,6 +70,20 @@ public static int LinkCount(Document doc)
     return new FilteredElementCollector(doc).OfClass(typeof(RevitLinkInstance)).GetElementCount();
 }
 
+/// <summary>The issued revisions shown on this sheet, as "number description". A job that changes
+/// sheets leaves a sheet with any of them out unless the user chose to include it.</summary>
+public static IList<string> IssuedRevisions(Document doc, ViewSheet sheet)
+{
+    var issued = new List<string>();
+    foreach (ElementId id in sheet.GetAllRevisionIds())
+    {
+        Revision revision = doc.GetElement(id) as Revision;
+        if (revision != null && revision.Issued)
+            issued.Add(revision.RevisionNumber + " " + revision.Description);
+    }
+    return issued;
+}
+
 /// <summary>How many elements in the model use this type. Show it before writing a type parameter.</summary>
 public static int UsersOfType(Document doc, Element sample)
 {
@@ -100,6 +115,16 @@ def model_reason(element, will_move_or_delete=False):
     return None
 
 
+
+def issued_revisions(sheet):
+    """The issued revisions shown on this sheet. Leave the sheet out unless the user chose it."""
+    found = []
+    for rev_id in sheet.GetAllRevisionIds():
+        revision = doc.GetElement(rev_id)
+        if revision is not None and revision.Issued:
+            found.append("{} {}".format(revision.RevisionNumber, revision.Description))
+    return found
+
 link_count = DB.FilteredElementCollector(doc).OfClass(DB.RevitLinkInstance).GetElementCount()
 ```
 
@@ -111,6 +136,7 @@ Use it where the starters build their skip list (`split_editable` in `write_scri
 - If the model has links, say that linked models were not searched.
 - If a count will be compared with a schedule, say what the tool counted and what it left out; a schedule has its own phase, filter and "Include elements in links" setting, so the two can differ for good reasons.
 - Before writing a type parameter, show how many elements use those types.
+- A job that renumbers, renames or rearranges sheets leaves sheets with issued revisions out by default and lists them in the result. Changing one needs an explicit choice in the dialog ("Include 4 issued sheets"), off by default, and the result names each issued sheet that was changed.
 - Do not ungroup, unpin, or change a design option or phase to make a write succeed, unless that is the job the user asked for.
 - These are defaults. When the user's job is about demolished elements, a design option or groups, do what the job needs and say so.
 
@@ -121,6 +147,7 @@ Use it where the starters build their skip list (`split_editable` in `write_scri
 - Design options: API reference, `ElementDesignOptionFilter` ("an invalid id will filter elements not associated to a design option") and `PrimaryDesignOptionMemberFilter`.
 - Phases: API reference, `Element.CreatedPhaseId`, `Element.DemolishedPhaseId`, `Element.HasPhases`, `ElementPhaseStatusFilter`; Revit help, "Phase Properties for Elements".
 - Pinned: API reference, `Element.Pinned` ("may not be moved, and warnings will be issued when an attempt is made to delete it") and `ElementTransformUtils.MoveElement` (throws `InvalidOperationException` "if it is pinned").
+- Issued sheets: API reference, `ViewSheet.GetAllRevisionIds` ("the ordered array of Revisions which participate in the sheet's revision schedules") and `Revision.Issued` ("Indicates whether this Revision has been issued"), 2021 and 2024. That an issued deliverable is changed through a new revision: ISO 19650-2, information container status and revision.
 - Nested families: The Building Coder, "Nested Family Instance" (shared nested families are exposed at project level; `SuperComponent`).
 - Not sourced, the author's understanding, check before relying on it: that a parameter write on a pinned element is allowed; that instance parameters set to "values can vary by group instance" can be written on group members.
 
@@ -130,4 +157,5 @@ Use it where the starters build their skip list (`split_editable` in `write_scri
 2. Run the tool on the whole model. The result lists the four group doors as "In a group", the demolished door as "Demolished" and the option door by its option name. Nothing stops with a group error.
 3. Run a tool that moves elements: the pinned door is listed as "Pinned" and stays where it was.
 4. Link another model that contains doors and run again: the result says the linked model was not searched, and the count is unchanged.
-5. Compare the tool's count with a door schedule of the same phase and explain every difference from the skip list.
+5. Issue a revision that is shown on one sheet. Run a sheet renumbering tool on all sheets: that sheet is listed as "issued in revision 1" and keeps its number. Tick the include option and run again: it is renumbered and named in the result.
+6. Compare the tool's count with a door schedule of the same phase and explain every difference from the skip list.

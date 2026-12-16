@@ -26,7 +26,7 @@
 
 db.Addin Builder is an open-source skill that teaches an AI assistant how Autodesk® Revit® behaves, so the tool it writes follows Revit's rules and not only the compiler's. It is for anyone who builds Revit tools with AI: architects, engineers and BIM coordinators writing their first script, BIM managers and computational designers automating their office, and developers who ship add-ins to whole offices. **C#, pyRevit and Dynamo · Revit 2021 to 2027 · new, half-built or existing tools.**
 
-- **15 rule cards** for what breaks inside Revit, from one-step Undo and project units to docked panels, workshared models, families and IFC.
+- **16 rule cards** for what breaks inside Revit, from one-step Undo and project units to docked panels, workshared models, families, IFC and views on sheets.
 - **It asks before it builds**, one question at a time, and suggests an answer when you do not know.
 - **Ready-to-run starters**: pyRevit buttons and a C# add-in that builds for seven Revit years from one project.
 - **Scripts that check the work**: a safety check for Revit code, an error decoder and a Dynamo graph inventory.
@@ -108,11 +108,12 @@ The skill starts at the stage you bring: idea, plan, architecture, UI/UX design 
 | 8 pyRevit | IronPython vs CPython, real `forms` functions, bundle layout |
 | 9 Picking | Esc during a pick is an answer, not an error |
 | 10 Speed | Filtered collectors, no search or `Regenerate` in a loop |
-| 11 Model traps | Links, groups, design options, phases, pinned and nested elements |
+| 11 Model traps | Links, groups, design options, phases, pinned and nested elements, issued sheets |
 | 12 Families | Load, reload, place and edit without losing project values |
 | 13 Shared parameters | Find by GUID, bind safely, leave the user's file setting alone |
 | 14 IFC export | The transaction it needs, one 3D view, the office's saved setup |
 | 15 Docked panels | A panel like Properties: registered once at startup, follows the active model |
+| 16 Views and sheets | A view's real size on paper, schedules and legends, title blocks, fixed scales, what is already on the sheet |
 
 Plus pages for common jobs, architecture, UI/UX patterns, defaults and review, code review, Excel/CSV, upgrading, moving a tool to Revit 2025, 2026 or 2027, sharing and releasing a tool, debugging, a no-install route and a beginner mode.
 
@@ -137,7 +138,7 @@ Evidence is kept per card and per Revit year, and never rounded up: **Ran in Rev
 | Evidence | Today |
 |---|---|
 | **Ran in Revit** | Revit 2024.3 with pyRevit 6.5.4 (28 Nov 2026): the read-only starter, card 2 (13 doors, one Undo entry), card 3 (metric and imperial). |
-| **Compiles** | The C# of cards 1 to 7 and 9 to 15, and the C# starter, for every year 2021 to 2027, on every push. |
+| **Compiles** | The C# of cards 1 to 7 and 9 to 16, and the C# starter, for every year 2021 to 2027, on every push. |
 | **Tested outside Revit** | pyRevit starters and helpers in IronPython 2.7 and 3.4 and CPython 3; XAML loaded by WPF; all five scripts. |
 
 The next Revit 2024 session is written step by step in [revit-tests/TEST-SESSION.md](revit-tests/TEST-SESSION.md); the full record is [TESTING.md](TESTING.md).

@@ -13,7 +13,7 @@ People arrive at any stage, with anything from a rough idea to a failing tool. D
 | They bring | They want | Do this |
 |---|---|---|
 | A problem or idea, no code | To know if and what to build | Get the missing facts first, one question at a time: references/ask-first.md. Then follow references/plan-review.md: the job today, whether Revit or the office already does it, then Build, Narrow or Use what exists, in its report format. |
-| A described tool or a written plan, no code | A design, or a check of the plan | Follow references/plan-review.md steps 4 and 5: size, route, one real run from click to result, cards, risks, first test. Use references/ux-defaults.md for the run. |
+| A described tool or a written plan, no code | A design, or a check of the plan | Follow references/plan-review.md steps 4 to 6: size, route, one real run from click to result, a second run, what is fixed and what moves, cards, risks, first test, and a probe of any prototype that comes with it. One page with an evidence label on each finding; the full audit only when asked. Use references/ux-defaults.md for the run. |
 | A new window, dialog or ribbon layout to design (UI/UX) | A screen that is clear and safe to use | Start from a screen the user already knows: references/ux-patterns.md (which Revit dialog to follow, four ready screens, the words, and how to improve it with users' feedback). Show the screen as text before coding. Apply references/ux-defaults.md (scope shown before writing, preview, units, Revit words, Cancel changes nothing), then score your own draft with the checklist in references/ux-review.md before showing it. |
 | A tool for a team or office, or a question about structure | An architecture that will last | Follow references/architecture.md: size the tool first, then only the checks for that size (logic apart from Revit calls, startup, stored data, settings, events, one codebase for all years, install and update). |
 | A tool half built, or an existing tool to extend | To continue without breaking what works | Follow the command from its button to every model change. Write down what it does today, keep the choices already made, and change the smallest part that does the job. For a tool other people use, also check its structure, Revit years and install with references/architecture.md. |
@@ -52,7 +52,7 @@ Then write the target line from references/ask-first.md: what is known, and ever
 |---|---|
 | A window that stays open, or any API call from a button click, timer, Task or thread | references/threading.md |
 | A docked panel or dockable pane (like Properties or the Project Browser), `IDockablePaneProvider`, `RegisterDockablePane`, pyRevit `WPFPanel`, or a tool kept open all day | references/docked-panels.md |
-| Any write to the model | references/transactions.md |
+| Any write to the model, or a way to restore a run after the Undo list is gone | references/transactions.md |
 | A length, area, angle or other measured value shown to or typed by the user | references/units.md |
 | Batch writes that can raise Revit warnings | references/failures.md |
 | Models that may be workshared, cloud models (Autodesk Docs, BIM 360), or a file path built from `doc.PathName` | references/worksharing.md |
@@ -60,11 +60,12 @@ Then write the target line from references/ask-first.md: what is known, and ever
 | The user picks or clicks elements, points or faces in Revit while the tool waits | references/picking.md |
 | A tool that is slow, a model with many elements, any `FilteredElementCollector`, or `Regenerate` | references/speed.md |
 | A common job (renumber, set or copy a parameter, sheets from a list, rename views, place views, batch export, delete or purge, health report), a vague request, or elements of structure or MEP | references/recipes.md |
-| "All" elements of a kind from the whole model, a count that must match a schedule, groups, linked models, design options, phases, pinned elements, nested families, or a type parameter | references/model-traps.md |
+| "All" elements of a kind from the whole model, a count that must match a schedule, groups, linked models, design options, phases, pinned elements, nested families, a type parameter, or sheets that may already be issued | references/model-traps.md |
 | Reading or writing Excel or CSV, or exporting a list and importing it back | references/data-exchange.md |
 | Loading, reloading, placing or editing a family, `FamilySymbol`, `NewFamilyInstance`, `EditFamily`, or a family document | references/families.md |
 | Shared parameters, a shared parameter file, adding a parameter to categories, project parameters, or a parameter found by GUID | references/shared-parameters.md |
 | Exporting to IFC, IFC export settings, or a batch IFC export | references/ifc-export.md |
+| Placing, measuring or arranging views on sheets, viewports, view titles, schedules or legends on sheets, title blocks, view scale, or a sheet layout tool | references/views-and-sheets.md |
 | Moving a Dynamo graph to pyRevit or C#, or an existing tool to a newer Revit year | references/upgrade.md |
 | More than one Revit year, "any version", or a member that may not exist in the target year | references/version-matrix.md |
 | Moving a tool to Revit 2025, 2026 or 2027, a new Revit year or Revit update in the office, .NET 8 or .NET 10, or a tool that "worked last year" | references/migration.md |
@@ -135,7 +136,7 @@ State what was actually verified: read only, compiled, unit-tested outside Revit
 These patterns were run in Revit 2024 with pyRevit 6.5 and IronPython 2.7, compiled against the Revit 2021 to 2027 API, and checked against Autodesk's documentation and the pyRevit source. Revit, pyRevit and Dynamo keep changing, and the user's setup can be newer or different. Checking and adapting is your part of the work.
 
 - **In depth:** the cards, starters and pages routed above.
-- **Lighter here:** families and the family editor, shared parameter files, views and sheets in depth, MEP systems and structural analysis, Revit LT, cloud models and Autodesk Platform Services, Rhino.Inside.Revit, IFC. For these, work from Autodesk's documentation for the target year and keep the rules of section 3.
+- **Lighter here:** families and the family editor, shared parameter files, view creation, view templates and graphics, MEP systems and structural analysis, Revit LT, cloud models and Autodesk Platform Services, Rhino.Inside.Revit, IFC. For these, work from Autodesk's documentation for the target year and keep the rules of section 3.
 - **Member signatures:** Autodesk's API documentation for the target year is the reference.
 - **Tool versions:** references/tool-versions.md.
 
@@ -194,6 +195,8 @@ Ask only the rows you cannot answer from what you have. Skip rows that cannot ch
 | 9 | Who will run it: only you, or other people too? | Decides how much structure, install and settings work is needed: references/architecture.md. | They know. | Only them, for now. |
 | 10 | What must never happen? | Becomes a guard in the code. | They know the project. | Never write outside the chosen scope, and never without a confirmation that shows the count. |
 
+For any tool that places, moves or arranges views on sheets, ask also: "Does the office line views up across sheets, with a guide grid or fixed positions for plans, keys and notes?" If yes, the tool follows those positions instead of packing views wherever they fit, and the guide grid is read from the sheet, not redrawn (references/views-and-sheets.md).
+
 For a C# add-in, ask also which Visual Studio or .NET SDK is installed when the tool must build for Revit 2025 or newer (references/tool-versions.md).
 
 If the user would rather answer everything at once, give them the tool brief in references/recipes.md instead.
@@ -240,8 +243,12 @@ Use this when someone has an idea ("a tool that renumbers doors"), a description
    - Read only or writes; to roughly how many elements.
    - One real run from click to result: what is selected, what the tool asks, what it shows before writing, what it changes, what it reports, what one Ctrl+Z does (references/ux-defaults.md).
    - The cards that will apply (SKILL.md section 2).
-   - The nearest common job and its trap (references/recipes.md), and which model traps apply when the scope is the whole model: groups, links, design options, phases, type parameters (references/model-traps.md).
+   - The nearest common job and its trap (references/recipes.md), and which model traps apply when the scope is the whole model: groups, links, design options, phases, type parameters, issued sheets (references/model-traps.md).
+   - **What does a second run do?** Run twice on the same input, the tool gives the same result and changes nothing the second time. If it cannot (numbering that continues, a layout that shifts), the plan says what the second run does on purpose. Make this the second test.
+   - **What is fixed and what is movable?** Every element the tool looks at is either an input it may change or an obstacle it must keep clear of, never both. The plan names the rule that decides it. Suggest Revit's own Pinned flag as the signal for "fixed" (card 11): users already know it, and it is visible in the model.
+   - **On a live project:** what happens to issued sheets (card 11) and how a run is undone after Synchronize with Central, when Ctrl+Z no longer reaches it (card 2, "Beyond Undo").
 5. **Risks and the first test.** The two or three things most likely to go wrong in Revit for this tool, and the smallest test that would show them on a test model.
+6. **Probe the prototype**, when the plan comes with code that runs without Revit (a layout, matching or numbering algorithm, with or without tests). Run its tests, then probe the edges the tests usually miss: zero, negative and NaN sizes, ties (two items of the same size or score), several failures at once, the boundary sizes (an item exactly as large as the space, one larger, an empty space), an empty input and a very large one. Report what each probe returned. A crash or a silent wrong answer is a finding; a probe you could not run is listed as such.
 
 ## Report format
 
@@ -259,7 +266,7 @@ One run: <selected> -> <tool asks> -> <tool shows before writing> -> <change> ->
 Cards: <list>
 
 ### Risks
-1. <risk> - <how the design avoids it>
+1. [<evidence>] <risk> - <how the design avoids it>
 
 ### First test in Revit
 <setup on a test model> -> <action> -> <expected result>
@@ -268,9 +275,20 @@ Cards: <list>
 - <only questions whose answer changes the design>
 ```
 
+Mark every finding with where it came from, so the reader knows how much weight it carries:
+
+- `[skill: <page>]` - a rule on a page of this skill, named (`[skill: views-and-sheets]`). Say the page's status when it matters.
+- `[probe]` - you ran something: the prototype's tests, an edge-case probe, the safety check. Say what ran.
+- `[general knowledge]` - your own knowledge of Revit or software, not on a page here. Check it against the documentation for the target year before the user builds on it (SKILL.md section 7).
+
+## Two formats
+
+- **One page (default).** The format above. A plan review that runs over a page means the tool is too big for one step: propose the first useful slice.
+- **Full audit, when the user asks for a thorough review.** The one-page report first, unchanged, then an "Audit" section: every finding ranked as in references/review.md (Critical, High, Medium, Low) with its evidence label, the results of every probe from step 6, and the optional lens pass in references/verify-and-resume.md. The decision stays in the first line of the one-page part.
+
 ## Rules
 
-- A plan review is short. If it runs over a page, the tool is too big for one step: propose the first useful slice.
+- A plan review is short unless the user asked for the full audit.
 - Recommend "Use what exists" when it fits; it is a good outcome, not a failure.
 - When reviewing a plan another AI wrote, check it against the cards: a plan that writes from a modeless window without an external event, keeps documents in static fields, or reports before the commit is a Critical finding in the plan, not a detail for later.
 
@@ -608,6 +626,7 @@ If unsure, ask one question: "Who else will run this, and on how many machines?"
 | Per-user settings file | Preferences such as last-used options | Not project data. Never store results here. |
 
 - **Right:** write down which store holds what, add a version number to stored data from day one, and make reading old versions a tested path.
+- **Saved element references:** any file or stored record that points at elements keeps `UniqueId`, not `ElementId` numbers. A tool that moves or rewrites many elements on a live project also saves the values it replaced, so the user can restore them after the Undo list is gone (card 2, "Beyond Undo").
 - **Verify:** save data with the tool, update the tool, reopen the model: the old data still reads. Open the model on a second machine: the data is there.
 
 ## A5 - Settings and logs where the user can write
@@ -615,6 +634,9 @@ If unsure, ask one question: "Who else will run this, and on how many machines?"
 - **Symptom:** settings do not save for some users, or "Access denied" on first run. When something fails there is nothing to send to the author.
 - **Wrong:** writing next to the DLL (Program Files and ProgramData are often read-only), hard-coded `C:\Users\<name>` or drive letters, no log.
 - **Right:** per-user settings and a log file under `%AppData%\<Brand>\<Tool>\`. Office-wide defaults in a read-only shared file that per-user settings override. The log records Revit year and build, tool version, the command, counts, and full exception text. The user sees a short message with "details saved to ...".
+- **Run record, for a team tool:** each run also writes a small record beside the log: the inputs (selection or scope, counts), the settings used, the engine or runtime, the Revit build and the pyRevit or tool version, and the result counts. With it, a user's bad result can be replayed on a test model instead of guessed at.
+- **Validate at the boundary:** values read from the model, a file or a dialog are checked once, where they enter the tool. Invalid ones go to a "rejected" list with the raw value and the reason, and appear in the result; they never reach the *Decide* part (A1).
+- **Result codes, words last:** the *Decide* and *Write* parts return structured results (a code per element: placed, skipped-owned-by-other, rejected-invalid-value...). Only the report turns them into the user's language. Tests then check codes, and changing a message cannot break a test.
 - **Verify:** run as a standard (non-admin) user. Change a setting, restart Revit: it persists. Force an error: the log has the details and the dialog does not.
 
 ## A6 - One codebase for all Revit years
@@ -1558,6 +1580,15 @@ A second reviewer should be free to disagree. Ask it for counterexamples and che
 
 For a review of a tool that writes, walk one real job from click to result and include: nothing selected, Cancel or Esc, a failure part way, switching to another model while a window is open, and a value someone else changed after the preview (the preview offered A to B, the value is now C: the tool keeps C and reports it, unless the user agreed to another rule).
 
+## Optional lens pass (one reviewer, four questions)
+
+For a plan or a tool that matters (a team tool, a live project, a full audit in references/plan-review.md), read it once more through each lens below. One reviewer does all four in one pass; this is not four separate reviews. Give each lens at most three findings, with the evidence label from references/plan-review.md, and say "nothing found" when there is nothing.
+
+1. **Simplicity.** What can leave the first version without losing the job? Settings nobody asked for, modes for rare cases, a window where fixed values would do. Name what to cut and what to keep.
+2. **Debuggability.** When a user reports a bad result, can it be replayed on a test model from what the tool recorded (references/architecture.md A5, run record)? If not, what is missing: the inputs, the settings, the versions.
+3. **Live-project safety.** Issued sheets (card 11), elements owned by other users (card 5), how a run is undone after Synchronize with Central (card 2, "Beyond Undo"), and what a second run does.
+4. **Inventive.** Which trade-off does the plan accept as unavoidable? Ask whether a Revit feature removes it instead of code: pinned elements as the fixed set, guide grids or fixed positions for alignment across sheets, family subcategories or view filters for what to show, a view template for the scale.
+
 
 ---
 
@@ -2468,10 +2499,20 @@ Rules that go with it:
 - Read-only commands open no transaction. In C#, mark them `[Transaction(TransactionMode.ReadOnly)]` when they never write.
 - If the user cancels mid-run, roll back. Offer "keep what was done" only as an explicit choice.
 
+## Beyond Undo: a way back after the Undo list is gone
+
+Ctrl+Z only reaches back within the session. Reload Latest clears the Undo history, Synchronize with Central runs a Reload Latest, and closing the model clears it too. On a live project a layout or bulk-value tool is often judged the next day, after a sync. For those tools:
+
+- Before the write, save what the tool is about to change: for each element its `UniqueId`, and the old value or position in plain data. Save `UniqueId`, never `ElementId` numbers (`IntegerValue` or `Value`): element id numbers can change in workset operations such as Synchronize with Central and in upgrades; `UniqueId` stays with the element.
+- Keep the last run per model in the tool's own data folder (references/architecture.md A4 and A5), with the date, the user and the command.
+- Offer "Restore last run" as its own command. It works like any write: show what it will put back and how many, skip elements that were deleted or changed again since (report them with the current value), one transaction, one Undo entry.
+- A tool that only writes a few values the user can see in a schedule does not need this. A tool that moves viewports, renumbers sheets or rewrites hundreds of values on a workshared model does.
+
 ## Sources
 
 - `Transaction.Start`, `Commit` and `RollBack` returning `TransactionStatus`; `TransactionGroup.Start` and `Assimilate`; `Document.Regenerate` (API reference 2026).
 - Transactions, sub-transactions and transaction groups, and how they map to Undo: Revit API Developer's Guide, "Transactions".
+- That Reload Latest clears the Undo history: Revit API Developer's Guide, "Workshared File Management"; `Document.SynchronizeWithCentral` "performs reload latest until the model in the current session is up to date" (API reference 2026). `Element.UniqueId`: "stable across upgrades and workset operations such as Save To Central, while the ElementId property may change" (API reference 2026).
 - That pyRevit's `with revit.Transaction(...)` does not report a refused commit through 7.1.0: the pyRevit source of 4.8.16, 5.3.1, 6.5.5 and 7.1.0 (`pyrevit/revit/db/transaction.py`).
 
 ## Verify (2 minutes)
@@ -3239,7 +3280,7 @@ Do not ask for model files, client names or project names (references/beginner.m
 | **Fill parameters from Excel**, or export a list and bring it back | references/data-exchange.md | 2, 3, 5 | Matching rows to elements. Use `UniqueId`, never the row order or the Mark. Preview before writing; write only the cells that changed. |
 | **Create sheets from a list** | `--kind window` or data exchange | 2, 4 | A sheet number must be unique, and the title block is a type the user must choose from the model. Check every number against the existing sheets before the transaction, and report the ones that exist. |
 | **Rename views or sheets in bulk** (prefix, find and replace, case) | `--kind window` | 2 | View names must be unique within their kind. Show old and new names side by side, mark the ones that would clash, and write none of the clashing ones. |
-| **Place views on sheets** | `--kind write` | 2 | A view can be placed on one sheet only (legends and schedules are the exceptions). Ask Revit before placing: `Viewport.CanAddViewToSheet(doc, sheetId, viewId)`, and report the views that are already placed. |
+| **Place views on sheets** | `--kind write` | 2, 11, 16 | A view's size on paper is known only once it is placed: annotation and the label count, a view with its crop off covers everything it shows, and annotation keeps its paper size when the scale changes. Measure by placing in a rolled-back transaction (card 16). A view can be placed on one sheet only (legends and schedules are the exceptions); ask `Viewport.CanAddViewToSheet(doc, sheetId, viewId)` and report the views that are already placed. Schedules are `ScheduleSheetInstance`, not viewports. Measure from the title block, treat everything already on the sheet as an obstacle, keep scales set by a view template or a primary view, and leave sheets with issued revisions alone unless the user chose them. |
 | **Batch export**: PDF, DWG, IFC, images | `--kind window` | 6, 14 | It is a long run with files as its result. Progress with Cancel (card 6); file names from the sheet number and name with characters Windows forbids removed; never overwrite without saying so; report where the files are. PDF export through the API exists from Revit 2022 (`PDFExportOptions`); earlier years print through a PDF printer. IFC export needs its own rolled-back transaction (card 14). |
 | **Delete or purge**: unused views, empty sheets, unplaced rooms | `--kind window` | 2, 6, 11 | Deleting one element also deletes what depends on it. `doc.Delete(ids)` returns every id it removed: show that total, not the number the user ticked. The button says what it does ("Delete 12 sheets"), is not the default, and pinned elements are skipped (card 11). |
 | **Model health report**: warnings, counts by category, file facts | `--kind read` | 10 | It must only read. `doc.GetWarnings()` gives the warnings Revit lists under Review Warnings; group them by text with counts. On a large model, filter every collector (card 10). |
@@ -3300,7 +3341,7 @@ The tool runs with no error and the count looks wrong, or the model is wrong aft
 
 A `FilteredElementCollector` returns what is stored in this model file, not what the user sees in a view or a schedule. A view applies a phase filter, a design option and visibility; a collector on the whole model applies none of them. Code written by an AI assistant usually treats "all doors" as one simple list.
 
-## The seven traps
+## The traps
 
 | Trap | What the tool gets | How to tell | What to do |
 |---|---|---|---|
@@ -3311,6 +3352,7 @@ A `FilteredElementCollector` returns what is stored in this model file, not what
 | **Pinned elements** | They are returned. Moving one fails: `ElementTransformUtils.MoveElement` throws `InvalidOperationException`, and deleting raises a warning. | `element.Pinned` | A tool that moves, rotates or deletes skips pinned elements and reports them. Never unpin without asking. A tool that only writes a text or number parameter does not need this check. |
 | **Nested families** | A family nested inside another and marked Shared appears as its own element, so it is counted beside its parent. | `familyInstance.SuperComponent` is not null. | Decide with the user whether nested parts count. Say which was done: "38 doors (4 nested panels not counted)". |
 | **Type parameters** | A parameter can belong to the type, not the element. Writing it changes every element of that type, selected or not. | The instance has no such parameter; the type element (`doc.GetElement(element.GetTypeId())`) has it. | Before writing a type parameter, count the elements of that type in the model and show it: "This changes 3 types, used by 146 doors." |
+| **Sheets with issued revisions** | Sheets returned with every other sheet. Renumbering, renaming or rearranging one changes a drawing that was already sent out, and the issued record no longer matches the model. | `sheet.GetAllRevisionIds()` holds a `Revision` whose `Issued` is true. | Leave these sheets out of any job that changes sheets or what is on them, name them in the result with the revision ("A-101: issued in revision 3"), and include them only when the user explicitly chooses to. Under ISO 19650 an issued sheet changes through a new revision, not in place. |
 
 When the scope is the **active view**, the view has already applied its own phase filter, design option and visibility, because the collector is given the view id. Whole model is the scope where these traps bite. That is one more reason the scope question shows counts (references/ux-patterns.md).
 
@@ -3353,6 +3395,20 @@ public static int LinkCount(Document doc)
     return new FilteredElementCollector(doc).OfClass(typeof(RevitLinkInstance)).GetElementCount();
 }
 
+/// <summary>The issued revisions shown on this sheet, as "number description". A job that changes
+/// sheets leaves a sheet with any of them out unless the user chose to include it.</summary>
+public static IList<string> IssuedRevisions(Document doc, ViewSheet sheet)
+{
+    var issued = new List<string>();
+    foreach (ElementId id in sheet.GetAllRevisionIds())
+    {
+        Revision revision = doc.GetElement(id) as Revision;
+        if (revision != null && revision.Issued)
+            issued.Add(revision.RevisionNumber + " " + revision.Description);
+    }
+    return issued;
+}
+
 /// <summary>How many elements in the model use this type. Show it before writing a type parameter.</summary>
 public static int UsersOfType(Document doc, Element sample)
 {
@@ -3384,6 +3440,16 @@ def model_reason(element, will_move_or_delete=False):
     return None
 
 
+
+def issued_revisions(sheet):
+    """The issued revisions shown on this sheet. Leave the sheet out unless the user chose it."""
+    found = []
+    for rev_id in sheet.GetAllRevisionIds():
+        revision = doc.GetElement(rev_id)
+        if revision is not None and revision.Issued:
+            found.append("{} {}".format(revision.RevisionNumber, revision.Description))
+    return found
+
 link_count = DB.FilteredElementCollector(doc).OfClass(DB.RevitLinkInstance).GetElementCount()
 ```
 
@@ -3395,6 +3461,7 @@ Use it where the starters build their skip list (`split_editable` in `write_scri
 - If the model has links, say that linked models were not searched.
 - If a count will be compared with a schedule, say what the tool counted and what it left out; a schedule has its own phase, filter and "Include elements in links" setting, so the two can differ for good reasons.
 - Before writing a type parameter, show how many elements use those types.
+- A job that renumbers, renames or rearranges sheets leaves sheets with issued revisions out by default and lists them in the result. Changing one needs an explicit choice in the dialog ("Include 4 issued sheets"), off by default, and the result names each issued sheet that was changed.
 - Do not ungroup, unpin, or change a design option or phase to make a write succeed, unless that is the job the user asked for.
 - These are defaults. When the user's job is about demolished elements, a design option or groups, do what the job needs and say so.
 
@@ -3405,6 +3472,7 @@ Use it where the starters build their skip list (`split_editable` in `write_scri
 - Design options: API reference, `ElementDesignOptionFilter` ("an invalid id will filter elements not associated to a design option") and `PrimaryDesignOptionMemberFilter`.
 - Phases: API reference, `Element.CreatedPhaseId`, `Element.DemolishedPhaseId`, `Element.HasPhases`, `ElementPhaseStatusFilter`; Revit help, "Phase Properties for Elements".
 - Pinned: API reference, `Element.Pinned` ("may not be moved, and warnings will be issued when an attempt is made to delete it") and `ElementTransformUtils.MoveElement` (throws `InvalidOperationException` "if it is pinned").
+- Issued sheets: API reference, `ViewSheet.GetAllRevisionIds` ("the ordered array of Revisions which participate in the sheet's revision schedules") and `Revision.Issued` ("Indicates whether this Revision has been issued"), 2021 and 2024. That an issued deliverable is changed through a new revision: ISO 19650-2, information container status and revision.
 - Nested families: The Building Coder, "Nested Family Instance" (shared nested families are exposed at project level; `SuperComponent`).
 - Not sourced, the author's understanding, check before relying on it: that a parameter write on a pinned element is allowed; that instance parameters set to "values can vary by group instance" can be written on group members.
 
@@ -3414,7 +3482,8 @@ Use it where the starters build their skip list (`split_editable` in `write_scri
 2. Run the tool on the whole model. The result lists the four group doors as "In a group", the demolished door as "Demolished" and the option door by its option name. Nothing stops with a group error.
 3. Run a tool that moves elements: the pinned door is listed as "Pinned" and stays where it was.
 4. Link another model that contains doors and run again: the result says the linked model was not searched, and the count is unchanged.
-5. Compare the tool's count with a door schedule of the same phase and explain every difference from the skip list.
+5. Issue a revision that is shown on one sheet. Run a sheet renumbering tool on all sheets: that sheet is listed as "issued in revision 1" and keeps its number. Tick the include option and run again: it is renumbered and named in the result.
+6. Compare the tool's count with a door schedule of the same phase and explain every difference from the skip list.
 
 
 ---
@@ -4088,6 +4157,259 @@ def export_view_to_ifc(view, folder, file_name, named_options=None):
 1. Make a 3D view that hides one category. Run the export on that view: the `.ifc` file is written, and opening it in a viewer shows no element of the hidden category.
 2. Look at Revit's Undo list: no "Export IFC" entry. The model has no unsaved change from the export.
 3. Run it with the office's IFC setup passed as named options and compare with File > Export > IFC using the same setup: the same entity counts.
+
+
+---
+
+# references/views-and-sheets.md - Card 16 - Views and sheets: the size a view takes on paper, and what is already there
+
+**Status:** From docs (Revit API reference 2021, 2024 and 2026, The Building Coder and the Autodesk Revit API forum; each fact names its source below). C#: Compiles 2021-2027. Not yet run in Revit by this project.
+
+## Symptom
+
+- Views placed by the tool overlap each other, the title block or a note already on the sheet.
+- The tool measured a view from its crop box and the viewport on the sheet is larger: tags, dimensions and text outside the crop take room too.
+- A view with its crop region switched off comes out huge, because the viewport covers every element the view shows.
+- A view title runs into the next viewport.
+- "Can't add view to sheet": the view is already on another sheet, or it is a dependent view of one that is.
+- The layout fits at 1:100 and overflows after the tool changes the scale to 1:50, or the scale change is refused because a view template sets it.
+- Schedules are left out, or the tool fails on them: they are not viewports.
+- Zones such as "the right-hand strip" land in the wrong place on sheets whose title block is not at the sheet origin.
+- The tool rearranged a sheet that was already issued to the client.
+
+## Why
+
+A view has no fixed size on paper until it is placed. Revit decides the viewport outline when it draws the view on the sheet: the crop region, the annotation crop, every tag and dimension, and with the crop region off, every visible element. Annotation keeps its printed size at every scale, so a view drawn at 1:50 is not twice the size of the same view at 1:100. The only reliable size is the one Revit reports for a placed viewport, so a layout tool measures by placing the views for a moment and rolling that back. Schedules are placed as `ScheduleSheetInstance` elements, not viewports, and have their own size question. The sheet itself holds more than viewports: the title block, text, images, imported drawings and schedules all take space.
+
+## The traps
+
+| Trap | How to tell | What to do |
+|---|---|---|
+| **Outline is not the crop box** | `Viewport.GetBoxOutline()` is "the outline of the viewport on the sheet, excluding the viewport label", in feet of sheet space. It includes annotation within the annotation crop. | Measure with `GetBoxOutline` plus `GetLabelOutline` on a placed viewport. Never compute a size from `View.CropBox` and the scale. |
+| **Crop region off** | `view.CropBoxActive` is false. | The outline covers every element the view shows, which can be the whole building. Report it ("Crop region off") and leave the view out unless the user turns the crop on. |
+| **Annotation keeps paper size** | The tool changes `View.Scale`. | Never scale a measured outline by the scale ratio. Change the scale inside the measuring transaction and measure again. |
+| **Scale is fixed** | `view.ViewTemplateId` is set (the template can control the scale); `view.GetPrimaryViewId()` is not `InvalidElementId` (a dependent view shares its primary's scale); `View3D.IsPerspective` (a perspective view has no scale). | Do not change the scale of these views. Report them with the reason. |
+| **One view, one sheet** | `Viewport.CanAddViewToSheet(doc, sheetId, viewId)` is false: already placed, a template, or a view type that cannot go on a sheet. Legends are the exception and can be on many sheets. | Ask Revit before each placement and report every view it refused, with the sheet it is already on when there is one. |
+| **Schedules are not viewports** | The view is a `ViewSchedule`. `CanAddViewToSheet` does not handle schedules. | Place with `ScheduleSheetInstance.Create(doc, sheetId, scheduleId, point)`. Measure with `instance.get_BoundingBox(sheet)` after a regenerate. A schedule can be on many sheets. |
+| **Title block is not at the origin** | The title block's bounding box on the sheet does not start at (0, 0). | Measure zones and margins from the title block instance, not from the sheet origin. A sheet with no title block or with two is reported, not guessed. |
+| **The sheet is not empty** | Viewports, schedules, text, images, imported drawings and revision schedules already on the sheet. | Treat each as an obstacle with its outline. The revision schedule inside the title block (`IsTitleblockRevisionSchedule`) is part of the title block. |
+| **Rotated viewports** | `viewport.Rotation` is not `ViewportRotation.None`. | Read the outline after the rotation; it is already on the sheet. `LabelOffset` is measured as if the rotation were None. |
+| **The label is separate** | `GetLabelOutline()` (all years); `LabelOffset` and `LabelLineLength` (from Revit 2022) are settable. | Include the label in the outline. To keep labels consistent after moving viewports, set `LabelOffset` and `LabelLineLength`, in sheet feet. |
+| **Issued sheets** | `ViewSheet.GetAllRevisionIds()` contains a `Revision` with `Issued` true. | Leave the sheet out by default and name it in the result. Include it only on the user's explicit choice (card 11, "Sheets with issued revisions"). |
+
+## Wrong code AI usually writes
+
+```csharp
+// Size from the crop box: no annotation, no label, wrong with the crop off; one Regenerate per view;
+// zones from the sheet origin; schedules throw; issued sheets rearranged.
+foreach (View view in views)
+{
+    BoundingBoxXYZ crop = view.CropBox;
+    double width = (crop.Max.X - crop.Min.X) / view.Scale;
+    Viewport.Create(doc, sheet.Id, view.Id, new XYZ(x + width / 2, 0.5, 0));
+    doc.Regenerate();
+    x += width + 0.02;
+}
+```
+
+## Right pattern - C#
+
+Measure first, with nothing kept. Then decide the layout outside Revit (a plain function of sizes, obstacles and the title block outline that can be tested without Revit), and place in one transaction.
+
+```csharp
+/// <summary>Size of each view as it would sit on this sheet, label included, in feet of sheet space.
+/// Places the views for a moment and rolls the placement back: the model and the Undo list do not change.
+/// Call it with no transaction open. Views Revit refuses for this sheet are not in the result.</summary>
+public static IDictionary<ElementId, Outline> MeasureOnSheet(Document doc, ViewSheet sheet, IList<ElementId> viewIds)
+{
+    var sizes = new Dictionary<ElementId, Outline>();
+    var placed = new Dictionary<ElementId, Element>();
+    using (var t = new Transaction(doc, "Measure views"))
+    {
+        t.Start();
+        try
+        {
+            foreach (ElementId viewId in viewIds)
+            {
+                if (doc.GetElement(viewId) is ViewSchedule)
+                    placed[viewId] = ScheduleSheetInstance.Create(doc, sheet.Id, viewId, XYZ.Zero);
+                else if (Viewport.CanAddViewToSheet(doc, sheet.Id, viewId))
+                    placed[viewId] = Viewport.Create(doc, sheet.Id, viewId, XYZ.Zero);
+            }
+            doc.Regenerate();                                     // once per sheet, not once per view
+            foreach (KeyValuePair<ElementId, Element> pair in placed)
+            {
+                Outline size = PaperOutline(pair.Value, sheet);
+                if (size != null) sizes[pair.Key] = size;
+            }
+        }
+        finally
+        {
+            if (t.HasStarted() && !t.HasEnded()) t.RollBack();   // measuring only: nothing is kept
+        }
+    }
+    return sizes;
+}
+
+/// <summary>Where a viewport or a placed schedule sits on its sheet, label included, in feet of sheet space.</summary>
+public static Outline PaperOutline(Element placed, ViewSheet sheet)
+{
+    Viewport viewport = placed as Viewport;
+    if (viewport != null)
+    {
+        Outline box = viewport.GetBoxOutline();                   // the view and its annotation, no label
+        var all = new Outline(box.MinimumPoint, box.MaximumPoint);
+        Outline label = viewport.GetLabelOutline();
+        if (label != null && !label.IsEmpty)
+        {
+            all.AddPoint(label.MinimumPoint);
+            all.AddPoint(label.MaximumPoint);
+        }
+        return all;
+    }
+    BoundingBoxXYZ drawn = placed.get_BoundingBox(sheet);         // schedules, text, images, imports
+    return drawn == null ? null : new Outline(drawn.Min, drawn.Max);
+}
+
+/// <summary>Everything already on the sheet that new views must not cover. The title block,
+/// its revision schedule and guide grids are not in the list.</summary>
+public static IList<Outline> Occupied(Document doc, ViewSheet sheet)
+{
+    var taken = new List<Outline>();
+    var titleBlocks = new ElementId(BuiltInCategory.OST_TitleBlocks);
+    var guideGrids = new ElementId(BuiltInCategory.OST_GuideGrid);
+    foreach (Element element in new FilteredElementCollector(doc, sheet.Id).WhereElementIsNotElementType())
+    {
+        if (element.Category == null) continue;
+        if (element.Category.Id == titleBlocks || element.Category.Id == guideGrids) continue;
+        ScheduleSheetInstance schedule = element as ScheduleSheetInstance;
+        if (schedule != null && schedule.IsTitleblockRevisionSchedule) continue;
+        Outline outline = PaperOutline(element, sheet);
+        if (outline != null) taken.Add(outline);
+    }
+    return taken;
+}
+
+/// <summary>The title block's outline on the sheet, or null when the sheet has none.
+/// Zones and margins are measured from this, not from the sheet origin.</summary>
+public static Outline TitleBlockOutline(Document doc, ViewSheet sheet)
+{
+    foreach (Element block in new FilteredElementCollector(doc, sheet.Id)
+                 .OfCategory(BuiltInCategory.OST_TitleBlocks).WhereElementIsNotElementType())
+    {
+        BoundingBoxXYZ box = block.get_BoundingBox(sheet);
+        if (box != null) return new Outline(box.Min, box.Max);
+    }
+    return null;
+}
+
+/// <summary>Why the tool must not change this view's scale, or null when it may.</summary>
+public static string FixedScaleReason(Document doc, View view)
+{
+    View3D view3D = view as View3D;
+    if (view3D != null && view3D.IsPerspective)
+        return "Perspective view: it has no scale";
+    if (view.ViewTemplateId != ElementId.InvalidElementId)
+        return "Uses view template '" + doc.GetElement(view.ViewTemplateId).Name + "': scale left as it is";
+    ElementId primary = view.GetPrimaryViewId();
+    if (primary != ElementId.InvalidElementId)
+        return "Dependent view: scale follows '" + doc.GetElement(primary).Name + "'";
+    return null;
+}
+```
+
+Place in one transaction named for what the user did ("Place 12 views on A-101"), with `Viewport.Create(doc, sheetId, viewId, boxCenter)` (the point is the centre of the box outline, label excluded) and `ScheduleSheetInstance.Create` for schedules. Check the commit (card 2), and report every view that was not placed, with its reason.
+
+## Right pattern - pyRevit (IronPython 2.7)
+
+```python
+from pyrevit import revit, DB
+
+doc = revit.doc
+
+
+def paper_outline(placed, sheet):
+    """Where a viewport or placed schedule sits on its sheet, label included, in sheet feet."""
+    if isinstance(placed, DB.Viewport):
+        box = placed.GetBoxOutline()
+        outline = DB.Outline(box.MinimumPoint, box.MaximumPoint)
+        label = placed.GetLabelOutline()
+        if label is not None and not label.IsEmpty:
+            outline.AddPoint(label.MinimumPoint)
+            outline.AddPoint(label.MaximumPoint)
+        return outline
+    drawn = placed.get_BoundingBox(sheet)
+    return None if drawn is None else DB.Outline(drawn.Min, drawn.Max)
+
+
+def measure_on_sheet(sheet, view_ids):
+    """Size of each view on this sheet. Places them for a moment and rolls back."""
+    sizes = {}
+    t = DB.Transaction(doc, "Measure views")
+    t.Start()
+    try:
+        placed = {}
+        for view_id in view_ids:
+            if isinstance(doc.GetElement(view_id), DB.ViewSchedule):
+                placed[view_id] = DB.ScheduleSheetInstance.Create(doc, sheet.Id, view_id, DB.XYZ.Zero)
+            elif DB.Viewport.CanAddViewToSheet(doc, sheet.Id, view_id):
+                placed[view_id] = DB.Viewport.Create(doc, sheet.Id, view_id, DB.XYZ.Zero)
+        doc.Regenerate()
+        for view_id, element in placed.items():
+            outline = paper_outline(element, sheet)
+            if outline is not None:
+                sizes[view_id] = outline
+    finally:
+        if t.HasStarted() and not t.HasEnded():
+            t.RollBack()
+    return sizes
+
+
+def fixed_scale_reason(view):
+    """Why the tool must not change this view's scale, or None when it may."""
+    if isinstance(view, DB.View3D) and view.IsPerspective:
+        return "Perspective view: it has no scale"
+    if view.ViewTemplateId != DB.ElementId.InvalidElementId:
+        return "Uses view template '{}': scale left as it is".format(doc.GetElement(view.ViewTemplateId).Name)
+    primary = view.GetPrimaryViewId()
+    if primary != DB.ElementId.InvalidElementId:
+        return "Dependent view: scale follows '{}'".format(doc.GetElement(primary).Name)
+    return None
+```
+
+The pyRevit versions of `Occupied` and `TitleBlockOutline` follow the C# line by line. Open `DB.Transaction` yourself as above; `with revit.Transaction()` hides a refused commit (card 2).
+
+## Rules
+
+- Measure placed viewports, never crop boxes. Measure every view of one sheet in one rolled-back transaction with one `Regenerate`, outside the command's own transaction.
+- A view whose crop region is off is reported and left out unless the user switches the crop on.
+- Never multiply a measured size by a scale ratio. After a scale change, measure again.
+- Do not change the scale of a view with a template, a dependent view or a perspective view. Report them.
+- Ask `Viewport.CanAddViewToSheet` before each placement. Schedules go through `ScheduleSheetInstance`. Legends and schedules may be on many sheets; other views on one.
+- Measure zones and margins from the title block instance. Every element already on the sheet is an obstacle, except the title block, its revision schedule and guide grids.
+- Sheet distances are stored in feet like model lengths. Show margins and gaps in the project's units (card 3).
+- Sheets with issued revisions are left out by default (card 11).
+- Keep the layout calculation outside Revit: it takes sizes, obstacles and the title block outline, and returns positions. Test it without Revit, including a view larger than the sheet, two views of the same size, and a sheet with no free space.
+- Pinned viewports stay where they are and count as obstacles (card 11).
+
+## Sources
+
+- `Viewport.GetBoxOutline`: "Returns the outline of the viewport on the sheet, excluding the viewport label", throws `InvalidOperationException` when the viewport is not on a sheet. `GetBoxCenter`, `SetBoxCenter` ("Moves this viewport so that the center of the box outline (excluding the viewport label) is at a given point"), `GetLabelOutline`, `Rotation`, `SheetId` (API reference 2024 and 2026).
+- `Viewport.LabelOffset` ("a two-dimensional vector from left bottom corner of the viewport with Rotation set to None to the left end of the viewport label line") and `LabelLineLength` ("measured in feet", "can be negative"): API reference 2026. Not in the 2021 reference; added in Revit 2022 (Revit Ideas, "API for Get / Set viewport title line length & location", marked Implemented in 2022).
+- `Viewport.CanAddViewToSheet(Document, ElementId, ElementId)`: schedules are not handled by `Viewport`; use `ScheduleSheetInstance.Create` (API reference 2024). `ScheduleSheetInstance.Create`, `Point`, `ScheduleId`, `Rotation`, `IsTitleblockRevisionSchedule` (API reference 2021 and 2024).
+- `Element.get_BoundingBox(View)`: view-specific box, model box when the view box cannot be calculated, null when neither is known (API reference 2024).
+- `View.GetPrimaryViewId` ("InvalidElementId if there is no primary view"), `View.ViewTemplateId`, `View.CropBoxActive`, `View.Scale`, `View.Outline` ("The bounds of the view in paper space (in feet)") (API reference 2024).
+- `ViewSheet.GetAllRevisionIds`, `Revision.Issued` (API reference 2021 and 2024).
+- That annotation outside the crop box but inside the annotation crop is part of the viewport, and the `Regenerate` call before reading a new viewport's outline: The Building Coder, "Sheet to Model Coordinate Conversion" and "Viewport Positioning and Conceptual Design Automation".
+
+## Verify (10 minutes, on a disposable model)
+
+1. Make a floor plan with a dimension and a tag outside the crop box but inside the annotation crop. Measure it with the tool: the reported size matches the viewport you get by dragging the view onto a sheet by hand, label included. The Undo list has no "Measure views" entry.
+2. Switch the crop region off on a second view: the tool lists it as "Crop region off" and does not place it.
+3. Give a third view a view template that sets the scale: the tool does not change its scale and names the template.
+4. Move the title block away from the sheet origin and add a text note on the sheet. Place views: none covers the title block or the note.
+5. Include a schedule and a legend that is already on another sheet: both are placed. Include a plan already on another sheet: it is listed with that sheet's number.
+6. Issue a revision that is shown on one sheet: that sheet is listed as issued and left unchanged.
 
 
 ---

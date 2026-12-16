@@ -13,7 +13,7 @@ The skill targets Revit 2021 to 2027. Each card earns evidence per year at three
 
 ## 1. Compiles (C#) - filled by CI
 
-Result of the GitHub run on 28 Nov 2026 (pull request #7): every year built. This covers the C# in `compile-check/Cards.cs` (cards 1 to 7, 9 and 10, and the data exchange pattern; card 11 and the common jobs members were added on 30 Nov 2026, cards 12 to 15 on 1 Dec 2026) and the helper `assets/csharp/DbCsv.cs`. It does not cover the pyRevit or Dynamo code, or the project file template in the versions card. The earlier run on 27 Nov 2026 (commit b113f83) covered cards 1 to 7.
+Result of the GitHub run on 28 Nov 2026 (pull request #7): every year built. This covers the C# in `compile-check/Cards.cs` (cards 1 to 7, 9 and 10, and the data exchange pattern; card 11 and the common jobs members were added on 30 Nov 2026, cards 12 to 15 on 1 Dec 2026, card 16 on 16 Dec 2026) and the helper `assets/csharp/DbCsv.cs`. It does not cover the pyRevit or Dynamo code, or the project file template in the versions card. The earlier run on 27 Nov 2026 (commit b113f83) covered cards 1 to 7.
 
 | | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 | 2027 |
 |---|---|---|---|---|---|---|---|
@@ -57,6 +57,8 @@ Write PASS or FAIL with date, Revit build and who ran it. Blank means not run.
 | 14 IFC export | pyRevit | | | | | | | |
 | 15 Docked panels | C# | | | | | | | |
 | 15 Docked panels | pyRevit | | | | | | | |
+| 16 Views and sheets | C# | | | | | | | |
+| 16 Views and sheets | pyRevit | | | | | | | |
 | Data exchange (CSV round trip) | C# | | | | | | | |
 | Data exchange (CSV round trip) | pyRevit | | | | | | | |
 | UI/UX: dark-theme icon | C# | n/a | n/a | n/a | | | | |
@@ -233,6 +235,12 @@ Checked with the C# compiler and stand-in classes shaped like the documented Rev
 - C# starter, `-p:PublicRelease=true`: on GitHub's Windows machines, for R24 and R27, the package is built over a debug build and checked: no `.pdb` file in the package, no `.pdb` path inside the DLL, installer and manifest present. Not loaded in Revit.
 - Test T1 in `revit-tests/TEST-SESSION.md` now says what the end of the report looks like in the reference setup (no "Running in" line).
 
+### 16 Dec 2026 - card 16 (views and sheets) and the plan review changes
+
+- Card 16 written from Autodesk's API reference (2021, 2024 and 2026), The Building Coder and the Autodesk forum, after a plan review of a view-placement tool found these points from general knowledge instead of from a page. From docs. C#: in `compile-check/Cards.cs` for 2021 to 2027 (CI). `LabelOffset` and `LabelLineLength` exist from Revit 2022 and are named in the card, not used in its code.
+- Card 11: sheets with issued revisions (`IssuedRevisions`, C# and pyRevit). From docs.
+- Card 2: restoring a run after the Undo list is gone. Plan review: second run, fixed or movable, evidence labels, full audit format, prototype probes. Verify-and-resume: lens pass. Architecture: run record, validation at the boundary, result codes. Ask first: alignment across sheets. Ways of working, not test results.
+
 ## Revit tests waiting for a session (Phase 2 and 3)
 
 The steps, with the expected result of each, are in `revit-tests/TEST-SESSION.md`. GitHub builds both downloads on every push: `MyTools-pyRevit-tests` (from `tools/make_test_extension.py`) and `DbTestAddin-Revit2024`.
@@ -246,6 +254,7 @@ The steps, with the expected result of each, are in `revit-tests/TEST-SESSION.md
 | Card 11, model traps | none yet | Whether each trap behaves as the documentation says, and the exact messages Revit shows for groups |
 | Card 10, speed | none yet | Needs a large model and timings before and after |
 | Card 15, docked panel | the **Open Panel** button and the extension's `startup.py` | Test T4p: opens tabbed, names the model, writes to the active model only, disabled with no model, survives a pyRevit reload, remembers where it was docked |
+| Card 16, views and sheets | none yet | Its Verify section is the test to build: a measured size equal to a hand-placed viewport with no Undo entry, crop off reported, a template scale kept, title block and notes avoided, an issued sheet left alone |
 | Cards 12 to 14: families, shared parameters, IFC export | none yet | Each card's Verify section is the test to build: an inactive type placed, a reload that keeps project values, the shared parameter file setting unchanged, an IFC export with no Undo entry |
 | C# starter | the `DbTestAddin-Revit2024` package built by GitHub | The add-in loads in Revit 2024; the four commands behave as the Verify list in `references/debugging.md` says (cards 1, 2, 9 in C#) |
 

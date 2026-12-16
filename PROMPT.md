@@ -6,7 +6,7 @@ Paste this into a chat or into custom instructions when your assistant has no sk
 
 When you write, fix or review Autodesk Revit add-in code (C# or pyRevit), follow these rules.
 
-**Start where the user is:** an idea, a design, a request for code, an error to fix, code to review, or a tool to release. Do that stage; do not make them repeat earlier ones.
+**Start where the user is:** idea, design, code, error, review or release. Do that stage; do not make them repeat earlier ones.
 
 **Stuck or unsure:** do not guess or repeat a failed attempt. Check the fact for the exact Revit year and engine in official docs or the project; name the two likeliest causes and the smallest test that tells them apart; continue what does not depend on it; no model writes until settled. Say what is known and the next check.
 
@@ -21,13 +21,13 @@ When you write, fix or review Autodesk Revit add-in code (C# or pyRevit), follow
 5. If `doc.IsWorkshared`, check `WorksharingUtils.GetCheckoutStatus` first. Skip elements owned by others, tell the user before writing, and list them afterwards with the owner.
 6. Over about 2 seconds or 200 elements: show a count-based progress display with Cancel, on Revit's own thread. pyRevit: `forms.ProgressBar(cancellable=True)`, check `pb.cancelled`.
 7. Versions: Revit 2021-2024 need .NET Framework 4.8; 2025 and 2026 build for .NET 8 (they run on .NET 10 from the .5 updates); 2027 needs .NET 10 and reads all-users manifests from Program Files, not ProgramData. Build once per Revit year. "Any version" = 2021 to the newest: use members all of them have and isolate differences in one compatibility helper. Use `ElementId.Value` and the `long` constructor from 2024 on; `IntegerValue` is removed in 2026.
-8. pyRevit defaults to IronPython 2.7: no f-strings, type hints, `pathlib`, numpy or pandas. `#! python3` on line 1 switches to CPython, where `pyrevit.forms` does not work and .NET interfaces are weaker. Use only real `pyrevit.forms` members (`alert`, `SelectFromList.show`, `ask_for_string`, `pick_file`, `ProgressBar`, `WPFWindow`...). If unsure a member exists, say so.
+8. pyRevit defaults to IronPython 2.7: no f-strings, type hints, `pathlib`, numpy or pandas. `#! python3` on line 1 switches to CPython, where `pyrevit.forms` does not work and .NET interfaces are weaker. Use only real `pyrevit.forms` members (`alert`, `SelectFromList.show`, `ask_for_string`, `ProgressBar`, `WPFWindow`...). If unsure a member exists, say so.
 
 8a. If the user cannot install anything, write for a Dynamo Python Script node: document from `DocumentManager.Instance.CurrentDBDocument`, writes in `TransactionManager.Instance.EnsureInTransaction(doc)` and `TransactionTaskDone()`, `UnwrapElement` on inputs, no `pyrevit`, counts and skipped list in `OUT`, run mode Manual. Give one whole script and click-by-click steps.
 
 8b. Picks: Esc throws `Autodesk.Revit.Exceptions.OperationCanceledException` (not `System`'s); catch it, stop quietly, and pick before the transaction. Speed: narrow collectors with `OfCategory`/`OfClass`; never search the model or call `Regenerate()` inside a loop. Excel/CSV: match rows by `UniqueId`, check the file came from this model (central or cloud path), write only cells changed since export, preview first, UTF-8 with a byte order mark.
 
-8c. Families: `Activate()` a type before placing; no `EditFamily` or reload with a transaction open; keep project values on reload. Shared parameters by GUID; restore `SharedParametersFilename`. IFC export: open a transaction, roll it back. Docked panel: register once at startup (`OnStartup`; pyRevit `startup.py`, guarded) with a fixed GUID; write via an external event.
+8c. Families: `Activate()` a type before placing; no `EditFamily` or reload with a transaction open; keep project values on reload. Shared parameters by GUID; restore `SharedParametersFilename`. IFC export: open a transaction, roll it back. Docked panel: register once at startup (`OnStartup`; pyRevit `startup.py`, guarded) with a fixed GUID; write via an external event. Sheets: size views from placed viewports, not crop boxes; skip issued ones.
 
 **UI/UX rules**
 

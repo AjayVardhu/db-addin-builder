@@ -476,6 +476,20 @@ namespace Db.CompileCheck
             return new FilteredElementCollector(doc).OfClass(typeof(RevitLinkInstance)).GetElementCount();
         }
 
+        /// <summary>The issued revisions shown on this sheet, as "number description". A job that changes
+        /// sheets leaves a sheet with any of them out unless the user chose to include it.</summary>
+        public static IList<string> IssuedRevisions(Document doc, ViewSheet sheet)
+        {
+            var issued = new List<string>();
+            foreach (ElementId id in sheet.GetAllRevisionIds())
+            {
+                Revision revision = doc.GetElement(id) as Revision;
+                if (revision != null && revision.Issued)
+                    issued.Add(revision.RevisionNumber + " " + revision.Description);
+            }
+            return issued;
+        }
+
         public static int UsersOfType(Document doc, Element sample)
         {
             ElementId typeId = sample.GetTypeId();
@@ -711,6 +725,110 @@ namespace Db.CompileCheck
                 }
             }
             return written ? null : "Revit did not write the IFC file";
+        }
+    }
+
+    // ---- Card 16: views and sheets ---------------------------------------------
+    public static class ViewsAndSheets
+    {
+        /// <summary>Size of each view as it would sit on this sheet, label included, in feet of sheet space.
+        /// Places the views for a moment and rolls the placement back: the model and the Undo list do not change.
+        /// Call it with no transaction open. Views Revit refuses for this sheet are not in the result.</summary>
+        public static IDictionary<ElementId, Outline> MeasureOnSheet(Document doc, ViewSheet sheet, IList<ElementId> viewIds)
+        {
+            var sizes = new Dictionary<ElementId, Outline>();
+            var placed = new Dictionary<ElementId, Element>();
+            using (var t = new Transaction(doc, "Measure views"))
+            {
+                t.Start();
+                try
+                {
+                    foreach (ElementId viewId in viewIds)
+                    {
+                        if (doc.GetElement(viewId) is ViewSchedule)
+                            placed[viewId] = ScheduleSheetInstance.Create(doc, sheet.Id, viewId, XYZ.Zero);
+                        else if (Viewport.CanAddViewToSheet(doc, sheet.Id, viewId))
+                            placed[viewId] = Viewport.Create(doc, sheet.Id, viewId, XYZ.Zero);
+                    }
+                    doc.Regenerate();                                     // once per sheet, not once per view
+                    foreach (KeyValuePair<ElementId, Element> pair in placed)
+                    {
+                        Outline size = PaperOutline(pair.Value, sheet);
+                        if (size != null) sizes[pair.Key] = size;
+                    }
+                }
+                finally
+                {
+                    if (t.HasStarted() && !t.HasEnded()) t.RollBack();   // measuring only: nothing is kept
+                }
+            }
+            return sizes;
+        }
+
+        /// <summary>Where a viewport or a placed schedule sits on its sheet, label included, in feet of sheet space.</summary>
+        public static Outline PaperOutline(Element placed, ViewSheet sheet)
+        {
+            Viewport viewport = placed as Viewport;
+            if (viewport != null)
+            {
+                Outline box = viewport.GetBoxOutline();                   // the view and its annotation, no label
+                var all = new Outline(box.MinimumPoint, box.MaximumPoint);
+                Outline label = viewport.GetLabelOutline();
+                if (label != null && !label.IsEmpty)
+                {
+                    all.AddPoint(label.MinimumPoint);
+                    all.AddPoint(label.MaximumPoint);
+                }
+                return all;
+            }
+            BoundingBoxXYZ drawn = placed.get_BoundingBox(sheet);         // schedules, text, images, imports
+            return drawn == null ? null : new Outline(drawn.Min, drawn.Max);
+        }
+
+        /// <summary>Everything already on the sheet that new views must not cover. The title block,
+        /// its revision schedule and guide grids are not in the list.</summary>
+        public static IList<Outline> Occupied(Document doc, ViewSheet sheet)
+        {
+            var taken = new List<Outline>();
+            var titleBlocks = new ElementId(BuiltInCategory.OST_TitleBlocks);
+            var guideGrids = new ElementId(BuiltInCategory.OST_GuideGrid);
+            foreach (Element element in new FilteredElementCollector(doc, sheet.Id).WhereElementIsNotElementType())
+            {
+                if (element.Category == null) continue;
+                if (element.Category.Id == titleBlocks || element.Category.Id == guideGrids) continue;
+                ScheduleSheetInstance schedule = element as ScheduleSheetInstance;
+                if (schedule != null && schedule.IsTitleblockRevisionSchedule) continue;
+                Outline outline = PaperOutline(element, sheet);
+                if (outline != null) taken.Add(outline);
+            }
+            return taken;
+        }
+
+        /// <summary>The title block's outline on the sheet, or null when the sheet has none.
+        /// Zones and margins are measured from this, not from the sheet origin.</summary>
+        public static Outline TitleBlockOutline(Document doc, ViewSheet sheet)
+        {
+            foreach (Element block in new FilteredElementCollector(doc, sheet.Id)
+                         .OfCategory(BuiltInCategory.OST_TitleBlocks).WhereElementIsNotElementType())
+            {
+                BoundingBoxXYZ box = block.get_BoundingBox(sheet);
+                if (box != null) return new Outline(box.Min, box.Max);
+            }
+            return null;
+        }
+
+        /// <summary>Why the tool must not change this view's scale, or null when it may.</summary>
+        public static string FixedScaleReason(Document doc, View view)
+        {
+            View3D view3D = view as View3D;
+            if (view3D != null && view3D.IsPerspective)
+                return "Perspective view: it has no scale";
+            if (view.ViewTemplateId != ElementId.InvalidElementId)
+                return "Uses view template '" + doc.GetElement(view.ViewTemplateId).Name + "': scale left as it is";
+            ElementId primary = view.GetPrimaryViewId();
+            if (primary != ElementId.InvalidElementId)
+                return "Dependent view: scale follows '" + doc.GetElement(primary).Name + "'";
+            return null;
         }
     }
 
