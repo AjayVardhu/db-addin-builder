@@ -21,7 +21,7 @@
   <a href="https://github.com/AjayVardhu/db-addin-builder/actions/workflows/checks.yml"><img src="https://github.com/AjayVardhu/db-addin-builder/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
   <a href="#honest-status"><img src="https://img.shields.io/badge/C%23%20compile%20coverage-Revit%202021%E2%80%932027-2FA898.svg" alt="C# compile coverage: Revit 2021 to 2027"></a>
-  <img src="https://img.shields.io/badge/version-0.8-1F3D34.svg" alt="Version 0.8">
+  <img src="https://img.shields.io/badge/version-0.8.1-1F3D34.svg" alt="Version 0.8.1">
 </p>
 
 db.Addin Builder is an open-source skill that teaches an AI assistant how Autodesk® Revit® behaves, so the tool it writes follows Revit's rules and not only the compiler's. It is for anyone who builds Revit tools with AI: architects, engineers and BIM coordinators writing their first script, BIM managers and computational designers automating their office, and developers who ship add-ins to whole offices. **C#, pyRevit and Dynamo · Revit 2021 to 2027 · new, half-built or existing tools.**
@@ -129,7 +129,7 @@ Plus pages for common jobs, architecture, UI/UX patterns, defaults and review, c
 
 Standard library only, covered by tests, and runnable without an assistant: `python skills/db-addin-builder/scripts/db_check.py path/to/extension`.
 
-**For developers:** the safety check runs as a GitHub Action (`uses: AjayVardhu/db-addin-builder@v0.8.0`) or a [pre-commit](https://pre-commit.com) hook (`id: db-check`). A [reusable workflow](.github/workflows/revit-build.yml) builds an add-in for every Revit year with no Revit installed. `pip install git+https://github.com/AjayVardhu/db-addin-builder` gives `db-check`, `db-decode` and `db-dyn`.
+**For developers:** the safety check runs as a GitHub Action (`uses: AjayVardhu/db-addin-builder@v0.8.1`) or a [pre-commit](https://pre-commit.com) hook (`id: db-check`). A [reusable workflow](.github/workflows/revit-build.yml) builds an add-in for every Revit year with no Revit installed. `pip install git+https://github.com/AjayVardhu/db-addin-builder` gives `db-check`, `db-decode` and `db-dyn`.
 
 ## Honest status
 
@@ -149,7 +149,7 @@ The next Revit 2024 session is written step by step in [revit-tests/TEST-SESSION
 
 **Revit testers are wanted for 2025, 2026 and 2027**, and for 2021 to 2023. Pick one card, run its Verify step on a copy of a model (most take 5 minutes) and send the [card test form](https://github.com/AjayVardhu/db-addin-builder/issues/new?template=card_test.yml). Each result goes into [TESTING.md](TESTING.md) under your name. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-**Roadmap:** 0.8 (this release) adds the Revit 2025 to 2027 migration page, the share-and-release page and two more checks for pyRevit's default Python; 0.9 records the Revit 2024 test session; 1.0 has every card Ran in Revit 2024 and confirmed in another year by an outside tester. See the [changelog](CHANGELOG.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
+**Roadmap:** 0.8.1 (this release) adds the views and sheets card, the issued-sheets rules and a stronger plan review; 0.9 records the Revit 2024 test session; 1.0 has every card Ran in Revit 2024 and confirmed in another year by an outside tester. See the [changelog](CHANGELOG.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Security, license and scope
 

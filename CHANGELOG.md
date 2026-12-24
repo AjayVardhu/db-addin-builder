@@ -2,7 +2,7 @@
 
 All notable changes to db.Addin Builder. Dates are when the change reached `main`. Evidence levels for every card are in [TESTING.md](TESTING.md); this file lists what changed, not what is proven.
 
-## Unreleased
+## 0.8.1 - 24 December 2026
 
 Views on sheets and a stronger plan review, from a review of a view-placement tool (db.ViewPlacer) that found these points outside the skill's pages:
 

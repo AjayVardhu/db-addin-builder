@@ -235,7 +235,7 @@ Checked with the C# compiler and stand-in classes shaped like the documented Rev
 - C# starter, `-p:PublicRelease=true`: on GitHub's Windows machines, for R24 and R27, the package is built over a debug build and checked: no `.pdb` file in the package, no `.pdb` path inside the DLL, installer and manifest present. Not loaded in Revit.
 - Test T1 in `revit-tests/TEST-SESSION.md` now says what the end of the report looks like in the reference setup (no "Running in" line).
 
-### 16 Dec 2026 - card 16 (views and sheets) and the plan review changes
+### 16 Dec 2026 - 0.8.1: card 16 (views and sheets) and the plan review changes
 
 - Card 16 written from Autodesk's API reference (2021, 2024 and 2026), The Building Coder and the Autodesk forum, after a plan review of a view-placement tool found these points from general knowledge instead of from a page. From docs. C#: in `compile-check/Cards.cs` for 2021 to 2027 (CI). `LabelOffset` and `LabelLineLength` exist from Revit 2022 and are named in the card, not used in its code.
 - Card 11: sheets with issued revisions (`IssuedRevisions`, C# and pyRevit). From docs.
