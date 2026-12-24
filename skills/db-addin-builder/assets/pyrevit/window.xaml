@@ -34,7 +34,8 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
-            <Grid Grid.Row="0" Margin="11,0,11,4">
+            <!-- Lined up with the rows below: list edge and row padding left, the scroll bar as well right -->
+            <Grid Grid.Row="0" Margin="11,0,23,4">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="4*"/>
                     <ColumnDefinition Width="3*"/>
@@ -46,7 +47,8 @@
             </Grid>
             <ListBox x:Name="preview_lb" Grid.Row="1" HorizontalContentAlignment="Stretch"
                      AutomationProperties.Name="Preview: element, value now, value after"
-                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     ScrollViewer.VerticalScrollBarVisibility="Visible">
                 <ListBox.ItemTemplate>
                     <DataTemplate>
                         <Grid>

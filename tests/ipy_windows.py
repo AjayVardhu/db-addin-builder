@@ -142,6 +142,13 @@ def main():
         texts = [c.Text for c in children(window.FindName("preview_lb")) if isinstance(c, TextBlock)]
         check("60 min" in texts and "(empty)" in texts and "M_Single-Flush [348211]" in texts,
               "the preview does not show the Python rows: %r" % texts[:6])
+        heads = dict((c.Text, c.TranslatePoint(ORIGIN, window).X) for c in children(window)
+                     if isinstance(c, TextBlock) and c.Text in ("Element", "Now", "After"))
+        cells = dict((c.Text, c.TranslatePoint(ORIGIN, window).X) for c in children(window.FindName("preview_lb"))
+                     if isinstance(c, TextBlock))
+        for head, cell in (("Element", "M_Single-Flush [348211]"), ("Now", "(empty)"), ("After", "60 min")):
+            check(abs(heads[head] - cells[cell]) < 1.5, "%s: heading %s is not above its column (%s, %s)" % (
+                theme, head, heads[head], cells[cell]))
         window.Close()
 
         window = load("window.xaml")

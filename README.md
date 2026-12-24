@@ -28,11 +28,17 @@ db.Addin Builder is an open-source skill that teaches an AI assistant how Autode
 
 - **16 rule cards** for what breaks inside Revit, from one-step Undo and project units to docked panels, workshared models, families, IFC and views on sheets.
 - **It asks before it builds**, one question at a time, and suggests an answer when you do not know.
-- **Ready-to-run starters**: pyRevit buttons and a C# add-in that builds for seven Revit years from one project.
+- **Ready-to-run starters**: pyRevit buttons and a C# add-in that builds for seven Revit years from one project, with windows that follow Revit's light and dark theme.
+- **Ready for AI in the live model**: when to use Autodesk's or pyRevit's MCP server to check a fact in your open model, and how to do it safely.
 - **Scripts that check the work**: a safety check for Revit code, an error decoder and a Dynamo graph inventory.
 - **Evidence card by card**: what ran in Revit, what compiles, what comes from Autodesk's documentation.
 
 > **First try:** use the read-only example on a copy of a model. It changes nothing.
+
+<p align="center">
+  <img src="assets/ui/dialog-light-dark.png" alt="The dialog starter in Revit's light and dark theme: a title with the count, one field, a list of every element with its value now and after, and a button that says Set on 39 doors" width="860">
+</p>
+<p align="center"><sub>The dialog every window tool starts from. Drawn by Windows from the starter's own files, with sample data.</sub></p>
 
 ## The problem
 
@@ -57,11 +63,21 @@ Each one is a rule card: the symptom, the code an assistant usually writes, the 
 
 ## Install
 
-Copy the **whole folder** [`skills/db-addin-builder`](skills/db-addin-builder/), not only `SKILL.md`.
+**Claude Code**, in one step (2.1.275 or newer):
+
+```
+/plugin install db-addin-builder --marketplace AjayVardhu/db-addin-builder
+```
+
+Older versions: `/plugin marketplace add AjayVardhu/db-addin-builder`, then `/plugin install db-addin-builder@db-addin-builder`.
+
+**Claude.ai and the Claude app:** download [`db-addin-builder-skill.zip`](https://github.com/AjayVardhu/db-addin-builder/raw/main/dist/db-addin-builder-skill.zip) and upload it as a skill in the settings. Do not unzip it.
+
+**Codex, Cursor and others:** copy the **whole folder** [`skills/db-addin-builder`](skills/db-addin-builder/), not only `SKILL.md`.
 
 ```sh
 git clone https://github.com/AjayVardhu/db-addin-builder
-# Claude Code
+# Claude Code, by hand
 mkdir -p "$HOME/.claude/skills" && cp -R db-addin-builder/skills/db-addin-builder "$HOME/.claude/skills/"
 # Codex
 mkdir -p "$HOME/.agents/skills" && cp -R db-addin-builder/skills/db-addin-builder "$HOME/.agents/skills/"
@@ -79,7 +95,7 @@ Copy-Item -Recurse '.\db-addin-builder\skills\db-addin-builder' -Destination $sk
 ```
 </details>
 
-**Chat only (Copilot, ChatGPT, Claude.ai, Gemini):** attach [`dist/db-addin-builder-all-in-one.md`](dist/db-addin-builder-all-in-one.md) to a new chat and say "Follow the attached db.Addin Builder guide for this Revit task." No uploads? Paste the body of [`PROMPT.md`](PROMPT.md). For a Microsoft 365 Copilot agent or a no-install Dynamo route, see [COPILOT.md](COPILOT.md).
+**Chat only (Copilot, ChatGPT, Gemini):** attach [`dist/db-addin-builder-all-in-one.md`](dist/db-addin-builder-all-in-one.md) to a new chat and say "Follow the attached db.Addin Builder guide for this Revit task." No uploads? Paste the body of [`PROMPT.md`](PROMPT.md). For a Microsoft 365 Copilot agent or a no-install Dynamo route, see [COPILOT.md](COPILOT.md).
 
 ## Quickstart
 
@@ -89,6 +105,7 @@ Copy-Item -Recurse '.\db-addin-builder\skills\db-addin-builder' -Destination $sk
 | Build it | *Plan it as a read-only pyRevit button for Revit 2024.* Then: *Build it.* |
 | Review a tool | *Review this pyRevit tool before we roll it out to the office.* |
 | Fix an error | *My tool shows "Starting a transaction from an external application running outside of API context is not allowed". Revit 2024, pyRevit.* |
+| Fix an ugly or unreadable window | *This dialog looks old and is unreadable in Revit's dark theme. Improve it.* |
 | Extend an add-in | *Add a docked panel to our C# add-in that lists unplaced rooms. It ships for Revit 2024 to 2026.* |
 | Guard pull requests | *Add the db-check GitHub Action to this repository and fix what it finds.* |
 
@@ -115,7 +132,7 @@ The skill starts at the stage you bring: idea, plan, architecture, UI/UX design 
 | 15 Docked panels | A panel like Properties: registered once at startup, follows the active model |
 | 16 Views and sheets | A view's real size on paper, schedules and legends, title blocks, fixed scales, what is already on the sheet |
 
-Plus pages for common jobs, architecture, UI/UX patterns, defaults and review, code review, Excel/CSV, upgrading, moving a tool to Revit 2025, 2026 or 2027, sharing and releasing a tool, debugging, a no-install route and a beginner mode.
+Plus pages for common jobs, architecture, UI/UX patterns, look, defaults and review, code review, Excel/CSV, upgrading, moving a tool to Revit 2025, 2026 or 2027, sharing and releasing a tool, debugging, a no-install route and a beginner mode.
 
 ## Tools the assistant runs
 
@@ -149,7 +166,7 @@ The next Revit 2024 session is written step by step in [revit-tests/TEST-SESSION
 
 **Revit testers are wanted for 2025, 2026 and 2027**, and for 2021 to 2023. Pick one card, run its Verify step on a copy of a model (most take 5 minutes) and send the [card test form](https://github.com/AjayVardhu/db-addin-builder/issues/new?template=card_test.yml). Each result goes into [TESTING.md](TESTING.md) under your name. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-**Roadmap:** 0.8.1 (this release) adds the views and sheets card, the issued-sheets rules and a stronger plan review; 0.9 records the Revit 2024 test session; 1.0 has every card Ran in Revit 2024 and confirmed in another year by an outside tester. See the [changelog](CHANGELOG.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
+**Roadmap:** 0.8.1 (this release) adds the views and sheets card, a light and dark theme for every window, safe use of AI in the live model and a stronger plan review; 0.9 records the Revit 2024 test session; 1.0 has every card Ran in Revit 2024 and confirmed in another year by an outside tester. See the [changelog](CHANGELOG.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Security, license and scope
 

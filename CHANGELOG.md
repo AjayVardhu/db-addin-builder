@@ -14,12 +14,16 @@ Views on sheets and a stronger plan review, from a review of a view-placement to
 - Architecture A5: a run record for team tools, validation at the boundary with a rejected list, and result codes turned into words only in the report.
 - Ask first: for a sheet or view tool, whether the office lines views up across sheets.
 - Card 16, second pass: the crop region check covers only views that have one, so drafting views and legends are no longer left out (`CropReason`); a sheet with two title blocks is reported instead of measured from the first; placeholder sheets; a view that places nothing no longer stops the measuring; on a workshared model the sheets are borrowed before measuring.
-- **Check a fact in the open model** (`references/live-model.md`): pyRevit 7's own MCP server for assistants (beta), a read-only button for everyone else, and RevitLookup. Which tool answers which question, what the user must agree to, and why a dry run is not safe on a workshared model.
+- **Revit's light and dark look for every window.** One theme file for pyRevit and C# (`dbtheme.xaml`, `dbtheme.py`, `Theme.cs`): follows Revit's theme, one main button, visible keyboard focus, a dark title bar in C#, and it steps aside in Windows' high contrast mode. The dialog starter shows each element with its value now and after, its button says what it will do ("Set on 39 doors"), and the empty list says why. The floating window no longer stays on top of other programs. Every window is drawn by real WPF in both themes on each push, and both palettes are tested for contrast.
+- **How a window should look** (`references/ux-look.md`): names instead of colours, layout rules, a design for every state, which current ideas to take and which to leave. Four new checks in the UI/UX review.
+- **Install in one step:** `/plugin install` in Claude Code, and `dist/db-addin-builder-skill.zip` for Claude.ai.
+- **Check a fact in the open model** (`references/live-model.md`): Autodesk's Revit Public MCP Server (Revit 2027.2 and newer), pyRevit 7's own MCP server (beta), a read-only button for everyone else, and RevitLookup. Which tool answers which question, what the user must agree to, and why a dry run is not safe on a workshared model.
 - **pyRevit 7.2.0** read from source: `revit.Transaction` has a `committed` value, the main forms work in CPython, and Esc in `revit.pick_rectangle` returns `None`. The pages say what still has to work in older releases.
 - Safety check: `swallowed-error` (a failed write caught and thrown away), `viewport-unchecked`, `cropbox-size`; `forms.ask_for_number_slider`, `forms.show_balloon`, `forms.WPF_COLLAPSED` and other real members are no longer reported as unknown. The new rules were run on the 302 scripts of pyRevit's own tools extension: each `swallowed-error` finding there is a failed write nobody is told about.
 - Debugging: automatic tests inside Revit with RevitUnit, and working in a Nice3point template project. Release: when an MSI or an Autodesk bundle fits better than `Install.cmd`.
 - SKILL.md section 7 names exactly what ran in Revit (the read starter, cards 2 and 3), and no longer lists subjects that have their own card as covered lightly.
-- 16 rule cards, 37 reference pages.
+- The skill's description starts with when to use it, so assistants load it for Revit work.
+- 16 rule cards, 38 reference pages.
 
 ## 0.8.0 - 11 December 2026
 
