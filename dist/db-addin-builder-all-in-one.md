@@ -14,7 +14,7 @@ People arrive at any stage, with anything from a rough idea to a failing tool. D
 |---|---|---|
 | A problem or idea, no code | To know if and what to build | Get the missing facts first, one question at a time: references/ask-first.md. Then follow references/plan-review.md: the job today, whether Revit or the office already does it, then Build, Narrow or Use what exists, in its report format. |
 | A described tool or a written plan, no code | A design, or a check of the plan | Follow references/plan-review.md steps 4 to 6: size, route, one real run from click to result, a second run, what is fixed and what moves, cards, risks, first test, and a probe of any prototype that comes with it. One page with an evidence label on each finding; the full audit only when asked. Use references/ux-defaults.md for the run. |
-| A new window, dialog or ribbon layout to design (UI/UX) | A screen that is clear and safe to use | Start from a screen the user already knows: references/ux-patterns.md (which Revit dialog to follow, four ready screens, the words, and how to improve it with users' feedback). Show the screen as text before coding. Apply references/ux-defaults.md (scope shown before writing, preview, units, Revit words, Cancel changes nothing), then score your own draft with the checklist in references/ux-review.md before showing it. |
+| A new window, dialog or ribbon layout to design (UI/UX) | A screen that is clear and safe to use | Start from a screen the user already knows: references/ux-patterns.md (which Revit dialog to follow, four ready screens, the words, and how to improve it with users' feedback). Show the screen as text before coding. Apply references/ux-defaults.md (scope shown before writing, preview, units, Revit words, Cancel changes nothing), then score your own draft with the checklist in references/ux-review.md before showing it. For how it looks, in light and dark: references/ux-look.md. |
 | A tool for a team or office, or a question about structure | An architecture that will last | Follow references/architecture.md: size the tool first, then only the checks for that size (logic apart from Revit calls, startup, stored data, settings, events, one codebase for all years, install and update). |
 | A tool half built, or an existing tool to extend | To continue without breaking what works | Follow the command from its button to every model change. Write down what it does today, keep the choices already made, and change the smallest part that does the job. For a tool other people use, also check its structure, Revit years and install with references/architecture.md. |
 | A clear request | Code | Sections 1 to 6 below. |
@@ -83,6 +83,7 @@ Then write the target line from references/ask-first.md: what is known, and ever
 | An error message from Revit, pyRevit, Visual Studio or a build | references/errors.md (or run scripts/db_decode.py) |
 | Checking code when you cannot run the safety check script | references/safety-check.md |
 | Reviewing an existing tool, add-in, script or pull request | references/review.md |
+| A window that should look modern or professional, looks old, or is unreadable in Revit's dark theme; colours, spacing, states | references/ux-look.md |
 | Judging or improving the UI/UX of a dialog, window, message or ribbon button | references/ux-review.md |
 | Deciding whether and how to build a tool, or checking a plan | references/plan-review.md |
 | A fact that depends on the user's model or Revit year, an assistant connected to Revit (MCP), or running a script in the open model | references/live-model.md |
@@ -120,13 +121,13 @@ Do not write a new pyRevit button or a new C# add-in project from scratch. When 
 
 `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind read|write|window`
 
-It creates the full extension folder, a script that already follows the cards (selection scope, one undo step, worksharing skips, result report), `bundle.yaml`, light and dark icons, and `lib/dbcompat.py` (year differences, units, parameters), `lib/dbui.py` (the scope question when nothing is selected, remembered values, grouped skip reasons) and `lib/dbcsv.py` (CSV files Excel can read). Then edit the generated `script.py` for the user's job. Use `--kind read` for a first tool, and `--kind window` when the tool needs input from the user: it adds a dialog (`ui.xaml`) laid out like Revit's own, with a preview, OK and Cancel. When you cannot run code, copy the matching file from `assets/pyrevit/` instead. Two more complete buttons go into such an extension: a window that stays open (`modeless_script.py` + `modeless_ui.xaml`, card 1) and an Excel round trip (`csv_export_script.py` + `csv_import_script.py`, references/data-exchange.md).
+It creates the full extension folder, a script that already follows the cards (selection scope, one undo step, worksharing skips, result report), `bundle.yaml`, light and dark icons, and `lib/dbcompat.py` (year differences, units, parameters), `lib/dbui.py` (the scope question when nothing is selected, remembered values, grouped skip reasons), `lib/dbcsv.py` (CSV files Excel can read) and `lib/dbtheme.py` with `dbtheme.xaml` (Revit's light and dark look for every window). Then edit the generated `script.py` for the user's job. Use `--kind read` for a first tool, and `--kind window` when the tool needs input from the user: it adds a dialog (`ui.xaml`) laid out like Revit's own, with a preview of every change, and a button that says what it will do. When you cannot run code, copy the matching file from `assets/pyrevit/` instead. Two more complete buttons go into such an extension: a window that stays open (`modeless_script.py` + `modeless_ui.xaml`, card 1) and an Excel round trip (`csv_export_script.py` + `csv_import_script.py`, references/data-exchange.md).
 
 For a C# add-in:
 
 `python scripts/db_new_csharp.py --out <folder> --name "<Name>"`
 
-It creates one project that builds for Revit 2021 to 2027, with a new AddInId, ribbon buttons with light and dark icons, four commands that follow the cards (read only, write, pick, a window that stays open), an installer and Visual Studio debug settings. Then edit `WriteCommand.cs` or `ReportCommand.cs` for the user's job. Build, install and debug steps: references/debugging.md.
+It creates one project that builds for Revit 2021 to 2027, with a new AddInId, ribbon buttons with light and dark icons, four commands that follow the cards (read only, write, pick, a window that stays open), a light and dark window theme, an installer and Visual Studio debug settings. Then edit `WriteCommand.cs` or `ReportCommand.cs` for the user's job. Build, install and debug steps: references/debugging.md.
 
 ## 6. Finish honestly
 
@@ -306,7 +307,7 @@ Each row takes a recognised usability principle and turns it into something conc
 
 | Principle | What it means in a Revit tool |
 |---|---|
-| Jakob's law - people expect your tool to work like the ones they know | Copy Revit's own dialogs: OK and Cancel bottom right, Apply only when the window stays open. Use Revit's words exactly: Category, Family, Type, Instance, Workset, Phase, Sheet, View. Never "object", "item" or "entity". |
+| Jakob's law - people expect your tool to work like the ones they know | Copy Revit's own dialogs: the action and Cancel bottom right, the action named for its result ("Set on 39 doors"), Apply only when the window stays open. Use Revit's words exactly: Category, Family, Type, Instance, Workset, Phase, Sheet, View. Never "object", "item" or "entity". |
 | Visibility of system status (Nielsen 1) | Show what is in scope before running: "42 doors selected" or "No selection - will use the active view (318 doors)". Show progress on long runs. End with a result. |
 | User control and freedom (Nielsen 3) | Cancel always works and leaves the model unchanged. One Ctrl+Z reverses the whole action. Esc closes a dialog without applying. |
 | Error prevention (Nielsen 5) | Parameters, categories, worksets and levels are picked from lists read from the model, never typed. Disable Apply until inputs are valid. Show a count of what will change before a large write. |
@@ -337,6 +338,8 @@ Every writing command ends with the same shape: changed N, skipped N (with reaso
 
 ## Window basics
 
+- Light and dark theme, spacing, type and button styles come from the starters' theme: references/ux-look.md. No colour is written in a window.
+- Every state is drawn: empty, working, partly possible, wrong input, done.
 - Owner is Revit's main window, so the dialog never hides behind Revit.
 - Resizable when it contains a list; remember size and position.
 - Check at 125% and 150% Windows display scaling; fixed pixel layouts clip text.
@@ -394,19 +397,22 @@ Nothing is selected. Work on:
 Set Fire Rating                                   [x]
 Set 'Fire Rating' on 42 doors from the selection.
 
-New value: [ 60 min          ]
+New value
+[ 60 min                                          ]
 
 Will change: 39.  Will skip: 3.
-  2 - Owned by another user
-  1 - Already '60 min'
+2 - Owned by another user
+1 - Already '60 min'
+
+  Element               Now           After
 +-------------------------------------------------+
-| Door [348211]:  '30 min'  ->  '60 min'          |
-| Door [348212]:  ''        ->  '60 min'          |
+| Door [348211]         30 min        60 min      |
+| Door [348212]         (empty)       60 min      |
 +-------------------------------------------------+
-                                   [ OK ] [Cancel]
+One Ctrl+Z undoes it.    [Set on 39 doors] [Cancel]
 ```
 
-OK is the default (Enter). Cancel and Esc close and change nothing. OK is greyed out while nothing would change. The last value is remembered.
+The main button says what it will do and is the default (Enter). Cancel and Esc close and change nothing. The button is off while nothing would change, and the empty list says why. The last value is remembered.
 
 **3. The confirmation** (only for a large or hard-to-reverse change; a small change needs none)
 
@@ -433,7 +439,7 @@ Do not rewrite them.
 | Screen | pyRevit | C# |
 |---|---|---|
 | 1. Scope question | `dbui.choose_scope(title, category=None, noun="element")` in `lib/dbui.py` | `Tools.Targets(uidoc, title, out scope, category, noun)` in the starter's `Tools.cs` |
-| 2. Options dialog | `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind window` creates `script.py` and `ui.xaml` | Build it like the starter's `ModelessCommand.cs` window, shown with `ShowDialog()` from inside `Execute` so that it is modal and needs no external event |
+| 2. Options dialog | `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind window` creates `script.py` and `ui.xaml`, with the theme in `lib/` | Build it like the starter's `ModelessCommand.cs` window, shown with `ShowDialog()` from inside `Execute` so that it is modal and needs no external event; `Theme.Apply(this)` gives it the look |
 | 3. Confirmation | `forms.alert(..., yes=True, no=True)` as in `write_script.py` | `TaskDialog` as in `WriteCommand.cs` |
 | 4. Result | `output.print_table` with `output.linkify`, and `dbui.group_reasons(skipped)` | `Tools.Report(title, headline, skipped)` |
 | Remembered values | `dbui.Settings("<tool name>")`, a small file per user in `%APPDATA%\MyRevitTools` | A per-user file under `%APPDATA%`: references/architecture.md A5 |
@@ -455,9 +461,8 @@ Keep a dialog **modal** (Revit waits while it is open) unless the user must work
 
 ## Your own window in Revit's themes, and for every user
 
-- **Set no colours of your own.** Leave background and text colours out of the XAML so Windows decides them, or set both together from one place. A dark background with default black text is unreadable; this is the usual fault of a hand-styled window.
-- Revit 2024 and later has a dark theme, and gives the add-in the current theme (`UIThemeManager.CurrentTheme`) so the add-in can follow it. Assume your own window is not recoloured for you: open it in both themes before sharing (test T1w records this).
-- pyRevit: the 6.5 line's `forms.WPFWindow` loads the XAML as written. pyRevit's development branch (7.2 at the time of writing) adds its own light and dark colours to its windows; check the installed version before relying on that.
+- **Write no colour in a window.** The starters' theme gives light and dark from one file and follows Revit: references/ux-look.md. A dark background with default black text, or a white list in a dark window, is the usual fault of a hand-styled window.
+- Revit does not recolour an add-in's window for you. Open it in both themes before sharing (test T1w records this).
 - No fixed heights or widths around text; use `MinWidth`, `Padding` and `SizeToContent`. Fixed sizes clip at 125% and 150% Windows scaling.
 - Tie each label to its input (`Target` on a `Label`, with an access key such as `_New value:`), and give a list a name (`AutomationProperties.Name`), so the keyboard and a screen reader work.
 - Never show a state by colour alone. Add the word: "Skipped", "Read-only".
@@ -535,10 +540,16 @@ Never mark an item Pass when it cannot be seen. Mark it **Not visible** and give
 14. Keyboard: Enter triggers the default button, Esc cancels, the first input has focus, Tab follows reading order.
 
 **Layout and look**
-15. OK and Cancel at bottom right, in Revit's order; one primary action per dialog.
+15. The action and Cancel at bottom right, in Revit's order; one main button per dialog, and it looks like the main one.
 16. The window belongs to Revit's main window (never hides behind it); resizable if it holds a list.
 17. Nothing clips at 125% and 150% Windows scaling (no fixed pixel sizes around text).
 18. Readable in Revit's dark and light themes; status is not shown by colour alone.
+
+**States and finish** (references/ux-look.md)
+21. The main button names the result ("Set on 39 doors"), not "OK", "Run" or "Submit".
+22. The empty state says why it is empty and what to do; wrong input gets one sentence with an example that works.
+23. Colours come from one theme with a light and a dark version; no colour is written in the window itself.
+24. Spacing groups what belongs together; no frame around every group, no more than two text levels and one accent colour.
 
 **Ribbon**
 19. 32 px and 16 px icons exist, and are visible on both the dark and the light ribbon (`icon.dark.png` in pyRevit; theme swap in C#).
@@ -571,6 +582,132 @@ Keep the author's layout and wording where it already passes. Change what fails,
 
 For the replacement wording and for a familiar Revit screen to model a failing dialog on, use references/ux-patterns.md. When the user brings feedback from the people who use the tool, follow its "Improve it with users" section.
 
+
+
+---
+
+# references/ux-look.md - The look: current, calm, and at home in Revit
+
+**Status:** The theme (`dbtheme.xaml`, `dbtheme.py`, `Theme.cs`) is drawn by real WPF on GitHub's Windows machines on every push, in light and dark and at 100% to 200%, with IronPython 2.7.12; both palettes are tested for contrast; the C# compiles for Revit 2021 to 2027. Not run in Revit yet. What to take from current design and what to leave is the author's judgment, with the sources below.
+
+Use this when a tool's window should look modern, when someone says "it looks old" or "make it look professional", or when a window is unreadable in Revit's dark theme. For which screen to build, start with references/ux-patterns.md. This page is about how it looks.
+
+## The standard to meet
+
+Autodesk is restyling Revit's own dialogs: in Revit 2027 a first group (Rename, Worksharing, Synchronize with Central, New Drafting View and others) has the new style with light and dark themes. A tool that opens a grey window with a white list in the dark theme now looks broken beside them. So:
+
+> A tool looks like a well-made part of Revit. Nobody should notice its style; everybody should find the button.
+
+## Use the theme, do not style by hand
+
+The starters have it already. For a window of your own:
+
+| | pyRevit | C# |
+|---|---|---|
+| Files | `lib/dbtheme.py` and `lib/dbtheme.xaml` | `Theme.cs` and `Theme.xaml` (the same XAML file) |
+| Turn it on | `dbtheme.apply(self)` after `forms.WPFWindow.__init__` | `Theme.Apply(this)` after `Content = ...` |
+| Follow a theme change while open | call `dbtheme.apply` again in the external event or a Revit event handler | `Theme.RefreshAll()` in the `ThemeChanged` handler, as in `App.cs` |
+
+It gives light and dark from one file, a dark title bar in C#, one main button, clear focus for the keyboard, and it steps aside when the user runs Windows in high contrast. Copying by hand: `assets/pyrevit/dbtheme.xaml` goes into the C# project as `Theme.xaml`.
+
+In the XAML write names, never colours:
+
+| Name | For |
+|---|---|
+| `Db.Title` (style) | The one line that says what the window will do |
+| `Db.Support` (style) | Text that supports: reasons, hints, column headings |
+| `Db.Primary` (style) | The one main button |
+| `Db.Text`, `Db.Muted`, `Db.Window`, `Db.Surface`, `Db.Border` | Text, quieter text, window, fields and lists, thin lines |
+| `Db.Error`, `Db.Warning`, `Db.Success` | A state, always together with the word |
+
+An office with its own colours changes `Db.Accent` and its hover, pressed and text partners in both palettes, and keeps the contrast: 4.5:1 for text, 3:1 for the edges of fields. Leave the greys alone.
+
+DataGrid, ListView and TabControl are not styled. Prefer the ListBox with columns from `window.xaml`; if one of them is needed, style it from the same names and look at it in the dark theme.
+
+pyRevit 7.2.0 and newer has its own light and dark colours for `forms` windows. `dbtheme` sits on top, so the tool looks the same in older releases. Do not mix the two sets of names in one window.
+
+.NET's own Fluent theme (`ThemeMode`) is not a shortcut: it starts with .NET 9, so among Revit years only 2027 could use it, and Microsoft marks it experimental.
+
+## Layout rules
+
+- **Order:** what will change, the input, the effect on each element, the action. The eye goes down once.
+- **One title, one main button.** The title is a sentence with the count: "Set 'Fire Rating' on 42 doors from the selection."
+- **The button says the result:** "Set on 39 doors", not "OK" or "Run". It counts while the user types and is off at zero. Cancel stays "Cancel". Keep Revit's place and order: bottom right, action first.
+- **Spacing in steps of 4:** 4 between a label and its field, 8 inside a group, 16 between groups and around the window. Space separates groups; boxes and lines around everything do not.
+- **Compact, not cramped:** 12 px text, 28 px fields and buttons. Revit users work with dense screens; phone-sized controls look wrong here.
+- **Labels above fields,** sentence case, no colon. They survive translation and 150% scaling.
+- **Show now and after side by side** for anything that changes a value.
+- **Two levels of text** (normal and muted) and one weight for emphasis. More than that is noise.
+
+## Every state has a design
+
+An assistant usually draws only the full, happy screen. Draw these too:
+
+| State | Show |
+|---|---|
+| Empty | Why it is empty and what to do: "Nothing to change. Type a different value." |
+| Working | A count that moves and Cancel (card 6). Under two seconds: nothing |
+| Partly possible | What will be skipped and why, before the click |
+| Wrong input | One sentence under the field, with an example that would work; the button is off |
+| Done | Changed and skipped, a way to select the skipped, and how to undo |
+| No model open | The reason, and the button is off (docked panels) |
+
+## Current ideas: take these
+
+- **Preview before anything is written,** with counts that follow the input.
+- **Fewer choices at first,** the rest behind "More options". Remember the last values.
+- **Light and dark as equals,** tested both.
+- **Keyboard and screen reader from the start:** focus you can see, labels tied to fields, status text that is announced.
+- **Search in long lists:** more than about 15 rows gets a filter box above the list.
+- **When AI is part of the tool:** say what it read, show its proposal as a list the user can untick, never write without that step, and mark generated text as a draft. A form beats a chat box when the inputs are known.
+
+## Leave these
+
+- Glass, blur, gradients, shadows on everything, animated entrances. They date quickly, and a remote desktop draws them slowly.
+- Big rounded cards, large icons and hero headlines from websites.
+- Your own title bar. Windows' snap, scaling and accessibility come with the real one.
+- Emoji as icons, and colour as decoration. Colour means: the main action, or a state.
+- Your company logo in a daily dialog. The ribbon tab name is enough.
+- Copying another product's artwork or icons.
+
+## Before and after
+
+```
+Before                                   After
++- Tool ------------------------+        +- Set Fire Rating ------------------+
+| Enter value:                  |        | Set 'Fire Rating' on 42 doors      |
+| [            ]                |        | from the selection.                |
+|                               |        |                                    |
+| [Run] [Close] [Help] [Reset]  |        | New value                          |
++-------------------------------+        | [ 60 min                         ] |
+                                         |                                    |
+                                         | Will change: 39.  Will skip: 3.    |
+                                         | 2 - Owned by another user          |
+                                         |                                    |
+                                         | Element         Now       After    |
+                                         | Single [348211] (empty)   60 min   |
+                                         | Double [348212] 30 min    60 min   |
+                                         |                                    |
+                                         | One Ctrl+Z undoes it.              |
+                                         |        [Set on 39 doors] [Cancel]  |
+                                         +------------------------------------+
+```
+
+## Sources
+
+- Revit 2027 dialogs with light and dark themes: Autodesk Revit help 2027, What's New, "User Interface Updates".
+- Specific labels on buttons, Cancel or Close by what it leaves behind: Microsoft, "UX checklist for desktop applications" (learn.microsoft.com/windows/win32/uxguide/top-violations).
+- `ThemeMode`: Microsoft Learn, `Window.ThemeMode` (Windows Desktop 9 and 10, experimental, WPF0001).
+- Contrast 4.5:1 for text and 3:1 for the edges of controls: WCAG 2.2, 1.4.3 and 1.4.11, used here as a target, not as a compliance claim.
+- pyRevit's own palettes: `pyrevit/forms/_theme.py` at 7.2.0.
+
+## Verify (5 minutes)
+
+1. Open the window in Revit's light theme, switch to dark (File > Options > Colors) and open it again: every word, field edge and button is readable in both.
+2. Tab through it: the focus is always visible and goes from top to bottom.
+3. Turn on Windows' high contrast (left Alt + left Shift + Print Screen): the window uses the system colours.
+4. Make the window as small as it goes, at 150% scaling: nothing is cut off.
+5. Show it to a colleague for five seconds, hide it, and ask what the button does.
 
 
 ---
@@ -1606,7 +1743,7 @@ For a plan or a tool that matters (a team tool, a live project, a full audit in 
 
 # references/live-model.md - Check a fact in the open model instead of guessing
 
-**Status:** From source and from docs: pyRevit's own agent documentation and MCP server source at tags 7.1.0 and 7.2.0, read 24 December 2026. pyRevit marks the feature as beta and off by default; tool names can change between its releases. Not run in Revit by this project.
+**Status:** From docs and from source, read 24 December 2026: Autodesk's help and announcement for the Revit Public MCP Server, and pyRevit's agent documentation and server source at tags 7.1.0 and 7.2.0. Autodesk calls its server a Technical Preview and pyRevit marks its own as beta, so tools and names can change. Neither was run in Revit by this project.
 
 Use this when the answer depends on this user's model or Revit year: does this member exist, what is this parameter really called, how many elements would the tool touch, does this script do what it says. One look in the model beats any amount of reasoning about it.
 
@@ -1616,11 +1753,20 @@ Take the first one that the user has.
 
 | Way | Needs | Gives |
 |---|---|---|
-| **pyRevit's MCP server** | pyRevit 7, an assistant that runs on the user's computer and accepts MCP servers (Claude Code, Codex, Cursor, VS Code and others) | The assistant looks up members, reads elements and runs a script in the open model, with the user's consent in Revit |
+| **Autodesk's Revit Public MCP Server** | Revit 2027.2 or newer, an assistant that accepts local MCP servers (Claude Desktop, Cursor and others) | Questions about the open model, element data, exported views. Its Write and Experimental editions can also change the model |
+| **pyRevit's MCP server** | pyRevit 7, Revit 2021 to 2027, an assistant that runs on the user's computer and accepts MCP servers (Claude Code, Codex, Cursor, VS Code and others) | The assistant looks up members, reads elements and runs a script in the open model, with the user's consent in Revit |
 | **A read-only button** | Any pyRevit | You write a short script that only prints; the user clicks it and pastes the output back |
 | **RevitLookup** | The add-in installed (references/debugging.md) | The user selects one element and reads you a value |
 
-Do not ask the user to install or enable anything for a fact you can settle with the second or third way.
+Do not ask the user to install or enable anything for a fact you can settle with the last two ways. MCP is the open standard that lets an assistant use another program's tools; other Revit servers exist, made by third parties. Judge one of those by who makes it, whether it can write, and whether it runs any code it is sent.
+
+## Autodesk's server (Revit 2027.2 and newer)
+
+It comes in three editions, installed from Autodesk Account under the user's Revit 2027 products, Extensions: **Read** (does not change the model), **Write** (Read, plus controlled changes) and **Experimental** (both, plus the newest tools). Suggest Read. It answers most questions a tool builder has: which elements, which values, what a view shows.
+
+- Its first tools: Get Running Revit Instances, Query Model, Get Element Data, Select Elements, Zoom to Elements, Open View, Export View. List the tools at the start; the set changes between updates.
+- Use it for facts about the model. To test a script you wrote, use pyRevit's server or a button.
+- With Write or Experimental, work on a copy, show the user each proposed change, and check afterwards what really changed.
 
 ## pyRevit's MCP server
 
@@ -1694,8 +1840,13 @@ Write the code from what came back, and say in one line what settled it: "`Label
 2. Ask for a dry run that sets Comments on three doors: the change is described, the doors are unchanged and Undo has no new entry.
 3. Ask for the same as a real change: Revit asks, Discard leaves the model as it was.
 
+## A question or a tool?
+
+With a live connection, some requests need no tool at all. "How many doors have no Mark?" once is a question: answer it. Build a button when the job comes back every week, when other people must do it, when it must give the same result every time, or when it changes many elements. Say which one it is before building.
+
 ## Sources
 
+- Autodesk: help.autodesk.com, Autodesk MCP Server help, "Revit Public MCP Server" (editions, Revit 2027.2 or later); Autodesk AEC blog, 17 June 2026, "Introducing the Revit Public MCP Server" (the first tools, where to download).
 - pyRevit 7.2.0: `docs/agents/` (index, get-started, sessions, approval, scripts, configuration), `docs/teams/agent-admin-lock.md`, `dev/pyRevitLabs/pyRevitCLI/PyRevitMcpServer.cs`. pyRevit 7.1.0: `docs/agent-runtime.md`, the same server file, and `UsagePatterns.txt` for the commands.
 
 
@@ -2492,7 +2643,7 @@ The panel's placement settings (`initial_state`, `editor_interaction`) are read 
 - Keep element ids, never `Element` objects, and re-read them inside the handler (rule 8).
 - Read the panel's controls in the click; touch them from the handler only through the result callback.
 - Start hidden (`VisibleByDefault = false`) unless the user wants it open on every start. A panel tabbed behind the Project Browser is the least intrusive first position.
-- Everything else on a panel follows the same rules as any screen: references/ux-defaults.md, and Revit's light and dark theme from 2024.
+- Everything else on a panel follows the same rules as any screen: references/ux-defaults.md, and Revit's light and dark theme from 2024 (`dbtheme.apply` in pyRevit, `Theme.Apply` in C#: references/ux-look.md).
 
 ## Sources
 
@@ -4637,7 +4788,7 @@ Do not write a C# add-in project from scratch. When you can run code:
 
 `python scripts/db_new_csharp.py --out <folder> --name "<Name>"`
 
-It creates one project that builds for every Revit year from 2021 to 2027, with a new `AddInId`, four commands that already follow the cards (read only, write with one undo step and a skip report, a pick with Esc handled, a window that stays open with an external event), light and dark icons, and the settings below. When you cannot run code, copy the files from `assets/csharp/starter/` and replace `DbStarter` with the add-in's name everywhere, including file names; then put a new GUID in the `.addin` file.
+It creates one project that builds for every Revit year from 2021 to 2027, with a new `AddInId`, four commands that already follow the cards (read only, write with one undo step and a skip report, a pick with Esc handled, a window that stays open with an external event), light and dark icons, and the settings below. When you cannot run code, copy the files from `assets/csharp/starter/` (and `assets/pyrevit/dbtheme.xaml` as `Theme.xaml`) and replace `DbStarter` with the add-in's name everywhere, including file names; then put a new GUID in the `.addin` file.
 
 | File | What to change |
 |---|---|
@@ -4645,6 +4796,7 @@ It creates one project that builds for every Revit year from 2021 to 2027, with 
 | `ReportCommand.cs` | The category and the test |
 | `App.cs` | Button names and tooltips. Nothing slow goes here (references/architecture.md A2) |
 | `Compat.cs` | The only file where Revit years differ |
+| `Theme.xaml` | The colours of the add-in's windows, light and dark (references/ux-look.md) |
 | `<Name>.csproj` | Normally nothing. Years and runtimes are listed once, at the top |
 
 A project that already uses the **Nice3point templates** (`dotnet new install Nice3point.Revit.Templates`) keeps them: they bring their own build for many Revit years, dependency injection, logging and an installer project. Keep that structure and apply the cards to the code in it. For a new product with several developers and an installer they are a good choice; for a first add-in or an office tool the starter here is smaller. Source: the project's README (From docs).

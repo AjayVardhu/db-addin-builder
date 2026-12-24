@@ -242,7 +242,7 @@ The panel's placement settings (`initial_state`, `editor_interaction`) are read 
 - Keep element ids, never `Element` objects, and re-read them inside the handler (rule 8).
 - Read the panel's controls in the click; touch them from the handler only through the result callback.
 - Start hidden (`VisibleByDefault = false`) unless the user wants it open on every start. A panel tabbed behind the Project Browser is the least intrusive first position.
-- Everything else on a panel follows the same rules as any screen: references/ux-defaults.md, and Revit's light and dark theme from 2024.
+- Everything else on a panel follows the same rules as any screen: references/ux-defaults.md, and Revit's light and dark theme from 2024 (`dbtheme.apply` in pyRevit, `Theme.Apply` in C#: references/ux-look.md).
 
 ## Sources
 

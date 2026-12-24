@@ -68,16 +68,16 @@ The two starters changed since they last passed (they now find parameters in any
 New on 30 Nov 2026 (the `--kind window` starter). Not run in Revit by anyone yet.
 
 1. Select 3 doors. Click **Set With Window**.
-   Expected: a dialog titled "Set With Window". Top line: "Set 'Comments' on 3 elements from the selection." A box "New value:" holding `CHECKED`, with the text selected. Below: "Will change: 3. Will skip: 0." and a list of 3 lines, each `name [id]: '' -> 'CHECKED'`. OK and Cancel at the bottom right.
-   Record: a screenshot, in the Revit theme you use (light or dark). Is every text readable?
+   Expected: a dialog titled "Set With Window". Top line: "Set 'Comments' on 3 elements from the selection." A box under "New value" holding `CHECKED`, with the text selected. Below: "Will change: 3. Will skip: 0." and a list of 3 rows with the columns Element, Now ("(empty)") and After (`CHECKED`). At the bottom right a blue button "Set on 3 elements", then Cancel.
+   Record: a screenshot, in the Revit theme you use (light or dark). Is every text readable? Then switch Revit's theme (File > Options > Colors), open the dialog again and take a second screenshot.
 2. Type `A` over the value.
-   Expected: the list changes at once to `-> 'A'`.
+   Expected: the After column changes at once to `A`.
 3. Press **Esc**.
    Expected: the dialog closes. Nothing changed, no new Undo entry, no error.
 4. Click **Set With Window** again, type `WINDOW`, press **Enter**.
    Expected: a report "Changed: 3 | Skipped: 0 | Scope: selection". One new Undo entry "Set Comments on elements".
 5. With the same doors selected, click **Set With Window** again.
-   Expected: the box now holds `WINDOW` (it remembered). "Will change: 0. Will skip: 3." with "3 - Already 'WINDOW'", an empty list, and **OK greyed out**. Press Cancel.
+   Expected: the box now holds `WINDOW` (it remembered). "Will change: 0. Will skip: 3." with "3 - Already 'WINDOW'", the list says "Nothing to change. Type a different value.", and the main button is **off**. Press Cancel.
 6. Press Ctrl+Z once. Expected: the 3 doors are back to their old Comments.
 7. Drag a corner of the dialog to make it larger. Expected: the list grows with it. If Windows display scaling is 125% or 150%, record whether any text is cut off.
 

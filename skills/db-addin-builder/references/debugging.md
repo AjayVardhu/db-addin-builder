@@ -10,7 +10,7 @@ Do not write a C# add-in project from scratch. When you can run code:
 
 `python scripts/db_new_csharp.py --out <folder> --name "<Name>"`
 
-It creates one project that builds for every Revit year from 2021 to 2027, with a new `AddInId`, four commands that already follow the cards (read only, write with one undo step and a skip report, a pick with Esc handled, a window that stays open with an external event), light and dark icons, and the settings below. When you cannot run code, copy the files from `assets/csharp/starter/` and replace `DbStarter` with the add-in's name everywhere, including file names; then put a new GUID in the `.addin` file.
+It creates one project that builds for every Revit year from 2021 to 2027, with a new `AddInId`, four commands that already follow the cards (read only, write with one undo step and a skip report, a pick with Esc handled, a window that stays open with an external event), light and dark icons, and the settings below. When you cannot run code, copy the files from `assets/csharp/starter/` (and `assets/pyrevit/dbtheme.xaml` as `Theme.xaml`) and replace `DbStarter` with the add-in's name everywhere, including file names; then put a new GUID in the `.addin` file.
 
 | File | What to change |
 |---|---|
@@ -18,6 +18,7 @@ It creates one project that builds for every Revit year from 2021 to 2027, with 
 | `ReportCommand.cs` | The category and the test |
 | `App.cs` | Button names and tooltips. Nothing slow goes here (references/architecture.md A2) |
 | `Compat.cs` | The only file where Revit years differ |
+| `Theme.xaml` | The colours of the add-in's windows, light and dark (references/ux-look.md) |
 | `<Name>.csproj` | Normally nothing. Years and runtimes are listed once, at the top |
 
 A project that already uses the **Nice3point templates** (`dotnet new install Nice3point.Revit.Templates`) keeps them: they bring their own build for many Revit years, dependency injection, logging and an installer project. Keep that structure and apply the cards to the code in it. For a new product with several developers and an installer they are a good choice; for a first add-in or an office tool the starter here is smaller. Source: the project's README (From docs).

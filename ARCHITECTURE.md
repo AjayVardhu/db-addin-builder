@@ -26,7 +26,7 @@ The skill is built for progressive loading, so a long chat does not carry pages 
 |---|---|---|
 | `SKILL.md` front matter (name, description) | 1 paragraph | Always: the host uses it to decide whether the skill applies |
 | `SKILL.md` body | about 155 lines | When the skill applies: the stage table (section 0), the questions to ask first (section 1), the **card index** (section 2), the twelve always-on rules (section 3), the checks before handing code over (sections 4 to 6) and what to do beyond the skill's scope (section 7) |
-| `references/*.md` | 37 pages, one job each | Only the pages whose row in the card index matches the task. A request to add a shared parameter opens card 13 and nothing about IFC or docked panels |
+| `references/*.md` | 38 pages, one job each | Only the pages whose row in the card index matches the task. A request to add a shared parameter opens card 13 and nothing about IFC or docked panels |
 | `scripts/*.py` | 5 scripts | Run, not read: the assistant calls them and reads their output |
 | `assets/` | starters and helpers | Copied into the user's project when a new tool starts |
 
@@ -36,6 +36,8 @@ Two other forms exist for hosts without skill support. Neither is loaded by a ho
 
 - `PROMPT.md`: the short form, under 8,000 characters, for custom instructions and chats.
 - `dist/db-addin-builder-all-in-one.md`: every page in one file, for chats that accept an attachment but not a skill.
+- `dist/db-addin-builder-skill.zip`: the skill folder for Claude.ai's skill upload, built by `python tools/make_skill_zip.py`.
+- `.claude-plugin/`: lets Claude Code install the skill from this repository in one step.
 
 ## Repository map
 

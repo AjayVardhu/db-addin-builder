@@ -8,7 +8,7 @@ Each row takes a recognised usability principle and turns it into something conc
 
 | Principle | What it means in a Revit tool |
 |---|---|
-| Jakob's law - people expect your tool to work like the ones they know | Copy Revit's own dialogs: OK and Cancel bottom right, Apply only when the window stays open. Use Revit's words exactly: Category, Family, Type, Instance, Workset, Phase, Sheet, View. Never "object", "item" or "entity". |
+| Jakob's law - people expect your tool to work like the ones they know | Copy Revit's own dialogs: the action and Cancel bottom right, the action named for its result ("Set on 39 doors"), Apply only when the window stays open. Use Revit's words exactly: Category, Family, Type, Instance, Workset, Phase, Sheet, View. Never "object", "item" or "entity". |
 | Visibility of system status (Nielsen 1) | Show what is in scope before running: "42 doors selected" or "No selection - will use the active view (318 doors)". Show progress on long runs. End with a result. |
 | User control and freedom (Nielsen 3) | Cancel always works and leaves the model unchanged. One Ctrl+Z reverses the whole action. Esc closes a dialog without applying. |
 | Error prevention (Nielsen 5) | Parameters, categories, worksets and levels are picked from lists read from the model, never typed. Disable Apply until inputs are valid. Show a count of what will change before a large write. |
@@ -39,6 +39,8 @@ Every writing command ends with the same shape: changed N, skipped N (with reaso
 
 ## Window basics
 
+- Light and dark theme, spacing, type and button styles come from the starters' theme: references/ux-look.md. No colour is written in a window.
+- Every state is drawn: empty, working, partly possible, wrong input, done.
 - Owner is Revit's main window, so the dialog never hides behind Revit.
 - Resizable when it contains a list; remember size and position.
 - Check at 125% and 150% Windows display scaling; fixed pixel layouts clip text.
