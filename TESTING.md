@@ -263,6 +263,14 @@ Checked with the C# compiler and stand-in classes shaped like the documented Rev
 - `tests/ipy_flows.py`, IronPython 2.7.12 with real WPF on GitHub (Windows), outside Revit, with invented model data: `window_script.py` from start to end (typing, the main button, Cancel) and `dbpick.choose` (search, Check all, a click on a box, Space on several rows, a row that cannot be chosen, closing the window). pyRevit's `WPFWindow` is replaced by a class that loads the XAML with `wpf.LoadComponent`, as pyRevit does.
 - Not covered: Revit itself and pyRevit's own window class.
 
+### 25 Dec 2026 - progress and result windows, and the three windows in C#
+
+- `dbprogress.run` and `dbresult.show` in `tests/ipy_flows.py` (IronPython 2.7.12, real WPF on GitHub, outside Revit): a short job opens no window; the count follows the work; Cancel and the X stop after the current item; an error in the work closes the window and comes out; reasons are grouped; all or only the marked rows are returned; an empty list gives a small window. The progress window was really modal in these runs.
+- `Screens.cs`: Compiles for 2021 to 2027 through the starter build. The same checks ran in C# on .NET Framework 4.8 and .NET 8 (`tests/csharp/ScreensTest.cs`), outside Revit, with no owner window.
+- The pictures were looked at once by eye, light and dark.
+- That a modal window disables the other windows of its thread was read in the WPF source, not observed with Revit's window.
+- Not covered: Revit itself, a run inside an open transaction, the Esc key in the progress window, .NET 10 (Revit 2027).
+
 ## Revit tests waiting for a session (Phase 2 and 3)
 
 The steps, with the expected result of each, are in `revit-tests/TEST-SESSION.md`. GitHub builds both downloads on every push: `MyTools-pyRevit-tests` (from `tools/make_test_extension.py`) and `DbTestAddin-Revit2024`.
