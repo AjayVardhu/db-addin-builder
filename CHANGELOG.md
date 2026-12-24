@@ -11,7 +11,7 @@ All notable changes to db.Addin Builder. Dates are when the change reached `main
 - Card 6 starts with the ready call, and names a limit of pyRevit's own progress bar: Revit's window stays open to clicks while it runs.
 - The dialog and the three windows are used on every push as a person would use them: real WPF with invented model data, in IronPython 2.7.12 (`tests/ipy_flows.py`) and in C# on .NET Framework 4.8 and .NET 8 (`tests/csharp/ScreensTest.cs`).
 
-## 0.8.1 - 24 December 2026
+## 0.8.1 - 25 December 2026
 
 Views on sheets and a stronger plan review, from a review of a view-placement tool (db.ViewPlacer) that found these points outside the skill's pages:
 
