@@ -737,6 +737,7 @@ namespace Db.CompileCheck
         public static IDictionary<ElementId, Outline> MeasureOnSheet(Document doc, ViewSheet sheet, IList<ElementId> viewIds)
         {
             var sizes = new Dictionary<ElementId, Outline>();
+            if (sheet.IsPlaceholder) return sizes;                        // a placeholder sheet holds no views
             var placed = new Dictionary<ElementId, Element>();
             using (var t = new Transaction(doc, "Measure views"))
             {
@@ -753,6 +754,7 @@ namespace Db.CompileCheck
                     doc.Regenerate();                                     // once per sheet, not once per view
                     foreach (KeyValuePair<ElementId, Element> pair in placed)
                     {
+                        if (pair.Value == null) continue;                 // nothing was placed, e.g. an empty view
                         Outline size = PaperOutline(pair.Value, sheet);
                         if (size != null) sizes[pair.Key] = size;
                     }
@@ -804,17 +806,23 @@ namespace Db.CompileCheck
             return taken;
         }
 
-        /// <summary>The title block's outline on the sheet, or null when the sheet has none.
+        /// <summary>The title block's outline on the sheet, or null when the sheet has none or more than one.
         /// Zones and margins are measured from this, not from the sheet origin.</summary>
         public static Outline TitleBlockOutline(Document doc, ViewSheet sheet)
         {
-            foreach (Element block in new FilteredElementCollector(doc, sheet.Id)
-                         .OfCategory(BuiltInCategory.OST_TitleBlocks).WhereElementIsNotElementType())
-            {
-                BoundingBoxXYZ box = block.get_BoundingBox(sheet);
-                if (box != null) return new Outline(box.Min, box.Max);
-            }
-            return null;
+            IList<Element> blocks = new FilteredElementCollector(doc, sheet.Id)
+                .OfCategory(BuiltInCategory.OST_TitleBlocks).WhereElementIsNotElementType().ToElements();
+            if (blocks.Count != 1) return null;                           // none or several: report the sheet, do not guess
+            BoundingBoxXYZ box = blocks[0].get_BoundingBox(sheet);
+            return box == null ? null : new Outline(box.Min, box.Max);
+        }
+
+        /// <summary>Why this view must not be placed as it is, or null when its size is under control.
+        /// Only model views have a crop region: legends, drafting views and schedules are never reported.</summary>
+        public static string CropReason(View view)
+        {
+            bool canCrop = view is ViewPlan || view is ViewSection || view is View3D;
+            return canCrop && !view.CropBoxActive ? "Crop region off" : null;
         }
 
         /// <summary>Why the tool must not change this view's scale, or null when it may.</summary>

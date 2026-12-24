@@ -1,6 +1,6 @@
 # Card 8 - pyRevit: the engine decides what code is valid
 
-**Status:** Ran in Revit 2024 (pyRevit 6.5.4, IronPython 2.7.12) for the calls the read starter uses: `forms.alert`, `output.print_table`, `output.linkify`, `revit.get_selection()`. Other `forms` members and other years: from docs. The `forms` members in the table below exist in the pyRevit source at 4.8.16, 5.3.1, 6.5.5 and 7.1.0 (existence only). Confirm against the pyRevit version installed: references/tool-versions.md.
+**Status:** Ran in Revit 2024 (pyRevit 6.5.4, IronPython 2.7.12) for the calls the read starter uses: `forms.alert`, `output.print_table`, `output.linkify`, `revit.get_selection()`. Other `forms` members and other years: from docs. The `forms` members in the table below exist in the pyRevit source at 4.8.16, 5.3.1, 6.5.5, 7.1.0 and 7.2.0 (existence only). Confirm against the pyRevit version installed: references/tool-versions.md.
 
 ## Symptom
 
@@ -82,7 +82,7 @@ output.print_table(
 Choose `#! python3` only when a CPython-only library is the point of the tool. Costs to state up front:
 
 - Implementing .NET interfaces (such as `IExternalEventHandler` or `IFailuresPreprocessor`) and WPF event binding are less reliable than in IronPython.
-- `pyrevit.forms` is not available: in pyRevit 5.3.1 the import fails, and in 6.5.5 and 7.1.0 every `forms` call raises `PyRevitCPythonNotSupported` (from source). A CPython button cannot show a pyRevit form.
+- `pyrevit.forms` is not available before pyRevit 7.2.0: in 5.3.1 the import fails, and in 6.5.5 and 7.1.0 every `forms` call raises `PyRevitCPythonNotSupported`. From 7.2.0 the main forms are there in CPython too (from source). For an office with mixed versions, a CPython button shows no pyRevit form.
 - Some other `pyrevit` helper modules behave differently or are unavailable.
 - Extra packages must be installed for the interpreter pyRevit uses, on every user's machine.
 

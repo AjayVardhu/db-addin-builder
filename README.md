@@ -47,7 +47,7 @@ Ask an AI for a Revit tool and the code usually compiles. Then, inside Revit:
 
 **Even if you write add-ins for a living**, the quiet ones pass review and show up weeks later:
 
-- pyRevit's `with revit.Transaction(...)` does not report a refused commit (up to 7.1.0), so the tool says "13 changed" and nothing changed.
+- pyRevit's `with revit.Transaction(...)` does not report a refused commit (7.2.0 adds a value you must read yourself), so the tool says "13 changed" and nothing changed.
 - Revit's Esc during a pick is not `System.OperationCanceledException`, so the user gets an error dialog.
 - A family reload overwrites the project team's type values; IFC export throws "no open transaction".
 - A docked panel registered from a ribbon command works once, then "already registered".

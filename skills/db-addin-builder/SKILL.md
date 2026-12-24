@@ -31,7 +31,7 @@ Rules for every stage:
 - Keep what already exists: their naming, structure and choices. Do not rewrite working parts that were not asked about.
 - If an earlier issue makes a write unsafe (for example it can target the wrong model), explain it and keep the write disabled or read-only until its scope is fixed.
 - A small request gets a small answer. Renaming a button does not need a design review.
-- **When stuck** (an error you cannot explain, a fix that did not work, a fact you are not sure of, or a problem no card covers): do not guess and do not repeat the same attempt. Follow references/verify-and-resume.md: re-check the exact Revit year and engine against official Autodesk or pyRevit documentation and the project's own files, name the two likeliest causes, run or give the smallest test that tells them apart, carry on with the parts that do not depend on the answer, and keep any write to the model switched off until the doubt is settled. Tell the user plainly what is known, what is not, and the next check.
+- **When stuck** (an error you cannot explain, a fix that did not work, a fact you are not sure of, or a problem no card covers): do not guess and do not repeat the same attempt. Follow references/verify-and-resume.md: re-check the exact Revit year and engine against official Autodesk or pyRevit documentation and the project's own files, name the two likeliest causes, run or give the smallest test that tells them apart (references/live-model.md when a look in the model settles it), carry on with the parts that do not depend on the answer, and keep any write to the model switched off until the doubt is settled. Tell the user plainly what is known, what is not, and the next check.
 - For a large plan, a handover to another person or assistant, or a second opinion, use the report format in references/verify-and-resume.md so the next one can continue without starting over.
 
 ## 1. Establish the target before a plan or code
@@ -73,7 +73,7 @@ Then write the target line from references/ask-first.md: what is known, and ever
 | A pyRevit version, a Python engine (IronPython 2.7, IronPython 3, CPython), a Dynamo version, or which Visual Studio or .NET SDK a build needs | references/tool-versions.md |
 | A new tool, a vague request, or any fact about the user's setup you would otherwise guess | references/ask-first.md |
 | A .csproj, .addin manifest, build per Revit year, ElementId numbers | references/versions.md |
-| Starting a C# add-in, building or installing it, an add-in that does not appear in Revit, breakpoints | references/debugging.md |
+| Starting a C# add-in, building or installing it, an add-in that does not appear in Revit, breakpoints, automatic tests inside Revit | references/debugging.md |
 | Sharing a tool with a colleague, a team or an office, a release or installer, the unsigned add-in question on first start, or code signing | references/release.md |
 | Any pyRevit script, bundle or form | references/pyrevit.md |
 | Any dialog, message, ribbon button or icon | references/ux-defaults.md |
@@ -86,6 +86,7 @@ Then write the target line from references/ask-first.md: what is known, and ever
 | Reviewing an existing tool, add-in, script or pull request | references/review.md |
 | Judging or improving the UI/UX of a dialog, window, message or ribbon button | references/ux-review.md |
 | Deciding whether and how to build a tool, or checking a plan | references/plan-review.md |
+| A fact that depends on the user's model or Revit year, an assistant connected to Revit (MCP), or running a script in the open model | references/live-model.md |
 | Being stuck, a second opinion, or handing the work to someone else | references/verify-and-resume.md |
 
 ## 3. Rules that always apply
@@ -99,7 +100,7 @@ Then write the target line from references/ask-first.md: what is known, and ever
 7. Error text names the elements and the next action. Never show a raw exception to the user.
 8. Keep target IDs tied to the intended open document and re-fetch elements; do not keep `Element` objects between user actions. Before writing, recheck the approved target and relevant current values.
 9. Write code that works in every supported Revit year. Where years differ (element id numbers, theme, data types), put the difference in one compatibility helper and call that everywhere.
-10. Do not invent API members, version numbers or facts about the user's setup. If unsure a member exists in the target Revit or pyRevit version, say so and give the user a one-line check. A fact you did not read in the project, hear from the user or find in these pages is an assumption: label it.
+10. Do not invent API members, version numbers or facts about the user's setup. If unsure a member exists in the target Revit or pyRevit version, check it in the user's Revit (references/live-model.md) or say so and give the user a one-line check. A fact you did not read in the project, hear from the user or find in these pages is an assumption: label it.
 11. Revit translates the names of its own parameters. Get them by `BuiltInParameter` (C# `get_Parameter(BuiltInParameter.ALL_MODEL_MARK)`, pyRevit `dbcompat.find_param(el, DB.BuiltInParameter.ALL_MODEL_MARK)`), shared parameters by GUID, and use a name only for project parameters. The same applies to categories: `BuiltInCategory`, never a category name.
 12. When the tool asks the user to pick in Revit, Esc is a normal answer. Catch `Autodesk.Revit.Exceptions.OperationCanceledException` (not the `System` one) and stop quietly, and do every pick before the transaction starts.
 
@@ -134,10 +135,10 @@ State what was actually verified: read only, compiled, unit-tested outside Revit
 
 ## 7. Scope, and what to do beyond it
 
-These patterns were run in Revit 2024 with pyRevit 6.5 and IronPython 2.7, compiled against the Revit 2021 to 2027 API, and checked against Autodesk's documentation and the pyRevit source. Revit, pyRevit and Dynamo keep changing, and the user's setup can be newer or different. Checking and adapting is your part of the work.
+The read starter and cards 2 and 3 were run in Revit 2024 with pyRevit 6.5 and IronPython 2.7. The C# is compiled against the Revit 2021 to 2027 API, and the rest is checked against Autodesk's documentation and the pyRevit source. Each card's Status line says which applies. Revit, pyRevit and Dynamo keep changing, and the user's setup can be newer or different. Checking and adapting is your part of the work.
 
 - **In depth:** the cards, starters and pages routed above.
-- **Lighter here:** families and the family editor, shared parameter files, view creation, view templates and graphics, MEP systems and structural analysis, Revit LT, cloud models and Autodesk Platform Services, Rhino.Inside.Revit, IFC. For these, work from Autodesk's documentation for the target year and keep the rules of section 3.
+- **Lighter here:** building geometry in the family editor, creating views, view templates and graphics, dimensions, MEP systems and structural analysis, Revit LT, Autodesk Platform Services, Rhino.Inside.Revit. For these, work from Autodesk's documentation for the target year and keep the rules of section 3.
 - **Member signatures:** Autodesk's API documentation for the target year is the reference.
 - **Tool versions:** references/tool-versions.md.
 

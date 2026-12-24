@@ -58,6 +58,17 @@ Set the version once, in `<Version>` in the `.csproj`, and show it in the ribbon
 
 Write these three steps into the release notes and try them on a machine that never had the tool, signed in as a standard user (references/architecture.md A9).
 
+### When `Install.cmd` is not enough
+
+The package above suits a team. Some receivers expect an installer that appears in Windows' list of apps:
+
+| Way | Suits | Note |
+|---|---|---|
+| **MSI**, for example built with WixSharp | An office where IT deploys software centrally, or the public | The Nice3point templates contain a ready installer project (references/debugging.md) |
+| **Autodesk bundle** (a `.bundle` folder) | The Autodesk App Store, or one package for several Revit years | The same templates contain a bundle project |
+
+Either one installs the same files as the package, so the checks below stay the same. Decide per user or all users once and keep it: switching can leave two copies of the add-in on a machine. Sources: the templates' wiki (From docs); not built by this project.
+
 ### The question Revit asks on first start
 
 Revit checks the signature of every add-in it loads.

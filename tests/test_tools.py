@@ -35,6 +35,32 @@ def code_blocks(reference, language):
 
 
 class FaultsAreCaught(unittest.TestCase):
+    def test_swallowed_error(self):
+        write = "for d in doors:\n    try:\n        p.Set('1')\n    except%s:\n        %s\n"
+        for caught in ("", " Exception", " Exception as e"):
+            for body in ("pass", "continue"):
+                self.assertIn("swallowed-error", rules(write % (caught, body), "pyrevit"))
+        self.assertIn("swallowed-error", rules("try:\n    doc.Delete(i)\nexcept: pass\n", "pyrevit"))
+        self.assertIn("swallowed-error", rules("try { p.Set(1); }\ncatch { }\n", "cs"))
+        self.assertIn("swallowed-error", rules("try { if (a) { doc.Delete(id); } }\ncatch (Exception ex)\n{\n    // later\n}\n", "cs"))
+        # reported, narrow, or not a write
+        self.assertNotIn("swallowed-error", rules(write % ("", "skipped.append(d)"), "pyrevit"))
+        self.assertNotIn("swallowed-error", rules(write % (" KeyError", "pass"), "pyrevit"))
+        self.assertNotIn("swallowed-error", rules("try:\n    os.remove(path)\nexcept Exception:\n    pass\n", "pyrevit"))
+        self.assertNotIn("swallowed-error", rules("p.Set('1')\ntry:\n    x = 1\nexcept Exception:\n    pass\n", "pyrevit"))
+        self.assertNotIn("swallowed-error", rules("try { p.Set(1); }\ncatch (Exception ex) { skipped.Add(id); }\n", "cs"))
+
+    def test_viewport_rules(self):
+        self.assertIn("viewport-unchecked", rules("DB.Viewport.Create(doc, s, v, p)\n", "pyrevit"))
+        self.assertNotIn("viewport-unchecked", rules(
+            "if DB.Viewport.CanAddViewToSheet(doc, s, v):\n    DB.Viewport.Create(doc, s, v, p)\n", "pyrevit"))
+        size = "w = (v.CropBox.Max.X - v.CropBox.Min.X) / float(v.Scale)\n"
+        self.assertIn("cropbox-size", rules(size + "DB.Viewport.Create(doc, s, v, p)\n", "pyrevit"))
+        self.assertNotIn("cropbox-size", rules(size, "pyrevit"))
+
+    def test_forms_members_of_every_release_are_known(self):
+        self.assertNotIn("unknown-forms-member", rules("forms.ask_for_number_slider()\nforms.show_balloon('a', 'b')\nx.Visibility = forms.WPF_COLLAPSED\n", "pyrevit"))
+
     def test_transaction_in_loop_csharp(self):
         bad = 'foreach (var d in doors)\n{\n    using (var t = new Transaction(doc, "Set mark"))\n    {\n    }\n}\n'
         self.assertIn("transaction-in-loop", rules(bad, "cs"))
@@ -177,7 +203,14 @@ class GoodPatternsPass(unittest.TestCase):
                 found = [f["rule"] for f in db_check.check_text(code_blocks("views-and-sheets.md", language)[index], lang)
                          if f["severity"] in ("ERROR", "WARN")]
                 self.assertEqual(found, [])
-        self.assertIn("regenerate-in-loop", rules(code_blocks("views-and-sheets.md", "csharp")[0], "cs"))
+        wrong = rules(code_blocks("views-and-sheets.md", "csharp")[0], "cs")
+        self.assertTrue({"regenerate-in-loop", "viewport-unchecked", "cropbox-size"} <= wrong, wrong)
+
+    def test_live_model_script(self):
+        """The read-only script on the live model page is clean and writes nothing."""
+        script = code_blocks("live-model.md", "python")[0]
+        self.assertEqual(rules(script, "pyrevit"), set())
+        self.assertNotRegex(script, r"Transaction|\.Set\(|\.Delete\(")
 
     def test_card_csharp_is_mirrored_in_compile_check(self):
         """Every public method in a card's C# is in compile-check/Cards.cs with the same parameters,

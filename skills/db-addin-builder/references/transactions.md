@@ -64,7 +64,7 @@ using (var tg = new TransactionGroup(doc, "Place and tag rooms"))
 }
 ```
 
-pyRevit: open the transaction yourself, because the result matters. `with revit.Transaction(...)` commits on leaving the block but does not tell the script when Revit refuses the commit (checked in the pyRevit source up to 7.1.0), so a tool written that way reports changes Revit did not keep.
+pyRevit: open the transaction yourself, because the result matters. `with revit.Transaction(...)` commits on leaving the block but does not tell the script when Revit refuses the commit (pyRevit source, up to 7.1.0), so a tool written that way reports changes Revit did not keep. pyRevit 7.2.0 adds a `committed` property to read after the block (`with revit.Transaction("Renumber doors") as action:` and then `if action.committed:`). Use it only when every user has 7.2.0 or newer; an older pyRevit stops on it with an `AttributeError`. The pattern below works in all of them.
 
 ```python
 from pyrevit import revit, DB, forms
@@ -93,6 +93,7 @@ Rules that go with it:
 - Check `t.Commit()` returns `TransactionStatus.Committed`. A failure dialog can roll it back. Only then report what changed.
 - Do the reading and validation before `Start()`. Keep the transaction short.
 - Read-only commands open no transaction. In C#, mark them `[Transaction(TransactionMode.ReadOnly)]` when they never write.
+- On a workshared model, borrow the elements before `Start()` (card 5). pyRevit's documentation reports that a change which borrows an element on the way clears the Undo history, so neither a roll back nor Ctrl+Z can be relied on.
 - If the user cancels mid-run, roll back. Offer "keep what was done" only as an explicit choice.
 
 ## Beyond Undo: a way back after the Undo list is gone
@@ -109,7 +110,7 @@ Ctrl+Z only reaches back within the session. Reload Latest clears the Undo histo
 - `Transaction.Start`, `Commit` and `RollBack` returning `TransactionStatus`; `TransactionGroup.Start` and `Assimilate`; `Document.Regenerate` (API reference 2026).
 - Transactions, sub-transactions and transaction groups, and how they map to Undo: Revit API Developer's Guide, "Transactions".
 - That Reload Latest clears the Undo history: Revit API Developer's Guide, "Workshared File Management"; `Document.SynchronizeWithCentral` "performs reload latest until the model in the current session is up to date" (API reference 2026). `Element.UniqueId`: "stable across upgrades and workset operations such as Save To Central, while the ElementId property may change" (API reference 2026).
-- That pyRevit's `with revit.Transaction(...)` does not report a refused commit through 7.1.0: the pyRevit source of 4.8.16, 5.3.1, 6.5.5 and 7.1.0 (`pyrevit/revit/db/transaction.py`).
+- That pyRevit's `with revit.Transaction(...)` does not report a refused commit through 7.1.0: the pyRevit source of 4.8.16, 5.3.1, 6.5.5 and 7.1.0 (`pyrevit/revit/db/transaction.py`). The `committed` property: the same file at 7.2.0.
 
 ## Verify (2 minutes)
 

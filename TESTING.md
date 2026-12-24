@@ -241,6 +241,14 @@ Checked with the C# compiler and stand-in classes shaped like the documented Rev
 - Card 11: sheets with issued revisions (`IssuedRevisions`, C# and pyRevit). From docs.
 - Card 2: restoring a run after the Undo list is gone. Plan review: second run, fixed or movable, evidence labels, full audit format, prototype probes. Verify-and-resume: lens pass. Architecture: run record, validation at the boundary, result codes. Ask first: alignment across sheets. Ways of working, not test results.
 
+### 24 Dec 2026 - 0.8.1: card 16 second pass, live model page, pyRevit 7.2.0
+
+- Card 16: `CropReason`, one title block or none, placeholder sheets, an empty placement. C#: in `compile-check/Cards.cs` for 2021 to 2027 (CI). Not run in Revit. That borrowing during a change clears the Undo history is taken from pyRevit's documentation, not observed here.
+- `references/live-model.md`: from the pyRevit 7.1.0 and 7.2.0 documentation and server source. No MCP run was made. Its read-only script passes the safety check; not run in Revit.
+- pyRevit 7.2.0 (tag of 23 December 2026): Revit years, engines, `committed`, `pick_rectangle` and the forms available in CPython were read in the source.
+- RevitUnit, the Nice3point templates and the MSI and bundle routes: from those projects' own documentation; not run or built here.
+- Safety check: `swallowed-error`, `viewport-unchecked` and `cropbox-size` each have tests for the fault and for correct code (`tests/test_tools.py`).
+
 ## Revit tests waiting for a session (Phase 2 and 3)
 
 The steps, with the expected result of each, are in `revit-tests/TEST-SESSION.md`. GitHub builds both downloads on every push: `MyTools-pyRevit-tests` (from `tools/make_test_extension.py`) and `DbTestAddin-Revit2024`.
