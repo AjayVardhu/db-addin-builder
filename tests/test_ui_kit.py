@@ -109,6 +109,49 @@ class PickList(unittest.TestCase):
         self.assertEqual(dbpick.button_text("Delete", 2, "family", "families"), "Delete 2 families")
 
 
+class ProgressAndResult(unittest.TestCase):
+    def test_a_short_job_needs_no_window_and_errors_come_out(self):
+        import dbprogress
+        done = []
+        self.assertTrue(dbprogress.run("Updating doors", iter([1, 2, 3]), done.append))
+        self.assertTrue(dbprogress.run("Updating doors", [], done.append))
+        self.assertEqual(done, [1, 2, 3])
+        with self.assertRaises(ZeroDivisionError):
+            dbprogress.run("Updating doors", [0], lambda n: 1 // n)
+        self.assertEqual(dbprogress.progress_text(1, 1, "door"), "1 of 1 door")
+        self.assertEqual(dbprogress.progress_text(12, 5000, "family", "families"), "12 of 5,000 families")
+
+    def test_result_words_and_order(self):
+        import dbresult
+        self.assertEqual(dbresult.headline(39, 3, "door"), "Changed 39 doors. Skipped 3.")
+        self.assertEqual(dbresult.headline(0, 1, "door"), "Nothing was changed. Skipped 1 door.")
+        self.assertEqual(dbresult.headline(0, 0), "Nothing was changed.")
+        self.assertEqual(dbresult.headline(2, 0, "family", "families", verb="Renamed"), "Renamed 2 families. Skipped 0.")
+        rows = [dbresult.Row("a", "x"), dbresult.Row("b", "y"), dbresult.Row("c\tc", "y\nz"), dbresult.Row("d", "y")]
+        self.assertEqual([r.name for r in dbresult.by_reason(rows)], ["b", "d", "a", "c\tc"])
+        self.assertEqual(dbresult.table_text(rows[1:3]), "b\ty\r\nc c\ty z")
+        many = [dbresult.Row("a", str(i)) for i in range(6)]
+        self.assertEqual(dbresult.reasons_text(many).splitlines()[-1], "and 2 more reasons")
+
+
+class CSharpScreens(unittest.TestCase):
+    """Screens.cs reads the same layouts: every name and binding it relies on must exist in them."""
+
+    def test_names_and_bindings(self):
+        import re
+        import db_new_csharp
+        code = (ASSETS.parent / "csharp" / "starter" / "Screens.cs").read_text(encoding="utf-8")
+        parts = dict(zip(("PickList", "Progress", "Results"), re.split(r"public static class (?:Progress|Results)\b", code)))
+        for name, source in (("PickList", "dbpick"), ("Progress", "dbprogress"), ("Results", "dbresult")):
+            layout = db_new_csharp.csharp_layout((ASSETS / (source + ".xaml")).read_text(encoding="utf-8"))
+            self.assertNotIn("Click=", layout)
+            self.assertIn('"%s.xaml"' % name, parts[name])
+            for wanted in re.findall(r'Part<\w+>\(window, "(\w+)"\)', parts[name]):
+                self.assertIn('x:Name="%s"' % wanted, layout, name)
+            for bound in re.findall(r"\{Binding (\w+)[,}]", layout):
+                self.assertRegex(code, r"public \w+ %s \{ get;" % bound)
+
+
 class Look(unittest.TestCase):
     """dbtheme.xaml: the light and dark palettes, and the windows that use them."""
 
@@ -137,7 +180,7 @@ class Look(unittest.TestCase):
         import re
         theme = (ASSETS / "dbtheme.xaml").read_text(encoding="utf-8")
         known = set(re.findall(r'x:Key="(Db\.\w+)"', theme))
-        files = [ASSETS / name for name in ("dbtheme.xaml", "dbpick.xaml", "window.xaml", "modeless_ui.xaml", "panel_ui.xaml")]
+        files = [ASSETS / name for name in ("dbtheme.xaml", "dbpick.xaml", "dbprogress.xaml", "dbresult.xaml", "window.xaml", "modeless_ui.xaml", "panel_ui.xaml")]
         for path in files:
             text = path.read_text(encoding="utf-8")
             used = set(re.findall(r"\{(?:Dynamic|Static)Resource (Db\.\w+)\}", text))
@@ -318,7 +361,8 @@ class Generator(unittest.TestCase):
             for name in ("script.py", "ui.xaml", "bundle.yaml", "icon.png", "icon.dark.png"):
                 self.assertTrue((button / name).is_file(), name)
             self.assertIn('TOOL_TITLE = "Set Fire Rating"', (button / "script.py").read_text(encoding="utf-8"))
-            for helper in ("dbcompat.py", "dbui.py", "dbcsv.py", "dbtheme.py", "dbtheme.xaml", "dbpick.py", "dbpick.xaml"):
+            for helper in ("dbcompat.py", "dbui.py", "dbcsv.py", "dbtheme.py", "dbtheme.xaml", "dbpick.py", "dbpick.xaml",
+                           "dbprogress.py", "dbprogress.xaml", "dbresult.py", "dbresult.xaml"):
                 self.assertTrue((base / "lib" / helper).is_file(), helper)
             self.assertEqual(db_check.main([tmp]), 0)
             # read and write buttons get no ui.xaml

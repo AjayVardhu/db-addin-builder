@@ -5,7 +5,11 @@ All notable changes to db.Addin Builder. Dates are when the change reached `main
 ## Unreleased
 
 - **A searchable tick list** (`lib/dbpick.py`, `dbpick.xaml`): one call for the screen most tools need, choosing sheets, views, types or families. Search in any word order, Check all and Check none for the rows shown, Space ticks several rows, rows that cannot be chosen say why, hidden ticks are reported, and the button counts ("Place 12 views"). Light and dark.
-- The dialog and the tick list are used on every push as a person would use them: real WPF and IronPython 2.7.12 with invented model data (`tests/ipy_flows.py`).
+- **A progress window with Cancel** (`lib/dbprogress.py`): one call runs the work on every element. No window for a job under a second; after that the window is modal, so nothing can be clicked in Revit while the transaction is open. Cancel, Esc and the X stop after the current element, and errors in the work come out so the transaction rolls back.
+- **A result window** (`lib/dbresult.py`): what changed, the reasons for what did not, a list that copies into Excel, and a button that selects all or some of the elements in Revit.
+- **The same three windows in the C# starter** (`Screens.cs`: `PickList.Choose`, `Progress.Run`, `Results.Show`), from the same layout files.
+- Card 6 starts with the ready call, and names a limit of pyRevit's own progress bar: Revit's window stays open to clicks while it runs.
+- The dialog and the three windows are used on every push as a person would use them: real WPF with invented model data, in IronPython 2.7.12 (`tests/ipy_flows.py`) and in C# on .NET Framework 4.8 and .NET 8 (`tests/csharp/ScreensTest.cs`).
 
 ## 0.8.1 - 24 December 2026
 

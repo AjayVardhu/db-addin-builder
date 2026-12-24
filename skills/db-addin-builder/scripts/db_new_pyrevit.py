@@ -15,7 +15,8 @@ Copies tested starter files instead of writing them from scratch. Standard libra
 
 Creates <out>/<Extension>.extension/<Tab>.tab/<Panel>.panel/<Button>.pushbutton/
 with script.py, bundle.yaml, icon.png, icon.dark.png (and ui.xaml for --kind window), and
-lib/dbcompat.py, lib/dbui.py, lib/dbcsv.py, lib/dbtheme.py, lib/dbtheme.xaml, lib/dbpick.py and lib/dbpick.xaml at the extension root.
+the shared helpers in lib/ at the extension root: dbcompat, dbui, dbcsv, dbtheme, dbpick, dbprogress and
+dbresult (.py, with a .xaml for each one that draws).
 An existing button folder is never overwritten.
 """
 import argparse
@@ -103,7 +104,8 @@ def main(argv=None):
     lib = ext_dir / "lib"
     lib.mkdir(exist_ok=True)
     for helper in ("dbcompat.py", "dbui.py", "dbcsv.py", "dbtheme.py", "dbtheme.xaml",
-                   "dbpick.py", "dbpick.xaml"):          # shared helpers; an existing copy is kept
+                   "dbpick.py", "dbpick.xaml", "dbprogress.py", "dbprogress.xaml",
+                   "dbresult.py", "dbresult.xaml"):      # shared helpers; an existing copy is kept
         if not (lib / helper).exists():
             (lib / helper).write_text((ASSETS / helper).read_text(encoding="utf-8"), encoding="utf-8")
 

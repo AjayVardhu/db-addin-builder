@@ -15,6 +15,7 @@ Creates <out>/<Name>/ with one project that builds for Revit 2021 to 2027:
   PickCommand.cs         Esc handled           ModelessCommand.cs  window that stays open, external event
   Compat.cs, Tools.cs    year differences in one place; scope, worksharing, result report
   Theme.cs, Theme.xaml   light and dark look of the add-in's windows, following Revit
+  Screens.cs, Screens/   three ready windows: a searchable tick list, progress with Cancel, results
   Properties/launchSettings.json   F5 in Visual Studio starts Revit under the debugger
   Install.cmd            installs a packaged build for the current user (see the Package target)
   Resources/*.png        placeholder icons
@@ -76,6 +77,14 @@ def csharp_text(text):
     return text.replace("\\", "\\\\").replace('"', '\\"')
 
 
+def csharp_layout(xaml):
+    """A pyRevit layout for Screens.cs: the clicks are connected in C#, and the bindings use C# names
+    ({Binding can_tick} -> {Binding CanTick})."""
+    xaml = re.sub(r' Click="\w+"', "", xaml)
+    return re.sub(r"\{Binding ([a-z_]+)(?=[,}])",
+                  lambda found: "{Binding " + "".join(part.title() for part in found.group(1).split("_")), xaml)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Create a C# Revit add-in project from db.Addin Builder starters.")
     parser.add_argument("--out", required=True, help="folder that will hold the project folder")
@@ -118,9 +127,13 @@ def main(argv=None):
         else:
             target.write_text(text, encoding="utf-8")
 
-    # The window look is one file for pyRevit and C#: light and dark colours and control styles.
-    theme = STARTER.parents[1] / "pyrevit" / "dbtheme.xaml"
-    (project / "Theme.xaml").write_text(theme.read_text(encoding="utf-8"), encoding="utf-8")
+    # The look and the three ready windows are one set of files for pyRevit and C#.
+    shared = STARTER.parents[1] / "pyrevit"
+    (project / "Theme.xaml").write_text((shared / "dbtheme.xaml").read_text(encoding="utf-8"), encoding="utf-8")
+    (project / "Screens").mkdir()
+    for name, source in (("PickList", "dbpick"), ("Progress", "dbprogress"), ("Results", "dbresult")):
+        layout = csharp_layout((shared / (source + ".xaml")).read_text(encoding="utf-8"))
+        (project / "Screens" / (name + ".xaml")).write_text(layout, encoding="utf-8")
 
     for size in (32, 16):
         (project / "Resources" / ("icon%d.png" % size)).write_bytes(icon_png((40, 40, 40), size))

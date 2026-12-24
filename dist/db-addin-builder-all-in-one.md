@@ -121,13 +121,13 @@ Do not write a new pyRevit button or a new C# add-in project from scratch. When 
 
 `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind read|write|window`
 
-It creates the full extension folder, a script that already follows the cards (selection scope, one undo step, worksharing skips, result report), `bundle.yaml`, light and dark icons, and `lib/dbcompat.py` (year differences, units, parameters), `lib/dbui.py` (the scope question when nothing is selected, remembered values, grouped skip reasons), `lib/dbcsv.py` (CSV files Excel can read) and `lib/dbtheme.py` with `dbtheme.xaml` (Revit's light and dark look for every window) and `lib/dbpick.py` (a searchable tick list for sheets, views, types or families: one call, do not write your own). Then edit the generated `script.py` for the user's job. Use `--kind read` for a first tool, and `--kind window` when the tool needs input from the user: it adds a dialog (`ui.xaml`) laid out like Revit's own, with a preview of every change, and a button that says what it will do. When you cannot run code, copy the matching file from `assets/pyrevit/` instead. Two more complete buttons go into such an extension: a window that stays open (`modeless_script.py` + `modeless_ui.xaml`, card 1) and an Excel round trip (`csv_export_script.py` + `csv_import_script.py`, references/data-exchange.md).
+It creates the full extension folder, a script that already follows the cards (selection scope, one undo step, worksharing skips, result report), `bundle.yaml`, light and dark icons, and `lib/dbcompat.py` (year differences, units, parameters), `lib/dbui.py` (the scope question when nothing is selected, remembered values, grouped skip reasons), `lib/dbcsv.py` (CSV files Excel can read) and `lib/dbtheme.py` with `dbtheme.xaml` (Revit's light and dark look for every window), and three ready windows, one call each, so do not write your own: `lib/dbpick.py` (a searchable tick list for sheets, views, types or families), `lib/dbprogress.py` (progress with Cancel) and `lib/dbresult.py` (what changed, what was skipped and why). Then edit the generated `script.py` for the user's job. Use `--kind read` for a first tool, and `--kind window` when the tool needs input from the user: it adds a dialog (`ui.xaml`) laid out like Revit's own, with a preview of every change, and a button that says what it will do. When you cannot run code, copy the matching file from `assets/pyrevit/` instead. Two more complete buttons go into such an extension: a window that stays open (`modeless_script.py` + `modeless_ui.xaml`, card 1) and an Excel round trip (`csv_export_script.py` + `csv_import_script.py`, references/data-exchange.md).
 
 For a C# add-in:
 
 `python scripts/db_new_csharp.py --out <folder> --name "<Name>"`
 
-It creates one project that builds for Revit 2021 to 2027, with a new AddInId, ribbon buttons with light and dark icons, four commands that follow the cards (read only, write, pick, a window that stays open), a light and dark window theme, an installer and Visual Studio debug settings. Then edit `WriteCommand.cs` or `ReportCommand.cs` for the user's job. Build, install and debug steps: references/debugging.md.
+It creates one project that builds for Revit 2021 to 2027, with a new AddInId, ribbon buttons with light and dark icons, four commands that follow the cards (read only, write, pick, a window that stays open), a light and dark window theme, the same three ready windows (`Screens.cs`: `PickList.Choose`, `Progress.Run`, `Results.Show`), an installer and Visual Studio debug settings. Then edit `WriteCommand.cs` or `ReportCommand.cs` for the user's job. Build, install and debug steps: references/debugging.md.
 
 ## 6. Finish honestly
 
@@ -434,15 +434,16 @@ One Ctrl+Z undoes this whole change.
 
 ## Where these already exist as code
 
-Do not rewrite them.
+Do not rewrite them. In C#, `owner` is `commandData.Application.MainWindowHandle`.
 
 | Screen | pyRevit | C# |
 |---|---|---|
 | 1. Scope question | `dbui.choose_scope(title, category=None, noun="element")` in `lib/dbui.py` | `Tools.Targets(uidoc, title, out scope, category, noun)` in the starter's `Tools.cs` |
 | 2. Options dialog | `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind window` creates `script.py` and `ui.xaml`, with the theme in `lib/` | Build it like the starter's `ModelessCommand.cs` window, shown with `ShowDialog()` from inside `Execute` so that it is modal and needs no external event; `Theme.Apply(this)` gives it the look |
-| A searchable tick list (sheets, views, types, families) | `dbpick.choose(title, rows, verb="Place", noun="view")` in `lib/dbpick.py`: search, Check all and Check none for what is shown, Space for several rows, a reason on rows that cannot be chosen, and a button that counts ("Place 12 views"). Returns the chosen values, or `None` on Cancel | Build it from the names in `Theme.xaml`, with the layout of `dbpick.xaml` |
+| A searchable tick list (sheets, views, types, families) | `dbpick.choose(title, rows, verb="Place", noun="view")` in `lib/dbpick.py`: search, Check all and Check none for what is shown, Space for several rows, a reason on rows that cannot be chosen, and a button that counts ("Place 12 views"). Returns the chosen values, or `None` on Cancel | `PickList.Choose(owner, title, rows, "Place", "view")` in `Screens.cs`: the same window. Returns the ticked rows, or `null` on Cancel |
+| Progress with Cancel | `dbprogress.run(title, items, work, noun="door")` in `lib/dbprogress.py`: `True` when all was done, `False` on Cancel, so roll back (card 6) | `Progress.Run(owner, title, items, work, "door")` in `Screens.cs` |
 | 3. Confirmation | `forms.alert(..., yes=True, no=True)` as in `write_script.py` | `TaskDialog` as in `WriteCommand.cs` |
-| 4. Result | `output.print_table` with `output.linkify`, and `dbui.group_reasons(skipped)` | `Tools.Report(title, headline, skipped)` |
+| 4. Result | `dbresult.show(title, headline, rows, noun="door", note="One Ctrl+Z undoes this whole change.")` in `lib/dbresult.py`: reasons grouped, a list that can be copied to Excel, and a button that returns what to select. Or `output.print_table` with `output.linkify` when the user wants links in pyRevit's output window | `Results.Show(owner, title, headline, rows, "door")` in `Screens.cs`, or the plain `Tools.Report(title, headline, skipped)` |
 | Remembered values | `dbui.Settings("<tool name>")`, a small file per user in `%APPDATA%\MyRevitTools` | A per-user file under `%APPDATA%`: references/architecture.md A5 |
 
 Keep a dialog **modal** (Revit waits while it is open) unless the user must work in Revit while it stays open. A modal dialog writes after it closes, inside the command, and needs none of card 1. A window that stays open needs all of card 1 (references/threading.md). A tool the user keeps beside the model all day, across projects, belongs in a docked panel like Properties: references/docked-panels.md (card 15), with the same words and defaults as a dialog and the model's name always on show.
@@ -589,7 +590,7 @@ For the replacement wording and for a familiar Revit screen to model a failing d
 
 # references/ux-look.md - The look: current, calm, and at home in Revit
 
-**Status:** The theme (`dbtheme.xaml`, `dbtheme.py`, `Theme.cs`) is drawn by real WPF on GitHub's Windows machines on every push, in light and dark and at 100% to 200%, with IronPython 2.7.12; both palettes are tested for contrast; the C# compiles for Revit 2021 to 2027. Not run in Revit yet. What to take from current design and what to leave is the author's judgment, with the sources below.
+**Status:** The theme (`dbtheme.xaml`, `dbtheme.py`, `Theme.cs`) and the ready windows are drawn by real WPF on GitHub's Windows machines on every push, in light and dark and at 100% to 200%, with IronPython 2.7.12; both palettes are tested for contrast; the C# compiles for Revit 2021 to 2027. Not run in Revit yet. What to take from current design and what to leave is the author's judgment, with the sources below.
 
 Use this when a tool's window should look modern, when someone says "it looks old" or "make it look professional", or when a window is unreadable in Revit's dark theme. For which screen to build, start with references/ux-patterns.md. This page is about how it looks.
 
@@ -647,10 +648,10 @@ An assistant usually draws only the full, happy screen. Draw these too:
 | State | Show |
 |---|---|
 | Empty | Why it is empty and what to do: "Nothing to change. Type a different value." |
-| Working | A count that moves and Cancel (card 6). Under two seconds: nothing |
+| Working | A count that moves and Cancel (card 6, ready as `dbprogress` and `Progress.Run`). Under two seconds: nothing |
 | Partly possible | What will be skipped and why, before the click |
 | Wrong input | One sentence under the field, with an example that would work; the button is off |
-| Done | Changed and skipped, a way to select the skipped, and how to undo |
+| Done | Changed and skipped, a way to select the skipped, and how to undo (ready as `dbresult` and `Results.Show`) |
 | No model open | The reason, and the button is off (docked panels) |
 
 ## Current ideas: take these
@@ -3161,7 +3162,7 @@ public static string ModelKey(Document doc)
 
 # references/progress-cancel.md - Card 6 - Progress and Cancel on long runs
 
-**Status:** From docs (pyRevit source; Revit API reference 2026; sources below). C#: Compiles 2021-2027. Not yet run in Revit by this project.
+**Status:** From docs (pyRevit source; Revit API reference 2026; sources below). C#: Compiles 2021-2027. The ready windows (`dbprogress.py`, `Progress.Run`): used outside Revit with real WPF on every push. Not yet run in Revit by this project.
 
 ## Symptom
 
@@ -3176,6 +3177,32 @@ The Revit API runs on Revit's own thread, so a long job keeps that thread busy a
 - No feedback at all.
 - `Task.Run` or a `BackgroundWorker` doing Revit API calls so the UI "stays responsive". This breaks rule 1 (API context) and corrupts or crashes.
 - A progress bar that never repaints, because the UI thread is busy in the loop.
+
+## Ready to use: one call
+
+Both starters bring a progress window that already does what this card asks. Use it before writing your own.
+
+```python
+import dbprogress                       # lib/dbprogress.py
+
+t = DB.Transaction(doc, "Update door data")
+t.Start()
+try:
+    finished = dbprogress.run("Updating doors", doors, write_one, noun="door")   # write_one(door): your change
+    if not finished:
+        t.RollBack()
+    kept = finished and t.Commit() == DB.TransactionStatus.Committed
+except Exception:
+    if t.HasStarted() and not t.HasEnded():
+        t.RollBack()
+    raise
+```
+
+C#: `bool finished = Progress.Run(commandData.Application.MainWindowHandle, "Updating doors", doorIds, WriteOne, "door");` in the same place (`Screens.cs` in the starter).
+
+It returns true when every element was done and false when the user cancelled. An error in the work closes the window and comes out of the call. The first second runs with no window. Then the window is **modal and does the work itself**: `ShowDialog` disables Revit's own window and enables it again when it closes, so nothing can be clicked in Revit while the transaction is open, and no Windows call is needed. It repaints about ten times a second, not for every element. For a job that only reads, pass `note="The model is not changed."`.
+
+The two patterns below are for when you need the parts, or pyRevit's own bar.
 
 ## Right pattern - pyRevit
 
@@ -3209,6 +3236,8 @@ except Exception:
         t.RollBack()
     raise
 ```
+
+pyRevit's bar is not modal and leaves Revit's window enabled, so tell the user not to click in Revit during the run, or use `dbprogress.run`.
 
 Cancel here rolls back everything, which is the safe default: the result can say "Cancelled. No doors were changed." Do not put the loop in a `with revit.Transaction(...)` block and `break` out of it: that commits the part already done. Keep partial work only as an explicit choice the user made, and then state the count.
 
@@ -3274,6 +3303,8 @@ Rules that go with it:
 
 - pyRevit `forms.ProgressBar(title=..., cancellable=True)`, `update_progress(value, max_value)` and the `cancelled` attribute: the pyRevit source of 4.8.16 and 7.1.0 (`pyrevit/forms`).
 - `UIApplication.MainWindowHandle` for the owner and disabling Revit's main window while the C# progress window pumps messages; `System.Windows.Threading.Dispatcher` with `DispatcherPriority.Background` for the repaint (API reference 2026; .NET documentation).
+
+- `Window.ShowDialog` disables the other windows of its thread and enables them again on closing: the WPF source (`Window.cs`, `EnableThreadWindows`). pyRevit's bar opens with `Show()`: `TemplatePromptBar.__enter__` in the source of 7.1.0.
 
 ## Verify (2 minutes)
 

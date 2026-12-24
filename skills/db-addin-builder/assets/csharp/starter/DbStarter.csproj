@@ -93,6 +93,9 @@
     <!-- Read by Theme.cs when a window opens, so it is stored in the DLL as it is, not compiled. -->
     <Page Remove="Theme.xaml" />
     <EmbeddedResource Include="Theme.xaml" LogicalName="Theme.xaml" />
+    <!-- The layouts of the ready windows, read by Screens.cs in the same way. -->
+    <Page Remove="Screens\*.xaml" />
+    <EmbeddedResource Include="Screens\*.xaml" LogicalName="%(Filename)%(Extension)" />
     <None Include="Install.cmd" />
   </ItemGroup>
 

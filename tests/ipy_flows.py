@@ -56,15 +56,21 @@ def settle(window):
 
 
 class WPFWindow(Window):
-    """Loads the XAML like pyRevit's class of the same name; show_dialog runs the person, then returns."""
+    """Loads the XAML like pyRevit's class of the same name; show_dialog runs the person, then returns.
+    With no person the window is really modal, as in Revit: the progress window closes itself."""
+    last = None
 
     def __init__(self, xaml_file):
+        WPFWindow.last = self
         path = xaml_file if os.path.isabs(xaml_file) else os.path.join(ASSETS, "window.xaml")
         wpf.LoadComponent(self, path)
 
     def show_dialog(self):
         self.ShowActivated = False
         self.WindowStartupLocation = WindowStartupLocation.Manual
+        if person[0] is None:
+            self.ShowDialog()
+            return
         self.Show()
         settle(self)
         try:
@@ -162,6 +168,8 @@ compat.environment_note = lambda: ""
 sys.modules["dbcompat"] = compat
 
 import dbpick
+import dbprogress
+import dbresult
 import dbtheme
 import dbui
 
@@ -251,6 +259,90 @@ def pick_flow():
     check(pick(nothing) is None, "pick: an empty search returned a choice")
 
 
+def progress_flow():
+    person[0] = None
+    WPFWindow.last = None
+    seen = []
+    check(dbprogress.run("Updating doors", range(5), seen.append, noun="door") is True, "progress: a short job failed")
+    check(seen == [0, 1, 2, 3, 4] and WPFWindow.last is None, "progress: a short job opened a window")
+
+    dbprogress.WAIT = 0                                 # from here on the window opens at once
+    dbprogress.REPAINT = 0
+
+    def job(at, act):
+        """Runs 40 items; act happens during one of them. Returns what run() said and the items done."""
+        done = []
+
+        def work(item):
+            if item == at:
+                act(WPFWindow.last)
+            done.append(item)
+        return dbprogress.run("Updating doors", range(40), work, noun="door"), done
+
+    def look(window):
+        check(window.IsVisible, "progress: the window is not open during the work")
+        check(window.count_tb.Text == "20 of 40 doors" and window.bar.Value == 20,
+              "progress: shows %r at item 20" % window.count_tb.Text)
+
+    check(job(20, look) == (True, list(range(40))), "progress: a full run did not do every item")
+    check(not WPFWindow.last.IsVisible, "progress: the window stayed open")
+    for name, act in (("Cancel", lambda window: click(window.cancel_btn)), ("the X", lambda window: window.Close())):
+        finished, done = job(20, act)
+        check(finished is False, "progress: %s did not cancel" % name)
+        check(done == list(range(21)), "progress: %s did not stop after the current item: %d" % (name, len(done)))
+        check(WPFWindow.last.cancel_btn.Content == "Stopping...", "progress: %s is not acknowledged" % name)
+        check(not WPFWindow.last.IsVisible, "progress: the window stayed open after " + name)
+
+    def fail(window):
+        raise ValueError("no such type")
+
+    try:
+        job(20, fail)
+        failures.append("progress: an error in the work was swallowed")
+    except ValueError:
+        check(not WPFWindow.last.IsVisible, "progress: the window stayed open after an error")
+    check(dbprogress.progress_text(412, 5000, "door") == "412 of 5,000 doors", "progress: the count is written wrong")
+
+
+def skipped_doors():
+    rows = [dbresult.Row("M_Single-Flush [%d]" % (348211 + i), "Already '60 min'", value=i) for i in range(4)]
+    rows[2:2] = [dbresult.Row(u"T\u00fcr 0,90 [%d]" % (351000 + i), "Owned by another user", value=100 + i) for i in range(9)]
+    return rows + [dbresult.Row("M_Door-Curtain-Wall [352118]", "No 'Fire Rating' parameter")]
+
+
+def result(what_the_person_does, rows):
+    person[0] = what_the_person_does
+    return dbresult.show("Set Fire Rating", dbresult.headline(39, len(rows), "door"), rows, noun="door",
+                         note="One Ctrl+Z undoes this whole change.")
+
+
+def result_flow():
+    def everything(window):
+        check(window.title_tb.Text == "Changed 39 doors. Skipped 14.", "result: says %r" % window.title_tb.Text)
+        check(window.reasons_tb.Text.startswith("9 - Owned by another user\n4 - Already"), "result: the reasons are not grouped")
+        check(window.select_btn.Content == "Select 13 doors in Revit", "result: button says %r" % window.select_btn.Content)
+        click(window.copy_btn)
+        check(window.copy_btn.Content in ("Copied", "Clipboard busy, try again"), "result: Copy list says nothing")
+        click(window.select_btn)
+
+    check(result(everything, skipped_doors()) == [100 + i for i in range(9)] + [0, 1, 2, 3], "result: wrong elements selected")
+
+    def two(window):
+        for i in (0, 9):
+            window.rows_lb.SelectedItems.Add(window.rows_lb.Items[i])
+        settle(window)
+        check(window.select_btn.Content == "Select 2 doors in Revit", "result: marking rows did not count")
+        click(window.select_btn)
+
+    check(result(two, skipped_doors()) == [100, 0], "result: the marked rows were not returned")
+    check(result(lambda window: click(window.close_btn), skipped_doors()) == [], "result: Close selected something")
+
+    def small(window):
+        check(not window.rows_lb.IsVisible and window.ActualHeight < 220, "result: an empty list takes space")
+
+    check(result(small, []) == [], "result: nothing skipped returned something")
+
+
 def pictures():
     real = dbtheme.is_dark
     for dark, theme in ((False, "light"), (True, "dark")):
@@ -259,12 +351,18 @@ def pictures():
         for i in (0, 2, 3):
             rows[i].ticked = True
         pick(lambda window: picture(window, "picklist-" + theme), rows)
+        result(lambda window: picture(window, "result-" + theme), skipped_doors())
+        result(lambda window: picture(window, "result-nothing-skipped-" + theme), [])
+        person[0] = None
+        dbprogress.WAIT = dbprogress.REPAINT = 0
+        dbprogress.run("Updating 'Fire Rating'", range(1240), lambda i: i == 412 and picture(
+            WPFWindow.last, "progress-" + theme), noun="door")
     dbtheme.is_dark = real
 
 
 def run():
     os.environ["APPDATA"] = tempfile.mkdtemp()
-    for flow in (dialog_flow, pick_flow, pictures):
+    for flow in (dialog_flow, pick_flow, progress_flow, result_flow, pictures):
         try:
             flow()
         except Exception:
