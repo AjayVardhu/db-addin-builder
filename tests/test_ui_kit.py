@@ -70,6 +70,9 @@ class Xaml(unittest.TestCase):
         script = (ASSETS / "window_script.py").read_text(encoding="utf-8")
         for name in names:                       # every named control is used by the script
             self.assertIn("self." + name, script + "self.value_label self.cancel_btn", name)
+        for bound in ("name", "before", "after"):       # the preview binds to dbui.PreviewRow
+            self.assertIn("{Binding %s}" % bound, text)
+            self.assertTrue(hasattr(dbui.PreviewRow("Door [1]", "", "A"), bound))
         buttons = {b.getAttribute("x:Name"): b for b in root.getElementsByTagName("Button")}
         self.assertEqual(buttons["ok_btn"].getAttribute("IsDefault"), "True")       # Enter
         self.assertEqual(buttons["cancel_btn"].getAttribute("IsCancel"), "True")    # Esc
@@ -78,6 +81,58 @@ class Xaml(unittest.TestCase):
         for colour in ("Background=", "Foreground=", "#"):    # colours are left to Windows and the theme
             self.assertNotIn(colour, text.split("-->", 1)[1])
         self.assertNotIn('Topmost="True"', text)
+
+
+def contrast(first, second):
+    """WCAG contrast ratio of two #RRGGBB colours."""
+    def light(colour):
+        parts = [int(colour[i:i + 2], 16) / 255.0 for i in (1, 3, 5)]
+        parts = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in parts]
+        return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2]
+    one, two = light(first), light(second)
+    return (max(one, two) + 0.05) / (min(one, two) + 0.05)
+
+
+class Look(unittest.TestCase):
+    """dbtheme.xaml: the light and dark palettes, and the windows that use them."""
+
+    def setUp(self):
+        root = xml.dom.minidom.parseString((ASSETS / "dbtheme.xaml").read_text(encoding="utf-8")).documentElement
+        self.palettes = {
+            d.getAttribute("x:Key"): {b.getAttribute("x:Key"): b.getAttribute("Color")
+                                      for b in d.getElementsByTagName("SolidColorBrush")}
+            for d in root.getElementsByTagName("ResourceDictionary")}
+
+    def test_both_palettes_have_the_same_names_and_enough_contrast(self):
+        light, dark = self.palettes["Db.Light"], self.palettes["Db.Dark"]
+        self.assertEqual(set(light), set(dark))
+        for name, palette in self.palettes.items():
+            pairs = [(text, back, 4.5) for back in ("Db.Window", "Db.Surface")
+                     for text in ("Db.Text", "Db.Muted", "Db.Error", "Db.Warning", "Db.Success")]
+            pairs += [("Db.Text", back, 4.5) for back in ("Db.Hover", "Db.Pressed")]
+            pairs += [("Db.AccentText", back, 4.5) for back in ("Db.Accent", "Db.AccentHover", "Db.AccentPressed")]
+            pairs += [("Db.SelectionText", "Db.Selection", 4.5)]
+            pairs += [(line, back, 3.0) for back in ("Db.Window", "Db.Surface") for line in ("Db.InputBorder", "Db.Accent")]
+            for front, back, least in pairs:
+                with self.subTest(palette=name, front=front, back=back):
+                    self.assertGreaterEqual(contrast(palette[front], palette[back]), least)
+
+    def test_every_name_used_exists_and_no_window_sets_a_colour(self):
+        import re
+        theme = (ASSETS / "dbtheme.xaml").read_text(encoding="utf-8")
+        known = set(re.findall(r'x:Key="(Db\.\w+)"', theme))
+        files = [ASSETS / name for name in ("dbtheme.xaml", "window.xaml", "modeless_ui.xaml", "panel_ui.xaml")]
+        for path in files:
+            text = path.read_text(encoding="utf-8")
+            used = set(re.findall(r"\{(?:Dynamic|Static)Resource (Db\.\w+)\}", text))
+            self.assertTrue(used and used <= known, (path.name, used - known))
+            if path.name != "dbtheme.xaml":
+                self.assertNotRegex(re.sub(r"<!--.*?-->", "", text, flags=re.S), r"#[0-9A-Fa-f]{6}|Foreground=|Background=")
+
+    def test_without_wpf_the_theme_steps_aside(self):
+        import dbtheme
+        self.assertFalse(dbtheme.is_dark())
+        self.assertFalse(dbtheme.apply(N()))
 
 
 class WindowStarter(unittest.TestCase):
@@ -122,9 +177,9 @@ class WindowStarter(unittest.TestCase):
         class Window(object):
             def __init__(self, xaml):
                 case.assertEqual(xaml, "ui.xaml")
-                self.scope_tb, self.summary_tb = N(Text=""), N(Text="")
+                self.scope_tb, self.summary_tb, self.reasons_tb = N(Text=""), N(Text=""), N(Text="")
                 self.value_tb, self.preview_lb = TextBox(), N(ItemsSource=None)
-                self.ok_btn, self.closed = N(IsEnabled=True), False
+                self.ok_btn, self.closed = N(IsEnabled=True, Content="OK"), False
 
             def show_dialog(self):
                 case.window = self
@@ -182,10 +237,12 @@ class WindowStarter(unittest.TestCase):
             self.assertTrue(window.value_tb.focused)
             self.assertIn("3 elements from the selection", window.scope_tb.Text)
             self.assertIn("Will change: 2.  Will skip: 1.", window.summary_tb.Text)
-            self.assertIn("1 - Already 'CHECKED'", window.summary_tb.Text)
+            self.assertIn("1 - Already 'CHECKED'", window.reasons_tb.Text)
+            self.assertEqual(window.ok_btn.Content, "Set on 2 elements")
             window.value_tb.Text = "NEW"                                 # typing refreshes the preview
             self.assertIn("Will change: 3.  Will skip: 0.", window.summary_tb.Text)
-            self.assertEqual(window.preview_lb.ItemsSource[0], "Door [100]:  ''  ->  'NEW'")
+            row = window.preview_lb.ItemsSource[0]
+            self.assertEqual((row.name, row.before, row.after), ("Door [100]", "(empty)", "NEW"))
             self.assertEqual([p.value for p in self.params], ["", "CHECKED", "old"])   # nothing written yet
             window.ok_click(None, None)
 
@@ -215,6 +272,7 @@ class WindowStarter(unittest.TestCase):
     def test_ok_is_off_when_nothing_would_change(self):
         def act(window):
             self.assertFalse(window.ok_btn.IsEnabled)
+            self.assertEqual(window.ok_btn.Content, "Set")
             self.assertEqual(window.preview_lb.ItemsSource, [])
             window.value_tb.Text = "other"
             self.assertTrue(window.ok_btn.IsEnabled)
@@ -224,8 +282,8 @@ class WindowStarter(unittest.TestCase):
 
     def test_long_preview_is_cut(self):
         def act(window):
-            self.assertEqual(len(window.preview_lb.ItemsSource), 201)
-            self.assertEqual(window.preview_lb.ItemsSource[-1], "... and 50 more")
+            self.assertEqual(len(window.preview_lb.ItemsSource), 200)
+            self.assertIn("The list shows the first 200.", window.reasons_tb.Text)
 
         self.run_script([""] * 250, act, selected=250)
 
@@ -244,7 +302,7 @@ class Generator(unittest.TestCase):
             for name in ("script.py", "ui.xaml", "bundle.yaml", "icon.png", "icon.dark.png"):
                 self.assertTrue((button / name).is_file(), name)
             self.assertIn('TOOL_TITLE = "Set Fire Rating"', (button / "script.py").read_text(encoding="utf-8"))
-            for helper in ("dbcompat.py", "dbui.py", "dbcsv.py"):
+            for helper in ("dbcompat.py", "dbui.py", "dbcsv.py", "dbtheme.py", "dbtheme.xaml"):
                 self.assertTrue((base / "lib" / helper).is_file(), helper)
             self.assertEqual(db_check.main([tmp]), 0)
             # read and write buttons get no ui.xaml

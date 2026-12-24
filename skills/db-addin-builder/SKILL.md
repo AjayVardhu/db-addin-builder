@@ -1,6 +1,6 @@
 ---
 name: db-addin-builder
-description: Plan, design, build, fix, review and release tools for Autodesk Revit in C#, pyRevit or Dynamo so they are safe inside Revit - no crashes from modeless windows or docked panels, one undo step, project units, handled warnings, worksharing skips, progress with cancel, correct builds per Revit year. Use for any Revit API code, pyRevit script or bundle, Revit dialog or form, .csproj or .addin file; when deciding whether a Revit tool is worth building, or checking a plan or an add-in's architecture; when a Revit tool crashes, freezes, is slow or misbehaves, or an error is pasted from Revit, pyRevit, Dynamo, Visual Studio or a build; when reviewing a Revit tool, script, pull request, or a screenshot of its dialog or ribbon, or designing its UI/UX; when a tool reads or writes Excel or CSV; when continuing work on an existing tool or moving a Dynamo graph or old tool to pyRevit, C# or a newer Revit year; and when an architect or BIM coordinator with no coding background wants to build a Revit tool with AI.
+description: Use for any Autodesk Revit tool or Revit API code - a pyRevit script, button or bundle, a C# add-in, a Dynamo graph, a Revit dialog or form, a .csproj or .addin file - to plan, design, build, fix, review or release it. Makes tools safe inside Revit - one undo step, project units, no modeless crashes, worksharing skips, light and dark windows, correct builds per Revit year. Also when deciding whether a Revit tool is worth building, or checking a plan or an add-in's architecture; when a Revit tool crashes, freezes, is slow or misbehaves, or an error is pasted from Revit, pyRevit, Dynamo, Visual Studio or a build; when reviewing a Revit tool, script, pull request, or a screenshot of its dialog or ribbon, or designing its UI/UX; when a tool reads or writes Excel or CSV; when continuing work on an existing tool or moving a Dynamo graph or old tool to pyRevit, C# or a newer Revit year; and when an architect or BIM coordinator with no coding background wants to build a Revit tool with AI.
 ---
 
 # db.Addin Builder
@@ -14,8 +14,8 @@ People arrive at any stage, with anything from a rough idea to a failing tool. D
 | They bring | They want | Do this |
 |---|---|---|
 | A problem or idea, no code | To know if and what to build | Get the missing facts first, one question at a time: references/ask-first.md. Then follow references/plan-review.md: the job today, whether Revit or the office already does it, then Build, Narrow or Use what exists, in its report format. |
-| A described tool or a written plan, no code | A design, or a check of the plan | Follow references/plan-review.md steps 4 and 5: size, route, one real run from click to result, cards, risks, first test. Use references/ux-defaults.md for the run. |
-| A new window, dialog or ribbon layout to design (UI/UX) | A screen that is clear and safe to use | Start from a screen the user already knows: references/ux-patterns.md (which Revit dialog to follow, four ready screens, the words, and how to improve it with users' feedback). Show the screen as text before coding. Apply references/ux-defaults.md (scope shown before writing, preview, units, Revit words, Cancel changes nothing), then score your own draft with the checklist in references/ux-review.md before showing it. |
+| A described tool or a written plan, no code | A design, or a check of the plan | Follow references/plan-review.md steps 4 to 6: size, route, one real run from click to result, a second run, what is fixed and what moves, cards, risks, first test, and a probe of any prototype that comes with it. One page with an evidence label on each finding; the full audit only when asked. Use references/ux-defaults.md for the run. |
+| A new window, dialog or ribbon layout to design (UI/UX) | A screen that is clear and safe to use | Start from a screen the user already knows: references/ux-patterns.md (which Revit dialog to follow, four ready screens, the words, and how to improve it with users' feedback). Show the screen as text before coding. Apply references/ux-defaults.md (scope shown before writing, preview, units, Revit words, Cancel changes nothing), then score your own draft with the checklist in references/ux-review.md before showing it. For how it looks, in light and dark: references/ux-look.md. |
 | A tool for a team or office, or a question about structure | An architecture that will last | Follow references/architecture.md: size the tool first, then only the checks for that size (logic apart from Revit calls, startup, stored data, settings, events, one codebase for all years, install and update). |
 | A tool half built, or an existing tool to extend | To continue without breaking what works | Follow the command from its button to every model change. Write down what it does today, keep the choices already made, and change the smallest part that does the job. For a tool other people use, also check its structure, Revit years and install with references/architecture.md. |
 | A clear request | Code | Sections 1 to 6 below. |
@@ -31,7 +31,7 @@ Rules for every stage:
 - Keep what already exists: their naming, structure and choices. Do not rewrite working parts that were not asked about.
 - If an earlier issue makes a write unsafe (for example it can target the wrong model), explain it and keep the write disabled or read-only until its scope is fixed.
 - A small request gets a small answer. Renaming a button does not need a design review.
-- **When stuck** (an error you cannot explain, a fix that did not work, a fact you are not sure of, or a problem no card covers): do not guess and do not repeat the same attempt. Follow references/verify-and-resume.md: re-check the exact Revit year and engine against official Autodesk or pyRevit documentation and the project's own files, name the two likeliest causes, run or give the smallest test that tells them apart, carry on with the parts that do not depend on the answer, and keep any write to the model switched off until the doubt is settled. Tell the user plainly what is known, what is not, and the next check.
+- **When stuck** (an error you cannot explain, a fix that did not work, a fact you are not sure of, or a problem no card covers): do not guess and do not repeat the same attempt. Follow references/verify-and-resume.md: re-check the exact Revit year and engine against official Autodesk or pyRevit documentation and the project's own files, name the two likeliest causes, run or give the smallest test that tells them apart (references/live-model.md when a look in the model settles it), carry on with the parts that do not depend on the answer, and keep any write to the model switched off until the doubt is settled. Tell the user plainly what is known, what is not, and the next check.
 - For a large plan, a handover to another person or assistant, or a second opinion, use the report format in references/verify-and-resume.md so the next one can continue without starting over.
 
 ## 1. Establish the target before a plan or code
@@ -53,7 +53,7 @@ Then write the target line from references/ask-first.md: what is known, and ever
 |---|---|
 | A window that stays open, or any API call from a button click, timer, Task or thread | references/threading.md |
 | A docked panel or dockable pane (like Properties or the Project Browser), `IDockablePaneProvider`, `RegisterDockablePane`, pyRevit `WPFPanel`, or a tool kept open all day | references/docked-panels.md |
-| Any write to the model | references/transactions.md |
+| Any write to the model, or a way to restore a run after the Undo list is gone | references/transactions.md |
 | A length, area, angle or other measured value shown to or typed by the user | references/units.md |
 | Batch writes that can raise Revit warnings | references/failures.md |
 | Models that may be workshared, cloud models (Autodesk Docs, BIM 360), or a file path built from `doc.PathName` | references/worksharing.md |
@@ -61,18 +61,19 @@ Then write the target line from references/ask-first.md: what is known, and ever
 | The user picks or clicks elements, points or faces in Revit while the tool waits | references/picking.md |
 | A tool that is slow, a model with many elements, any `FilteredElementCollector`, or `Regenerate` | references/speed.md |
 | A common job (renumber, set or copy a parameter, sheets from a list, rename views, place views, batch export, delete or purge, health report), a vague request, or elements of structure or MEP | references/recipes.md |
-| "All" elements of a kind from the whole model, a count that must match a schedule, groups, linked models, design options, phases, pinned elements, nested families, or a type parameter | references/model-traps.md |
+| "All" elements of a kind from the whole model, a count that must match a schedule, groups, linked models, design options, phases, pinned elements, nested families, a type parameter, or sheets that may already be issued | references/model-traps.md |
 | Reading or writing Excel or CSV, or exporting a list and importing it back | references/data-exchange.md |
 | Loading, reloading, placing or editing a family, `FamilySymbol`, `NewFamilyInstance`, `EditFamily`, or a family document | references/families.md |
 | Shared parameters, a shared parameter file, adding a parameter to categories, project parameters, or a parameter found by GUID | references/shared-parameters.md |
 | Exporting to IFC, IFC export settings, or a batch IFC export | references/ifc-export.md |
+| Placing, measuring or arranging views on sheets, viewports, view titles, schedules or legends on sheets, title blocks, view scale, or a sheet layout tool | references/views-and-sheets.md |
 | Moving a Dynamo graph to pyRevit or C#, or an existing tool to a newer Revit year | references/upgrade.md |
 | More than one Revit year, "any version", or a member that may not exist in the target year | references/version-matrix.md |
 | Moving a tool to Revit 2025, 2026 or 2027, a new Revit year or Revit update in the office, .NET 8 or .NET 10, or a tool that "worked last year" | references/migration.md |
 | A pyRevit version, a Python engine (IronPython 2.7, IronPython 3, CPython), a Dynamo version, or which Visual Studio or .NET SDK a build needs | references/tool-versions.md |
 | A new tool, a vague request, or any fact about the user's setup you would otherwise guess | references/ask-first.md |
 | A .csproj, .addin manifest, build per Revit year, ElementId numbers | references/versions.md |
-| Starting a C# add-in, building or installing it, an add-in that does not appear in Revit, breakpoints | references/debugging.md |
+| Starting a C# add-in, building or installing it, an add-in that does not appear in Revit, breakpoints, automatic tests inside Revit | references/debugging.md |
 | Sharing a tool with a colleague, a team or an office, a release or installer, the unsigned add-in question on first start, or code signing | references/release.md |
 | Any pyRevit script, bundle or form | references/pyrevit.md |
 | Any dialog, message, ribbon button or icon | references/ux-defaults.md |
@@ -83,8 +84,10 @@ Then write the target line from references/ask-first.md: what is known, and ever
 | An error message from Revit, pyRevit, Visual Studio or a build | references/errors.md (or run scripts/db_decode.py) |
 | Checking code when you cannot run the safety check script | references/safety-check.md |
 | Reviewing an existing tool, add-in, script or pull request | references/review.md |
+| A window that should look modern or professional, looks old, or is unreadable in Revit's dark theme; colours, spacing, states | references/ux-look.md |
 | Judging or improving the UI/UX of a dialog, window, message or ribbon button | references/ux-review.md |
 | Deciding whether and how to build a tool, or checking a plan | references/plan-review.md |
+| A fact that depends on the user's model or Revit year, an assistant connected to Revit (MCP), or running a script in the open model | references/live-model.md |
 | Being stuck, a second opinion, or handing the work to someone else | references/verify-and-resume.md |
 
 ## 3. Rules that always apply
@@ -98,7 +101,7 @@ Then write the target line from references/ask-first.md: what is known, and ever
 7. Error text names the elements and the next action. Never show a raw exception to the user.
 8. Keep target IDs tied to the intended open document and re-fetch elements; do not keep `Element` objects between user actions. Before writing, recheck the approved target and relevant current values.
 9. Write code that works in every supported Revit year. Where years differ (element id numbers, theme, data types), put the difference in one compatibility helper and call that everywhere.
-10. Do not invent API members, version numbers or facts about the user's setup. If unsure a member exists in the target Revit or pyRevit version, say so and give the user a one-line check. A fact you did not read in the project, hear from the user or find in these pages is an assumption: label it.
+10. Do not invent API members, version numbers or facts about the user's setup. If unsure a member exists in the target Revit or pyRevit version, check it in the user's Revit (references/live-model.md) or say so and give the user a one-line check. A fact you did not read in the project, hear from the user or find in these pages is an assumption: label it.
 11. Revit translates the names of its own parameters. Get them by `BuiltInParameter` (C# `get_Parameter(BuiltInParameter.ALL_MODEL_MARK)`, pyRevit `dbcompat.find_param(el, DB.BuiltInParameter.ALL_MODEL_MARK)`), shared parameters by GUID, and use a name only for project parameters. The same applies to categories: `BuiltInCategory`, never a category name.
 12. When the tool asks the user to pick in Revit, Esc is a normal answer. Catch `Autodesk.Revit.Exceptions.OperationCanceledException` (not the `System` one) and stop quietly, and do every pick before the transaction starts.
 
@@ -119,13 +122,13 @@ Do not write a new pyRevit button or a new C# add-in project from scratch. When 
 
 `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind read|write|window`
 
-It creates the full extension folder, a script that already follows the cards (selection scope, one undo step, worksharing skips, result report), `bundle.yaml`, light and dark icons, and `lib/dbcompat.py` (year differences, units, parameters), `lib/dbui.py` (the scope question when nothing is selected, remembered values, grouped skip reasons) and `lib/dbcsv.py` (CSV files Excel can read). Then edit the generated `script.py` for the user's job. Use `--kind read` for a first tool, and `--kind window` when the tool needs input from the user: it adds a dialog (`ui.xaml`) laid out like Revit's own, with a preview, OK and Cancel. When you cannot run code, copy the matching file from `assets/pyrevit/` instead. Two more complete buttons go into such an extension: a window that stays open (`modeless_script.py` + `modeless_ui.xaml`, card 1) and an Excel round trip (`csv_export_script.py` + `csv_import_script.py`, references/data-exchange.md).
+It creates the full extension folder, a script that already follows the cards (selection scope, one undo step, worksharing skips, result report), `bundle.yaml`, light and dark icons, and `lib/dbcompat.py` (year differences, units, parameters), `lib/dbui.py` (the scope question when nothing is selected, remembered values, grouped skip reasons), `lib/dbcsv.py` (CSV files Excel can read) and `lib/dbtheme.py` with `dbtheme.xaml` (Revit's light and dark look for every window). Then edit the generated `script.py` for the user's job. Use `--kind read` for a first tool, and `--kind window` when the tool needs input from the user: it adds a dialog (`ui.xaml`) laid out like Revit's own, with a preview of every change, and a button that says what it will do. When you cannot run code, copy the matching file from `assets/pyrevit/` instead. Two more complete buttons go into such an extension: a window that stays open (`modeless_script.py` + `modeless_ui.xaml`, card 1) and an Excel round trip (`csv_export_script.py` + `csv_import_script.py`, references/data-exchange.md).
 
 For a C# add-in:
 
 `python scripts/db_new_csharp.py --out <folder> --name "<Name>"`
 
-It creates one project that builds for Revit 2021 to 2027, with a new AddInId, ribbon buttons with light and dark icons, four commands that follow the cards (read only, write, pick, a window that stays open), an installer and Visual Studio debug settings. Then edit `WriteCommand.cs` or `ReportCommand.cs` for the user's job. Build, install and debug steps: references/debugging.md.
+It creates one project that builds for Revit 2021 to 2027, with a new AddInId, ribbon buttons with light and dark icons, four commands that follow the cards (read only, write, pick, a window that stays open), a light and dark window theme, an installer and Visual Studio debug settings. Then edit `WriteCommand.cs` or `ReportCommand.cs` for the user's job. Build, install and debug steps: references/debugging.md.
 
 ## 6. Finish honestly
 
@@ -133,10 +136,10 @@ State what was actually verified: read only, compiled, unit-tested outside Revit
 
 ## 7. Scope, and what to do beyond it
 
-These patterns were run in Revit 2024 with pyRevit 6.5 and IronPython 2.7, compiled against the Revit 2021 to 2027 API, and checked against Autodesk's documentation and the pyRevit source. Revit, pyRevit and Dynamo keep changing, and the user's setup can be newer or different. Checking and adapting is your part of the work.
+The read starter and cards 2 and 3 were run in Revit 2024 with pyRevit 6.5 and IronPython 2.7. The C# is compiled against the Revit 2021 to 2027 API, and the rest is checked against Autodesk's documentation and the pyRevit source. Each card's Status line says which applies. Revit, pyRevit and Dynamo keep changing, and the user's setup can be newer or different. Checking and adapting is your part of the work.
 
 - **In depth:** the cards, starters and pages routed above.
-- **Lighter here:** families and the family editor, shared parameter files, views and sheets in depth, MEP systems and structural analysis, Revit LT, cloud models and Autodesk Platform Services, Rhino.Inside.Revit, IFC. For these, work from Autodesk's documentation for the target year and keep the rules of section 3.
+- **Lighter here:** building geometry in the family editor, creating views, view templates and graphics, dimensions, MEP systems and structural analysis, Revit LT, Autodesk Platform Services, Rhino.Inside.Revit. For these, work from Autodesk's documentation for the target year and keep the rules of section 3.
 - **Member signatures:** Autodesk's API documentation for the target year is the reference.
 - **Tool versions:** references/tool-versions.md.
 

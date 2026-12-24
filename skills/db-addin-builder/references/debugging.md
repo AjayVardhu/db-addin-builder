@@ -10,7 +10,7 @@ Do not write a C# add-in project from scratch. When you can run code:
 
 `python scripts/db_new_csharp.py --out <folder> --name "<Name>"`
 
-It creates one project that builds for every Revit year from 2021 to 2027, with a new `AddInId`, four commands that already follow the cards (read only, write with one undo step and a skip report, a pick with Esc handled, a window that stays open with an external event), light and dark icons, and the settings below. When you cannot run code, copy the files from `assets/csharp/starter/` and replace `DbStarter` with the add-in's name everywhere, including file names; then put a new GUID in the `.addin` file.
+It creates one project that builds for every Revit year from 2021 to 2027, with a new `AddInId`, four commands that already follow the cards (read only, write with one undo step and a skip report, a pick with Esc handled, a window that stays open with an external event), light and dark icons, and the settings below. When you cannot run code, copy the files from `assets/csharp/starter/` (and `assets/pyrevit/dbtheme.xaml` as `Theme.xaml`) and replace `DbStarter` with the add-in's name everywhere, including file names; then put a new GUID in the `.addin` file.
 
 | File | What to change |
 |---|---|
@@ -18,7 +18,10 @@ It creates one project that builds for every Revit year from 2021 to 2027, with 
 | `ReportCommand.cs` | The category and the test |
 | `App.cs` | Button names and tooltips. Nothing slow goes here (references/architecture.md A2) |
 | `Compat.cs` | The only file where Revit years differ |
+| `Theme.xaml` | The colours of the add-in's windows, light and dark (references/ux-look.md) |
 | `<Name>.csproj` | Normally nothing. Years and runtimes are listed once, at the top |
+
+A project that already uses the **Nice3point templates** (`dotnet new install Nice3point.Revit.Templates`) keeps them: they bring their own build for many Revit years, dependency injection, logging and an installer project. Keep that structure and apply the cards to the code in it. For a new product with several developers and an installer they are a good choice; for a first add-in or an office tool the starter here is smaller. Source: the project's README (From docs).
 
 ## Three ways to build
 
@@ -76,6 +79,17 @@ None of them is part of this skill; all three are free and widely used by Revit 
 | **Revit's journal file** | A text file Revit writes for every session, with errors and add-in loading | When Revit crashes, or an add-in does not load and shows no message. Folder: `%LOCALAPPDATA%\Autodesk\Revit\Autodesk Revit <year>\Journals`; the highest number is the latest session. Search it for the add-in's name. Remove project and user names before pasting any of it into an AI assistant. |
 
 For someone who is not a programmer, RevitLookup is the one to suggest: "select the door, open RevitLookup, and tell me what it shows for the parameter".
+
+## Automatic tests inside Revit
+
+Keep the logic apart from the Revit calls and test it without Revit first (references/architecture.md): that is fast and needs nothing installed. For what only Revit can answer (does the write arrive, does the family load), a C# project can add tests that run in a real Revit:
+
+- **RevitUnit** (open source, NuGet package `Nice3point.TUnit.Revit`) runs tests with the TUnit framework on Revit's own thread. A test class inherits `RevitApiTest`, or `RevitApiUiTest` when it needs the user interface. Reference it as `Version="$(RevitVersion).*"` and run `dotnet test` with that year's configuration.
+- It needs a licensed Revit of that year on the computer, so it does not run on an ordinary build server.
+- Give each test its own document, made before it and closed without saving after it. Tests that share one document pass alone and fail together.
+- Good first tests: the write reaches the parameter, a second run changes nothing, a skipped element is reported, a refused commit counts as zero.
+
+Source: the project's README (github.com/Nice3point/RevitUnit), read 24 December 2026. From docs; not run by this project.
 
 ## pyRevit has no build step
 

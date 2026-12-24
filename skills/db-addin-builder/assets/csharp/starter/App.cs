@@ -57,6 +57,7 @@ namespace DbStarter
         private void OnThemeChanged(object sender, Autodesk.Revit.UI.Events.ThemeChangedEventArgs e)
         {
             ApplyIcons();
+            Theme.RefreshAll();         // windows that are open follow the new theme
         }
 #endif
 

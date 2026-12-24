@@ -45,7 +45,10 @@ ProgressBar WPFWindow WarningBar toast inform_wip check_workshared check_selecti
 check_modelview check_modeldoc check_familydoc check_viewtype TemplateListItem
 TemplateUserInputWindow ParamDef SheetOption ViewOption
 WPFPanel register_dockable_panel is_registered_dockable_panel open_dockable_panel close_dockable_panel
-toggle_dockable_panel get_dockable_panel""".split())
+toggle_dockable_panel get_dockable_panel
+ask_for_number_slider show_balloon check_graphicalview WindowToggler TemplatePromptBar
+LevelOption RevisionOption FamilyParamOption Reactive reactive
+WPF_VISIBLE WPF_COLLAPSED WPF_HIDDEN XAML_FILES_DIR utils""".split())
 
 # id, card, severity, languages, line pattern, message, fix, file-level "unless" pattern
 LINE_RULES = [
@@ -141,6 +144,12 @@ LINE_RULES = [
      "user's Manage > Shared Parameters setting is left pointing at the tool's file.",
      "Save Application.SharedParametersFilename first and put it back in finally. "
      "See references/shared-parameters.md.", r"=\s*[\w.]*\.SharedParametersFilename\b"),
+    ("viewport-unchecked", "16 Views and sheets", "WARN", ALL,
+     r"\bViewport\.Create\s*\(",
+     "A view is placed on a sheet and the file never asks Revit whether it may be. A view that is already on "
+     "a sheet stops the run with an error.",
+     "Ask Viewport.CanAddViewToSheet(doc, sheetId, viewId) before each placement and report the views Revit "
+     "refuses. See references/views-and-sheets.md.", r"\bCanAddViewToSheet\b"),
     ("dockable-pane-not-at-startup", "15 Docked panels", "WARN", ("cs",),
      r"\.RegisterDockablePane\s*\(",
      "A docked panel is registered outside IExternalApplication.OnStartup. Revit accepts one registration "
@@ -249,6 +258,16 @@ FILE_RULES_DOC = [
      "so far affect.",
      "Make all the changes first and regenerate once, only if the next step reads the new geometry. "
      "Commit regenerates by itself. See references/speed.md."),
+    ("cropbox-size", "16 Views and sheets", "WARN",
+     "The size of a view on a sheet is worked out from its crop box and scale. Tags, dimensions and text keep "
+     "their printed size and can lie outside the crop, so the real viewport is larger and views overlap.",
+     "Place the views in a transaction that is rolled back and read Viewport.GetBoxOutline() and "
+     "GetLabelOutline(). See references/views-and-sheets.md."),
+    ("swallowed-error", "2 Transactions", "WARN",
+     "A failed write to the model is caught and thrown away. The tool reports success and the user never "
+     "learns which elements were missed.",
+     "Add the element and the reason to the skipped list and show it in the result, or let the error end the "
+     "run and roll back. See references/transactions.md."),
     ("workshared-unchecked", "5 Worksharing", "NOTE",
      "The tool writes to elements and never checks worksharing ownership.",
      "If models may be workshared, check WorksharingUtils.GetCheckoutStatus and report skipped elements."),
@@ -260,6 +279,54 @@ FILE_RULE = {r[0]: r for r in FILE_RULES_DOC}
 
 TXN = r"(?<![A-Za-z])Transaction\s*\("
 WRITES = r"\.Set\s*\(|\.Delete\s*\(|\bCreate\.\w+\s*\(|ElementTransformUtils\.\w+\s*\("
+
+
+SWALLOWED_WRITES = WRITES + r"|\bViewport\.Create\s*\(|\bNewFamilyInstance\s*\(|\.Commit\s*\("
+
+
+def swallowed_errors(bare, lang):
+    """Lines of a catch-all handler with an empty body, where the try block writes to the model."""
+    hits = []
+    if lang == "cs":
+        for start in re.finditer(r"\btry\s*\{", bare):
+            depth, i = 1, start.end()
+            while i < len(bare) and depth:
+                depth += {"{": 1, "}": -1}.get(bare[i], 0)
+                i += 1
+            empty = re.match(r"\s*catch\s*(?:\(\s*(?:System\.)?Exception(?:\s+\w+)?\s*\)\s*)?\{\s*(?:continue\s*;\s*)?\}", bare[i:])
+            if empty and re.search(SWALLOWED_WRITES, bare[start.end():i]):
+                hits.append(bare.count("\n", 0, i + empty.group(0).index("catch")) + 1)
+        return hits
+    lines = bare.split("\n")
+    handler = re.compile(r"(\s*)except(?:\s+(?:Exception|BaseException)(?:\s+as\s+\w+|\s*,\s*\w+)?)?\s*:\s*(pass|continue)?\s*$")
+    for index, line in enumerate(lines):
+        found = handler.match(line)
+        if not found:
+            continue
+        after = [l for l in lines[index + 1:] if l.strip()]
+        indent = len(found.group(1))
+        if not found.group(2):
+            body = []
+            for l in after:
+                if len(l) - len(l.lstrip()) <= indent:
+                    break
+                body.append(l.strip())
+            if body not in (["pass"], ["continue"]):
+                continue
+        block = []
+        for above in reversed(lines[:index]):
+            if above.strip() and len(above) - len(above.lstrip()) <= indent:
+                if re.match(r"\s*try\s*:", above):
+                    block.append(above)
+                    break
+                if re.match(r"\s*except\b", above):      # an earlier handler of the same try
+                    block = []
+                    continue
+                break
+            block.append(above)
+        if re.search(SWALLOWED_WRITES, "\n".join(block)):
+            hits.append(index + 1)
+    return hits
 
 
 # What marks a file as Revit code, for --revit-only.
@@ -835,6 +902,13 @@ def check_text(text, lang, suppressed=None):
         results.append(file_finding("collector-in-loop", number))
     for number in lines_in_loops(bare_lines, lang, r"\.Regenerate\s*\(\s*\)"):
         results.append(file_finding("regenerate-in-loop", number))
+
+    for number in swallowed_errors(bare, lang):
+        results.append(file_finding("swallowed-error", number))
+    if re.search(r"\bViewport\b", bare) and re.search(r"\.CropBox\b", bare):
+        for number, line in enumerate(bare_lines, 1):
+            if re.search(r"/\s*(?:float\s*\(\s*|\(\s*double\s*\)\s*)?[\w.]+\.Scale\b", line):
+                results.append(file_finding("cropbox-size", number))
 
     if lang in PYREVIT:
         for number, line in enumerate(bare_lines, 1):

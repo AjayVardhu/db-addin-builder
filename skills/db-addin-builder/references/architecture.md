@@ -50,6 +50,7 @@ If unsure, ask one question: "Who else will run this, and on how many machines?"
 | Per-user settings file | Preferences such as last-used options | Not project data. Never store results here. |
 
 - **Right:** write down which store holds what, add a version number to stored data from day one, and make reading old versions a tested path.
+- **Saved element references:** any file or stored record that points at elements keeps `UniqueId`, not `ElementId` numbers. A tool that moves or rewrites many elements on a live project also saves the values it replaced, so the user can restore them after the Undo list is gone (card 2, "Beyond Undo").
 - **Verify:** save data with the tool, update the tool, reopen the model: the old data still reads. Open the model on a second machine: the data is there.
 
 ## A5 - Settings and logs where the user can write
@@ -57,6 +58,9 @@ If unsure, ask one question: "Who else will run this, and on how many machines?"
 - **Symptom:** settings do not save for some users, or "Access denied" on first run. When something fails there is nothing to send to the author.
 - **Wrong:** writing next to the DLL (Program Files and ProgramData are often read-only), hard-coded `C:\Users\<name>` or drive letters, no log.
 - **Right:** per-user settings and a log file under `%AppData%\<Brand>\<Tool>\`. Office-wide defaults in a read-only shared file that per-user settings override. The log records Revit year and build, tool version, the command, counts, and full exception text. The user sees a short message with "details saved to ...".
+- **Run record, for a team tool:** each run also writes a small record beside the log: the inputs (selection or scope, counts), the settings used, the engine or runtime, the Revit build and the pyRevit or tool version, and the result counts. With it, a user's bad result can be replayed on a test model instead of guessed at.
+- **Validate at the boundary:** values read from the model, a file or a dialog are checked once, where they enter the tool. Invalid ones go to a "rejected" list with the raw value and the reason, and appear in the result; they never reach the *Decide* part (A1).
+- **Result codes, words last:** the *Decide* and *Write* parts return structured results (a code per element: placed, skipped-owned-by-other, rejected-invalid-value...). Only the report turns them into the user's language. Tests then check codes, and changing a message cannot break a test.
 - **Verify:** run as a standard (non-admin) user. Change a setting, restart Revit: it persists. Force an error: the log has the details and the dialog does not.
 
 ## A6 - One codebase for all Revit years

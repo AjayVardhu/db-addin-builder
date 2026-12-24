@@ -16,6 +16,8 @@ import os.path as op
 
 from pyrevit import DB, HOST_APP, UI, forms, framework
 
+import dbtheme          # lib/dbtheme.py and lib/dbtheme.xaml, copied there by db_new_pyrevit.py
+
 # A new id for every tool, made once:  python -c "import uuid; print(uuid.uuid4())"
 # The open button uses the same id.
 PANEL_ID = "6f1c2a4e-3b7d-4c55-9a0e-2d8b7f41c9a3"
@@ -101,6 +103,7 @@ class CommentsPanel(forms.WPFPanel):
 
     def __init__(self):
         forms.WPFPanel.__init__(self)
+        dbtheme.apply(self)
         self.handler = ApplyHandler(self)
         self.ex_event = UI.ExternalEvent.Create(self.handler)    # made while pyRevit loads, in API context
         self.show_model(None)
@@ -131,6 +134,7 @@ class CommentsPanel(forms.WPFPanel):
 
 
 def on_view_activated(sender, args):
+    dbtheme.apply(PANEL)          # Revit's turn: follow a theme change
     PANEL.show_model(args.Document)
 
 

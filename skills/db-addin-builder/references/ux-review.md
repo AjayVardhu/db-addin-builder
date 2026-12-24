@@ -47,10 +47,16 @@ Never mark an item Pass when it cannot be seen. Mark it **Not visible** and give
 14. Keyboard: Enter triggers the default button, Esc cancels, the first input has focus, Tab follows reading order.
 
 **Layout and look**
-15. OK and Cancel at bottom right, in Revit's order; one primary action per dialog.
+15. The action and Cancel at bottom right, in Revit's order; one main button per dialog, and it looks like the main one.
 16. The window belongs to Revit's main window (never hides behind it); resizable if it holds a list.
 17. Nothing clips at 125% and 150% Windows scaling (no fixed pixel sizes around text).
 18. Readable in Revit's dark and light themes; status is not shown by colour alone.
+
+**States and finish** (references/ux-look.md)
+21. The main button names the result ("Set on 39 doors"), not "OK", "Run" or "Submit".
+22. The empty state says why it is empty and what to do; wrong input gets one sentence with an example that works.
+23. Colours come from one theme with a light and a dark version; no colour is written in the window itself.
+24. Spacing groups what belongs together; no frame around every group, no more than two text levels and one accent colour.
 
 **Ribbon**
 19. 32 px and 16 px icons exist, and are visible on both the dark and the light ribbon (`icon.dark.png` in pyRevit; theme swap in C#).

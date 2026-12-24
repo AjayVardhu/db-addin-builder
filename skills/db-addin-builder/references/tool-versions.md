@@ -1,6 +1,6 @@
 # Tool versions: pyRevit, Python engines, Dynamo, Visual Studio
 
-**Status:** From docs and from source, checked 30 November 2026. Each table names its source. Ran in Revit: 2024.3 with pyRevit 6.5.4 and IronPython 2.7.12. For any other setup, use the user's row to choose the code and give them the one-line check below.
+**Status:** From docs and from source, checked 30 November 2026; pyRevit 7.2.0 added 24 December 2026. Each table names its source. Ran in Revit: 2024.3 with pyRevit 6.5.4 and IronPython 2.7.12. For any other setup, use the user's row to choose the code and give them the one-line check below.
 
 `references/version-matrix.md` covers what changes between **Revit years**. This page covers the tools around Revit. The same script can work in one pyRevit release and fail in another, on the same Revit year.
 
@@ -11,7 +11,7 @@
 3. If the user's version is not in a table, do not guess from the nearest row. Check that release's documentation or source, write for the default engine (IronPython 2.7), and give the user the one-line check below.
 4. "From source" means the member or file was read in that release's source code: it exists there. Behaviour is confirmed by the check you give the user.
 
-One-line check the user can run in any pyRevit button (works in pyRevit 4.8.16 to 7.1.0, from source):
+One-line check the user can run in any pyRevit button (works in pyRevit 4.8.16 to 7.2.0, from source):
 
 ```python
 import sys
@@ -31,7 +31,7 @@ Checked in the pyRevit source at the last tag of each line. Earlier releases in 
 | 4.8 | 4.8.16 | 2017 to 2024 | IronPython 2.7.11 | 3.4.0 | 3.7.8 and 3.8.5 |
 | 5.x | 5.3.1 | 2017 to 2026 | IronPython 2.7.12 | 3.4.2 | 3.12.3 |
 | 6.x | 6.5.5 | 2017 to 2027 | IronPython 2.7.12 | 3.4.2 | 3.12.3 |
-| 7.x | 7.1.0 | 2021 to 2027 | IronPython 2.7.12 | 3.4.2 | 3.12.3 |
+| 7.x | 7.1.0 and 7.2.0 | 2021 to 2027 | IronPython 2.7.12 | 3.4.2 | 3.12.3 |
 
 Sources: the `pyRevitfile` at each tag (engines) and the per-year folders `dev/pyRevitLabs.PyRevit.Runtime/<year>` (Revit years). Evidence: From source. A runtime folder for a year shows that pyRevit is built for that year.
 
@@ -51,28 +51,30 @@ What follows from the table:
 
 So a script cannot ask for IronPython 3. An office chooses it for everyone. Do not write IronPython 3 only code unless the user confirms the whole office runs that engine.
 
-### Members that are the same in all four tags
+### Members that are the same in every tag
 
 From source (existence only; arguments can differ, so keep to the simple calls in references/pyrevit.md):
 
 - `HOST_APP.version`, `HOST_APP.is_newer_than()`, `HOST_APP.is_older_than()`, `HOST_APP.is_exactly()`
 - `versionmgr.get_pyrevit_version().get_formatted()`, `EXEC_PARAMS.engine_ver`
 - `forms.alert`, `forms.SelectFromList`, `forms.CommandSwitchWindow`, `forms.ProgressBar`, `forms.WPFWindow`, `forms.ask_for_string`, `forms.pick_file`, `forms.save_file`, `forms.select_sheets`, `forms.select_views`
-- Docked panels: `forms.WPFPanel` (`panel_id`, `panel_title`, `panel_source`), `forms.register_dockable_panel`, `forms.is_registered_dockable_panel`, `forms.open_dockable_panel`, `forms.close_dockable_panel` in 4.8.16, 5.3.1, 6.5.5 and 7.1.0; `forms.get_dockable_panel` and the `initial_state` / `editor_interaction` attributes in 6.5.5 and 7.1.0 (references/docked-panels.md)
+- Docked panels: `forms.WPFPanel` (`panel_id`, `panel_title`, `panel_source`), `forms.register_dockable_panel`, `forms.is_registered_dockable_panel`, `forms.open_dockable_panel`, `forms.close_dockable_panel` in every tag; `forms.get_dockable_panel` and the `initial_state` / `editor_interaction` attributes from 6.5.5 (references/docked-panels.md)
 - `bundle.yaml` keys `min_revit_version` and `max_revit_version`
-- `with revit.Transaction(...)` hides a refused commit in every release to 7.1.0 (references/transactions.md)
+- `with revit.Transaction(...)` never raises on a refused commit. Up to 7.1.0 the script cannot find out; 7.2.0 adds `committed` (references/transactions.md)
 
 ### Members that differ
 
 | Topic | Older | Newer | Write this instead |
 |---|---|---|---|
 | Engine flags in `pyrevit.compat` | 4.8.16 has `IRONPY2711` and `IRONPY340` | 5.3.1 and later have `IRONPY`, `IRONPY2`, `IRONPY3`, `NETCORE` | `".net" in sys.version.lower()` for IronPython (the test pyRevit itself uses from 5.3.1) and `sys.version_info[0]` for 2 or 3. Both need no pyRevit import. Do not test `sys.platform`: it is `"cli"` in IronPython 2.7.12 and `"win32"` in IronPython 3.4.2 (ran in both engines outside Revit). |
-| `pyrevit.forms` under CPython | 5.3.1: importing `pyrevit.forms` raises `PyRevitCPythonNotSupported` | 6.5.5 and 7.1.0: the import works, and these raise `PyRevitCPythonNotSupported` when used: `WPFWindow`, `SelectFromList`, `CommandSwitchWindow`, `ProgressBar`, `ask_for_string`, `ask_for_unique_string`, `ask_for_one_item`, `ask_for_date`, `ask_for_number_slider`, `pick_file`, `pick_folder`, `show_balloon`. Every other `forms` name, `alert` included, raises it too. | Keep every button that shows a form in IronPython. |
+| `pyrevit.forms` under CPython | 5.3.1: importing `pyrevit.forms` raises `PyRevitCPythonNotSupported` | 6.5.5 and 7.1.0: the import works, and these raise `PyRevitCPythonNotSupported` when used: `WPFWindow`, `SelectFromList`, `CommandSwitchWindow`, `ProgressBar`, `ask_for_string`, `ask_for_unique_string`, `ask_for_one_item`, `ask_for_date`, `ask_for_number_slider`, `pick_file`, `pick_folder`, `show_balloon`. Every other `forms` name, `alert` included, raises it too. 7.2.0: the main forms work in both engines (`alert`, `SelectFromList`, `WPFWindow`, `ProgressBar`, `ask_for_string`, `pick_file`, `WPFPanel` and the rest of `forms/_common.py`). | Keep every button that shows a form in IronPython, unless every user has 7.2.0 or newer. |
+| Esc in `revit.pick_rectangle` | To 7.1.0: raises `OperationCanceledException` | 7.2.0: returns `None` | Catch the exception and test for `None` (references/picking.md). |
+| Assistant connected to the open model | Before 7.0.0: none | 7.0.0 and later: an MCP server, beta, off by default. The agent panel and `pyrevit agent setup` are in 7.2.0 | references/live-model.md |
 | Forms source layout | 4.8.16 and 5.3.1: one file, `forms/__init__.py` | 6.5.5 and 7.1.0: `forms/_ipy.py` and `forms/_cpy.py` | Nothing in a script. It matters only when you read the source to check a member. |
 
 ## Python engines: what code is valid
 
-Each cell was run by this project's checks (`tests/engine_probe.py`, job `engines`) in the real engine, outside Revit. "No" means the engine refused the code. The same check compares this table with what the engine does on every push, so the table cannot go stale unnoticed. Run on 30 November 2026 in IronPython 2.7.12, IronPython 3.4.2, CPython 3.8.10 and CPython 3.12.10. pyRevit ships IronPython 2.7.12, IronPython 3.4.2 and CPython 3.12.3 (5.3.1 to 7.1.0); CPython 3.8 stands for the older 4.8 line.
+Each cell was run by this project's checks (`tests/engine_probe.py`, job `engines`) in the real engine, outside Revit. "No" means the engine refused the code. The same check compares this table with what the engine does on every push, so the table cannot go stale unnoticed. Run on 30 November 2026 in IronPython 2.7.12, IronPython 3.4.2, CPython 3.8.10 and CPython 3.12.10. pyRevit ships IronPython 2.7.12, IronPython 3.4.2 and CPython 3.12.3 (5.3.1 to 7.2.0); CPython 3.8 stands for the older 4.8 line.
 
 <!-- engine-table:start -->
 | Code | IronPython 2.7.12 | IronPython 3.4.2 | CPython 3.8 | CPython 3.12 |
@@ -97,7 +99,7 @@ Rules that follow:
 
 - For the default engine write Python 2.7: `"{}".format(x)`, no type hints, no `pathlib`, `io.open(path, encoding="utf-8")` for text files. Write `1 / 2.0` or `float(a) / b` when you need a fraction, or put `from __future__ import division` at the top of the script: in IronPython 2.7 `1 / 2` is 0, so a percentage such as `100 * done / total` is rounded down with no error. The safety check reports it as `py2-int-division`.
 - IronPython 3.4 is Python 3.4 with f-strings added (IronPython 3.4.0 release notes). It is not Python 3.12. Syntax newer than 3.4 needs a "Yes" in the table before you use it: `async def` and the walrus are refused.
-- In CPython, `pyrevit.forms` is not available (table above), and implementing .NET interfaces is less reliable (references/pyrevit.md).
+- In CPython, `pyrevit.forms` is not available before pyRevit 7.2.0 (table above), and implementing .NET interfaces is less reliable (references/pyrevit.md).
 - `numpy`, `pandas` and other compiled packages exist only for CPython, and only when installed for the interpreter pyRevit uses. Confirm with `import numpy` in a `#! python3` button before building on it.
 
 ## Dynamo for Revit
@@ -148,7 +150,7 @@ What follows:
 
 For these, work from the official documentation of that tool and version:
 
-- pyRevit older than 4.8.16, and any release newer than 7.1.0.
+- pyRevit older than 4.8.16, and any release newer than 7.2.0.
 - RevitPythonShell, Revit macros in Python, and other Python hosts.
 - Rhino.Inside.Revit and Grasshopper.
 - Packages installed into pyRevit's CPython (`numpy`, `pandas`).

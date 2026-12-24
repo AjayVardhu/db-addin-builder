@@ -48,7 +48,7 @@ jobs:
           $xaml = Get-Content skills/db-addin-builder/assets/pyrevit/window.xaml -Raw
           $xaml = $xaml -replace ' Click="ok_click"', ''     # the handler lives in the script, not in WPF
           $window = [Windows.Markup.XamlReader]::Parse($xaml)
-          foreach ($name in 'scope_tb', 'value_label', 'value_tb', 'summary_tb', 'preview_lb', 'ok_btn', 'cancel_btn') {
+          foreach ($name in 'scope_tb', 'value_label', 'value_tb', 'summary_tb', 'reasons_tb', 'preview_lb', 'ok_btn', 'cancel_btn') {
             if ($null -eq $window.FindName($name)) { Write-Error "control $name not found"; exit 1 }
           }
           if (-not $window.FindName('ok_btn').IsDefault) { Write-Error "OK is not the default button"; exit 1 }
@@ -66,7 +66,7 @@ jobs:
             if ($null -eq $page.FindName($name)) { Write-Error "control $name not found"; exit 1 }
           }
           Write-Output "panel_ui.xaml loaded: $($page.GetType().FullName)"
-      - name: The helper runs in IronPython 2.7.12
+      - name: The helper runs in IronPython 2.7.12, and every window is drawn in both themes
         shell: pwsh
         run: |
           # GitHub's release downloads sometimes fail with a short-lived link error (618 jwt:expired):
@@ -80,6 +80,23 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./ipy/net45/ipy.exe -c "import ast, glob; files = glob.glob('skills/db-addin-builder/assets/pyrevit/*.py'); [ast.parse(open(f).read(), f) for f in files]; print('parsed as Python 2.7: %d files' % len(files))"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./ipy/net45/ipy.exe tests/ipy_windows.py ui-screenshots
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Print the pictures as text (only when the commit message says [pictures])
+        if: contains(github.event.head_commit.message, '[pictures]')
+        shell: pwsh
+        run: |
+          foreach ($file in Get-ChildItem ui-screenshots -Filter *.png) {
+            $text = [Convert]::ToBase64String([IO.File]::ReadAllBytes($file.FullName))
+            for ($i = 0; $i -lt $text.Length; $i += 4000) {
+              Write-Output ("PIC " + $file.BaseName + " " + $text.Substring($i, [Math]::Min(4000, $text.Length - $i)))
+            }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ui-screenshots
+          path: ui-screenshots/
+          if-no-files-found: error
 
   # The pyRevit helpers and starters in each Python engine pyRevit can run them in, outside Revit:
   # IronPython 2.7.12 (the default), IronPython 3.4.2, and CPython (3.12 ships with pyRevit 5 to 7,

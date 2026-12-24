@@ -48,19 +48,22 @@ Nothing is selected. Work on:
 Set Fire Rating                                   [x]
 Set 'Fire Rating' on 42 doors from the selection.
 
-New value: [ 60 min          ]
+New value
+[ 60 min                                          ]
 
 Will change: 39.  Will skip: 3.
-  2 - Owned by another user
-  1 - Already '60 min'
+2 - Owned by another user
+1 - Already '60 min'
+
+  Element               Now           After
 +-------------------------------------------------+
-| Door [348211]:  '30 min'  ->  '60 min'          |
-| Door [348212]:  ''        ->  '60 min'          |
+| Door [348211]         30 min        60 min      |
+| Door [348212]         (empty)       60 min      |
 +-------------------------------------------------+
-                                   [ OK ] [Cancel]
+One Ctrl+Z undoes it.    [Set on 39 doors] [Cancel]
 ```
 
-OK is the default (Enter). Cancel and Esc close and change nothing. OK is greyed out while nothing would change. The last value is remembered.
+The main button says what it will do and is the default (Enter). Cancel and Esc close and change nothing. The button is off while nothing would change, and the empty list says why. The last value is remembered.
 
 **3. The confirmation** (only for a large or hard-to-reverse change; a small change needs none)
 
@@ -87,7 +90,7 @@ Do not rewrite them.
 | Screen | pyRevit | C# |
 |---|---|---|
 | 1. Scope question | `dbui.choose_scope(title, category=None, noun="element")` in `lib/dbui.py` | `Tools.Targets(uidoc, title, out scope, category, noun)` in the starter's `Tools.cs` |
-| 2. Options dialog | `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind window` creates `script.py` and `ui.xaml` | Build it like the starter's `ModelessCommand.cs` window, shown with `ShowDialog()` from inside `Execute` so that it is modal and needs no external event |
+| 2. Options dialog | `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind window` creates `script.py` and `ui.xaml`, with the theme in `lib/` | Build it like the starter's `ModelessCommand.cs` window, shown with `ShowDialog()` from inside `Execute` so that it is modal and needs no external event; `Theme.Apply(this)` gives it the look |
 | 3. Confirmation | `forms.alert(..., yes=True, no=True)` as in `write_script.py` | `TaskDialog` as in `WriteCommand.cs` |
 | 4. Result | `output.print_table` with `output.linkify`, and `dbui.group_reasons(skipped)` | `Tools.Report(title, headline, skipped)` |
 | Remembered values | `dbui.Settings("<tool name>")`, a small file per user in `%APPDATA%\MyRevitTools` | A per-user file under `%APPDATA%`: references/architecture.md A5 |
@@ -109,9 +112,8 @@ Keep a dialog **modal** (Revit waits while it is open) unless the user must work
 
 ## Your own window in Revit's themes, and for every user
 
-- **Set no colours of your own.** Leave background and text colours out of the XAML so Windows decides them, or set both together from one place. A dark background with default black text is unreadable; this is the usual fault of a hand-styled window.
-- Revit 2024 and later has a dark theme, and gives the add-in the current theme (`UIThemeManager.CurrentTheme`) so the add-in can follow it. Assume your own window is not recoloured for you: open it in both themes before sharing (test T1w records this).
-- pyRevit: the 6.5 line's `forms.WPFWindow` loads the XAML as written. pyRevit's development branch (7.2 at the time of writing) adds its own light and dark colours to its windows; check the installed version before relying on that.
+- **Write no colour in a window.** The starters' theme gives light and dark from one file and follows Revit: references/ux-look.md. A dark background with default black text, or a white list in a dark window, is the usual fault of a hand-styled window.
+- Revit does not recolour an add-in's window for you. Open it in both themes before sharing (test T1w records this).
 - No fixed heights or widths around text; use `MinWidth`, `Padding` and `SizeToContent`. Fixed sizes clip at 125% and 150% Windows scaling.
 - Tie each label to its input (`Target` on a `Label`, with an access key such as `_New value:`), and give a list a name (`AutomationProperties.Name`), so the keyboard and a screen reader work.
 - Never show a state by colour alone. Add the word: "Skipped", "Read-only".

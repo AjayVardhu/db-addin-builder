@@ -74,7 +74,7 @@ namespace DbStarter
         private readonly ExternalEvent _exEvent;
         private readonly ApplyHandler _handler;
         private readonly TextBox _text = new TextBox { Margin = new Thickness(0, 4, 0, 8) };
-        private readonly Button _apply = new Button { Content = "Apply", Width = 80, IsDefault = true };
+        private readonly Button _apply = new Button { Content = "Apply to selection", IsDefault = true };
         private readonly TextBlock _status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
 
         private bool _closed;
@@ -85,12 +85,12 @@ namespace DbStarter
             _handler = handler;
 
             Title = "Comment Editor";
-            Width = 320;
+            Width = 360;
             SizeToContent = SizeToContent.Height;
             ResizeMode = ResizeMode.NoResize;
             ShowInTaskbar = false;
 
-            var close = new Button { Content = "Close", Width = 80, IsCancel = true, Margin = new Thickness(8, 0, 0, 0) };
+            var close = new Button { Content = "Close", MinWidth = 80, IsCancel = true, Margin = new Thickness(8, 0, 0, 0) };
             close.Click += delegate { Close(); };       // Esc closes and changes nothing
             _apply.Click += ApplyClick;
             Loaded += delegate { _text.Focus(); };
@@ -100,12 +100,16 @@ namespace DbStarter
             buttons.Children.Add(_apply);
             buttons.Children.Add(close);
 
-            var panel = new StackPanel { Margin = new Thickness(12) };
-            panel.Children.Add(new TextBlock { Text = "Comments for the selected elements:" });
+            var panel = new StackPanel { Margin = new Thickness(16) };
+            panel.Children.Add(new TextBlock { Text = "Comments for the selected elements" });
             panel.Children.Add(_text);
             panel.Children.Add(buttons);
             panel.Children.Add(_status);
             Content = panel;
+
+            Theme.Apply(this);                          // Revit's light or dark look; no colours in this file
+            _apply.SetResourceReference(StyleProperty, "Db.Primary");      // the one main action
+            _status.SetResourceReference(StyleProperty, "Db.Support");
         }
 
         private void ApplyClick(object sender, RoutedEventArgs e)

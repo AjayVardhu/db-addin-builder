@@ -90,6 +90,9 @@
   <ItemGroup>
     <None Include="Resources\*.png" CopyToOutputDirectory="PreserveNewest" />
     <None Include="DbStarter.addin" />
+    <!-- Read by Theme.cs when a window opens, so it is stored in the DLL as it is, not compiled. -->
+    <Page Remove="Theme.xaml" />
+    <EmbeddedResource Include="Theme.xaml" LogicalName="Theme.xaml" />
     <None Include="Install.cmd" />
   </ItemGroup>
 

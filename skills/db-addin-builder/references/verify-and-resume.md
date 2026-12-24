@@ -35,3 +35,12 @@ How to undo: <Ctrl+Z, backup, or what to restore>
 A second reviewer should be free to disagree. Ask it for counterexamples and checks someone can repeat, not for agreement. Give it the code and the evidence, not your conclusion. Keep "read", "safety check", "test outside Revit", "build" and "ran in Revit" apart in every answer; they are different levels of proof.
 
 For a review of a tool that writes, walk one real job from click to result and include: nothing selected, Cancel or Esc, a failure part way, switching to another model while a window is open, and a value someone else changed after the preview (the preview offered A to B, the value is now C: the tool keeps C and reports it, unless the user agreed to another rule).
+
+## Optional lens pass (one reviewer, four questions)
+
+For a plan or a tool that matters (a team tool, a live project, a full audit in references/plan-review.md), read it once more through each lens below. One reviewer does all four in one pass; this is not four separate reviews. Give each lens at most three findings, with the evidence label from references/plan-review.md, and say "nothing found" when there is nothing.
+
+1. **Simplicity.** What can leave the first version without losing the job? Settings nobody asked for, modes for rare cases, a window where fixed values would do. Name what to cut and what to keep.
+2. **Debuggability.** When a user reports a bad result, can it be replayed on a test model from what the tool recorded (references/architecture.md A5, run record)? If not, what is missing: the inputs, the settings, the versions.
+3. **Live-project safety.** Issued sheets (card 11), elements owned by other users (card 5), how a run is undone after Synchronize with Central (card 2, "Beyond Undo"), and what a second run does.
+4. **Inventive.** Which trade-off does the plan accept as unavoidable? Ask whether a Revit feature removes it instead of code: pinned elements as the fixed set, guide grids or fixed positions for alignment across sheets, family subcategories or view filters for what to show, a view template for the scale.
