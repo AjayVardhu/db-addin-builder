@@ -6,6 +6,7 @@ What is here:
   Settings        remember the last-used values of a tool, per user
   group_reasons   turn a long skip list into "reason - how many"
   count_text      "1 door" / "42 doors"
+  PreviewRow      one line of a preview list: element, value now, value after
 
 The parts that do not touch Revit (Settings, group_reasons, count_text, scope_options) run in any
 Python, so they can be tested outside Revit. Engine in Revit: IronPython 2.7 (pyRevit default).
@@ -22,6 +23,15 @@ MODEL = "Whole model"
 def count_text(count, singular, plural=None):
     """1 -> '1 door', 42 -> '42 doors'."""
     return "{} {}".format(count, singular if count == 1 else (plural or singular + "s"))
+
+
+class PreviewRow(object):
+    """One line of the preview in ui.xaml. The names are the ones the XAML binds to."""
+
+    def __init__(self, name, before, after):
+        self.name = name
+        self.before = before if before != "" else "(empty)"
+        self.after = after if after != "" else "(empty)"
 
 
 def scope_options(view_count, model_count, noun="element"):

@@ -14,6 +14,7 @@ Creates <out>/<Name>/ with one project that builds for Revit 2021 to 2027:
   ReportCommand.cs       reads only            WriteCommand.cs     one undo step, skip report
   PickCommand.cs         Esc handled           ModelessCommand.cs  window that stays open, external event
   Compat.cs, Tools.cs    year differences in one place; scope, worksharing, result report
+  Theme.cs, Theme.xaml   light and dark look of the add-in's windows, following Revit
   Properties/launchSettings.json   F5 in Visual Studio starts Revit under the debugger
   Install.cmd            installs a packaged build for the current user (see the Package target)
   Resources/*.png        placeholder icons
@@ -116,6 +117,10 @@ def main(argv=None):
             target.write_bytes(text.replace("\r\n", "\n").replace("\n", "\r\n").encode("ascii"))   # Windows line ends
         else:
             target.write_text(text, encoding="utf-8")
+
+    # The window look is one file for pyRevit and C#: light and dark colours and control styles.
+    theme = STARTER.parents[1] / "pyrevit" / "dbtheme.xaml"
+    (project / "Theme.xaml").write_text(theme.read_text(encoding="utf-8"), encoding="utf-8")
 
     for size in (32, 16):
         (project / "Resources" / ("icon%d.png" % size)).write_bytes(icon_png((40, 40, 40), size))

@@ -10,6 +10,8 @@ import json
 
 from pyrevit import DB, EXEC_PARAMS, UI, forms, revit
 
+import dbtheme
+
 TOOL_TITLE = "Set Comments"
 
 
@@ -43,6 +45,7 @@ class ApplyHandler(UI.IExternalEventHandler):
             return
         try:
             if not self.window.closed:
+                dbtheme.apply(self.window)                       # Revit's turn: follow a theme change
                 self.window.status_tb.Text = set_comments(uiapp, self.window.origin, self.pending)
         except Exception:
             if not self.window.closed:
@@ -102,6 +105,7 @@ def set_comments(uiapp, origin, value):
 class EditorWindow(forms.WPFWindow):
     def __init__(self, xaml_file, origin):
         forms.WPFWindow.__init__(self, xaml_file)
+        dbtheme.apply(self)
         self.origin = origin
         self.closed = False
         self.handler = ApplyHandler(self)

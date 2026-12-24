@@ -10,6 +10,7 @@
 from pyrevit import revit, DB, forms, script
 
 import dbcompat
+import dbtheme
 import dbui
 
 TOOL_TITLE = "__TITLE__"
@@ -71,6 +72,7 @@ class OptionsWindow(forms.WPFWindow):
 
     def __init__(self, xaml_file, rows, scope, start_value):
         forms.WPFWindow.__init__(self, xaml_file)
+        dbtheme.apply(self)                                 # Revit's light or dark look
         self.Title = TOOL_TITLE
         self.rows = rows
         self.accepted = False
@@ -90,16 +92,17 @@ class OptionsWindow(forms.WPFWindow):
         """Show what OK would do with the value typed so far."""
         new_value = self.value_tb.Text
         editable, skipped = plan(self.rows, new_value)
-        summary = "Will change: {}.  Will skip: {}.".format(len(editable), len(skipped))
-        for reason, count in dbui.group_reasons(skipped)[:3]:
-            summary += "\n  {} - {}".format(count, reason)
-        self.summary_tb.Text = summary
-        lines = ["{} [{}]:  '{}'  ->  '{}'".format(el.Name, dbcompat.id_value(el.Id), current, new_value)
-                 for el, _param, current in editable[:PREVIEW_ROWS]]
+        self.summary_tb.Text = "Will change: {}.  Will skip: {}.".format(len(editable), len(skipped))
+        reasons = ["{} - {}".format(count, reason) for reason, count in dbui.group_reasons(skipped)[:3]]
         if len(editable) > PREVIEW_ROWS:
-            lines.append("... and {} more".format(len(editable) - PREVIEW_ROWS))
-        self.preview_lb.ItemsSource = lines
-        self.ok_btn.IsEnabled = bool(editable)       # nothing to change: OK is off, Cancel still works
+            reasons.append("The list shows the first {}.".format(PREVIEW_ROWS))
+        self.reasons_tb.Text = "\n".join(reasons)
+        self.preview_lb.ItemsSource = [
+            dbui.PreviewRow("{} [{}]".format(el.Name, dbcompat.id_value(el.Id)), current, new_value)
+            for el, _param, current in editable[:PREVIEW_ROWS]]
+        # The button says what it will do. Nothing to change: it is off, Cancel still works.
+        self.ok_btn.Content = "Set on {}".format(dbui.count_text(len(editable), "element")) if editable else "Set"
+        self.ok_btn.IsEnabled = bool(editable)
 
     def ok_click(self, sender, args):
         self.value = self.value_tb.Text
