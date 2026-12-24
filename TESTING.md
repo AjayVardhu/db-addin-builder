@@ -258,6 +258,11 @@ Checked with the C# compiler and stand-in classes shaped like the documented Rev
 - `references/live-model.md`, Autodesk's server: from Autodesk's help and announcement. No run was made.
 - Not covered: Revit's own theme switch with a window open, the title bar, high contrast, pyRevit 7.2.0's own colours under this theme. Tests T1w, T4 and T7.
 
+### 24 Dec 2026 - the tick list, and windows used as a person would
+
+- `tests/ipy_flows.py`, IronPython 2.7.12 with real WPF on GitHub (Windows), outside Revit, with invented model data: `window_script.py` from start to end (typing, the main button, Cancel) and `dbpick.choose` (search, Check all, a click on a box, Space on several rows, a row that cannot be chosen, closing the window). pyRevit's `WPFWindow` is replaced by a class that loads the XAML with `wpf.LoadComponent`, as pyRevit does.
+- Not covered: Revit itself and pyRevit's own window class.
+
 ## Revit tests waiting for a session (Phase 2 and 3)
 
 The steps, with the expected result of each, are in `revit-tests/TEST-SESSION.md`. GitHub builds both downloads on every push: `MyTools-pyRevit-tests` (from `tools/make_test_extension.py`) and `DbTestAddin-Revit2024`.
