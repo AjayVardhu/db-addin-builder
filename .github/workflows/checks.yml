@@ -82,6 +82,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./ipy/net45/ipy.exe tests/ipy_windows.py ui-screenshots
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./ipy/net45/ipy.exe tests/ipy_flows.py ui-screenshots
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Print the pictures as text (only when the commit message says [pictures])
         if: contains(github.event.head_commit.message, '[pictures]')
         shell: pwsh

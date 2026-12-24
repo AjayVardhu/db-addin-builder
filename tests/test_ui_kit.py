@@ -93,6 +93,22 @@ def contrast(first, second):
     return (max(one, two) + 0.05) / (min(one, two) + 0.05)
 
 
+class PickList(unittest.TestCase):
+    def test_search_ticks_and_words(self):
+        import dbpick
+        rows = [dbpick.Row("Level 1", 1, "1:100"), dbpick.Row("Level 2", 2, note="Already on A-102", ticked=True),
+                dbpick.Row(u"Schnitt Geb\u00e4ude", 3, "1:50", ticked=True)]
+        self.assertEqual([r.ticked for r in rows], [False, False, True])     # a row with a note is never ticked
+        self.assertEqual([r.value for r in rows if dbpick.matches(r, "100 LEVEL")], [1])
+        self.assertEqual(len([r for r in rows if dbpick.matches(r, "  ")]), 3)
+        self.assertEqual(dbpick.status_text(rows, rows[:2]), "1 of 3 ticked (1 not shown by this search)")
+        dbpick.tick(rows, True)
+        self.assertEqual([r.value for r in rows if r.ticked], [1, 3])
+        self.assertEqual(dbpick.button_text("Place", 1, "view"), "Place 1 view")
+        self.assertEqual(dbpick.button_text("Place", 0, "view"), "Place")
+        self.assertEqual(dbpick.button_text("Delete", 2, "family", "families"), "Delete 2 families")
+
+
 class Look(unittest.TestCase):
     """dbtheme.xaml: the light and dark palettes, and the windows that use them."""
 
@@ -121,7 +137,7 @@ class Look(unittest.TestCase):
         import re
         theme = (ASSETS / "dbtheme.xaml").read_text(encoding="utf-8")
         known = set(re.findall(r'x:Key="(Db\.\w+)"', theme))
-        files = [ASSETS / name for name in ("dbtheme.xaml", "window.xaml", "modeless_ui.xaml", "panel_ui.xaml")]
+        files = [ASSETS / name for name in ("dbtheme.xaml", "dbpick.xaml", "window.xaml", "modeless_ui.xaml", "panel_ui.xaml")]
         for path in files:
             text = path.read_text(encoding="utf-8")
             used = set(re.findall(r"\{(?:Dynamic|Static)Resource (Db\.\w+)\}", text))
@@ -302,7 +318,7 @@ class Generator(unittest.TestCase):
             for name in ("script.py", "ui.xaml", "bundle.yaml", "icon.png", "icon.dark.png"):
                 self.assertTrue((button / name).is_file(), name)
             self.assertIn('TOOL_TITLE = "Set Fire Rating"', (button / "script.py").read_text(encoding="utf-8"))
-            for helper in ("dbcompat.py", "dbui.py", "dbcsv.py", "dbtheme.py", "dbtheme.xaml"):
+            for helper in ("dbcompat.py", "dbui.py", "dbcsv.py", "dbtheme.py", "dbtheme.xaml", "dbpick.py", "dbpick.xaml"):
                 self.assertTrue((base / "lib" / helper).is_file(), helper)
             self.assertEqual(db_check.main([tmp]), 0)
             # read and write buttons get no ui.xaml

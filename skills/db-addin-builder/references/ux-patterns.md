@@ -91,6 +91,7 @@ Do not rewrite them.
 |---|---|---|
 | 1. Scope question | `dbui.choose_scope(title, category=None, noun="element")` in `lib/dbui.py` | `Tools.Targets(uidoc, title, out scope, category, noun)` in the starter's `Tools.cs` |
 | 2. Options dialog | `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind window` creates `script.py` and `ui.xaml`, with the theme in `lib/` | Build it like the starter's `ModelessCommand.cs` window, shown with `ShowDialog()` from inside `Execute` so that it is modal and needs no external event; `Theme.Apply(this)` gives it the look |
+| A searchable tick list (sheets, views, types, families) | `dbpick.choose(title, rows, verb="Place", noun="view")` in `lib/dbpick.py`: search, Check all and Check none for what is shown, Space for several rows, a reason on rows that cannot be chosen, and a button that counts ("Place 12 views"). Returns the chosen values, or `None` on Cancel | Build it from the names in `Theme.xaml`, with the layout of `dbpick.xaml` |
 | 3. Confirmation | `forms.alert(..., yes=True, no=True)` as in `write_script.py` | `TaskDialog` as in `WriteCommand.cs` |
 | 4. Result | `output.print_table` with `output.linkify`, and `dbui.group_reasons(skipped)` | `Tools.Report(title, headline, skipped)` |
 | Remembered values | `dbui.Settings("<tool name>")`, a small file per user in `%APPDATA%\MyRevitTools` | A per-user file under `%APPDATA%`: references/architecture.md A5 |

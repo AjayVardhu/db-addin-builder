@@ -2,6 +2,11 @@
 
 All notable changes to db.Addin Builder. Dates are when the change reached `main`. Evidence levels for every card are in [TESTING.md](TESTING.md); this file lists what changed, not what is proven.
 
+## Unreleased
+
+- **A searchable tick list** (`lib/dbpick.py`, `dbpick.xaml`): one call for the screen most tools need, choosing sheets, views, types or families. Search in any word order, Check all and Check none for the rows shown, Space ticks several rows, rows that cannot be chosen say why, hidden ticks are reported, and the button counts ("Place 12 views"). Light and dark.
+- The dialog and the tick list are used on every push as a person would use them: real WPF and IronPython 2.7.12 with invented model data (`tests/ipy_flows.py`).
+
 ## 0.8.1 - 24 December 2026
 
 Views on sheets and a stronger plan review, from a review of a view-placement tool (db.ViewPlacer) that found these points outside the skill's pages:
