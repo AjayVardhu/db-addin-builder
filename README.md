@@ -166,7 +166,7 @@ The next Revit 2024 session is written step by step in [revit-tests/TEST-SESSION
 
 **Revit testers are wanted for 2025, 2026 and 2027**, and for 2021 to 2023. Pick one card, run its Verify step on a copy of a model (most take 5 minutes) and send the [card test form](https://github.com/AjayVardhu/db-addin-builder/issues/new?template=card_test.yml). Each result goes into [TESTING.md](TESTING.md) under your name. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-**Roadmap:** 0.8.1 (this release) adds the views and sheets card, a light and dark theme for every window, safe use of AI in the live model and a stronger plan review; 0.9 records the Revit 2024 test session; 1.0 has every card Ran in Revit 2024 and confirmed in another year by an outside tester. See the [changelog](CHANGELOG.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
+**Roadmap:** 0.8.1 (this release) adds the views and sheets card, a light and dark theme for every window, safe use of AI in the live model and a stronger plan review; 0.9 adds more ready screens, starting with a searchable tick list; 1.0 has every card run in Revit by at least one person, with each tester named. See the [changelog](CHANGELOG.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Security, license and scope
 
