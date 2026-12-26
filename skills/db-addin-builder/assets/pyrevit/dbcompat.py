@@ -78,8 +78,15 @@ def model_key(doc):
 
 def name_of(element):
     """The name of any element. element.Name cannot be read in IronPython on types, rooms and some other
-    classes (AttributeError: Name); this works on all of them."""
+    classes (AttributeError: Name); this works on all of them. On a room it gives "Office 1.01", name and
+    number: use room_name(room) to search or change the name."""
     return DB.Element.Name.GetValue(element)
+
+
+def room_name(room):
+    """The name of a room without its number."""
+    param = room.get_Parameter(DB.BuiltInParameter.ROOM_NAME)
+    return (param.AsString() or u"") if param else u""
 
 
 def find_param(element, key):

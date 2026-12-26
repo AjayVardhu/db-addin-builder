@@ -139,7 +139,8 @@ class Settings(object):
 def choose_scope(title, category=None, noun="element"):
     """What to work on. Returns (elements, scope words), or (None, None) when the user backs out.
 
-    With a selection: the selection (only the given category, when one is given).
+    category: one DB.BuiltInCategory, or a list of them for "all doors and windows".
+    With a selection: the selection (only the given categories, when given).
     With no selection: the user chooses - pick now, active view, or whole model - and each choice
     shows how many elements it holds. Whole model is offered only when a category is given.
     Do every pick before the transaction starts (card 9), so call this first.
@@ -147,12 +148,13 @@ def choose_scope(title, category=None, noun="element"):
     from pyrevit import revit, DB, forms
 
     doc = revit.doc
+    categories = [] if category is None else list(category) if isinstance(category, (list, tuple)) else [category]
+    wanted = [DB.ElementId(one) for one in categories]
 
     def keep(elements):
-        if category is None:
+        if not wanted:
             return list(elements)
-        wanted = DB.ElementId(category)
-        return [el for el in elements if el.Category and el.Category.Id == wanted]
+        return [el for el in elements if el.Category and el.Category.Id in wanted]
 
     selected = list(revit.get_selection().elements)
     if selected:
@@ -162,13 +164,16 @@ def choose_scope(title, category=None, noun="element"):
         return kept, words
 
     def collect(view_id=None):
-        collector = DB.FilteredElementCollector(doc, view_id) if view_id else DB.FilteredElementCollector(doc)
-        if category is not None:
-            collector = collector.OfCategory(category)
-        return list(collector.WhereElementIsNotElementType())
+        found = []
+        for one in categories or [None]:                # one collector for each category
+            collector = DB.FilteredElementCollector(doc, view_id) if view_id else DB.FilteredElementCollector(doc)
+            if one is not None:
+                collector = collector.OfCategory(one)
+            found.extend(collector.WhereElementIsNotElementType())
+        return found
 
     in_view = collect(doc.ActiveView.Id)
-    in_model = collect() if category is not None else None
+    in_model = collect() if categories else None
     options = scope_options(len(in_view), None if in_model is None else len(in_model), noun)
     labels = dict(options)
     choice = forms.CommandSwitchWindow.show(
