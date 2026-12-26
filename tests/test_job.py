@@ -1,7 +1,6 @@
-"""lib/dbjob.py and lib/dbxl.py, and the examples of references/quick-build.md run as they are printed there,
+"""lib/dbjob.py and lib/dbxl.py, and every job starter run as the generator writes it,
 against a stand-in for Revit that really rolls back. None of this is a test inside Revit."""
 import copy
-import re
 import sys
 import tempfile
 import unittest
@@ -17,7 +16,10 @@ import dbjob  # noqa: E402
 import dbxl  # noqa: E402
 import dbui  # noqa: E402
 
-EXAMPLES = re.findall(r"```python\n(.*?)```", (SKILL / "references" / "quick-build.md").read_text(encoding="utf-8"), re.S)
+STARTERS = SKILL / "assets" / "pyrevit"
+RENAME, NUMBER, SHEETS, SET, REPORT = (
+    (STARTERS / ("job_%s.py" % kind)).read_text(encoding="utf-8").replace("__TITLE__", "Job")
+    for kind in ("rename", "number", "sheets", "set", "report"))
 
 
 class Stop(Exception):
@@ -242,6 +244,49 @@ class Collector(object):
         return iter(self.found)
 
 
+class Report(unittest.TestCase):
+    def test_tables_links_and_a_check_that_fails(self):
+        import dbreport
+        printed = []
+        output = N(set_title=lambda t: None, print_md=printed.append,
+                   print_table=lambda rows, columns: printed.append((columns, rows)),
+                   linkify=lambda ids, title=None: title or "link %s" % ids)
+        fake = {"pyrevit": ModuleType("pyrevit"), "dbcompat": ModuleType("dbcompat")}
+        fake["dbcompat"].environment_note = lambda: ""
+        fake["pyrevit"].__dict__.update(
+            revit=N(doc=N(IsFamilyDocument=False, IsWorkshared=True, Title="A_1")), forms=None,
+            script=N(get_output=lambda: output, get_logger=lambda: N(debug=lambda t: None)))
+        with patch.dict(sys.modules, fake):
+            dbreport.show("Health", [("Many", ["Name"], lambda: [("a|b", list(range(60))), ("c", 7), ("d", None)]),
+                                     ("Bad", ["Name"], lambda: 1 // 0), ("None", ["Name"], lambda: [])])
+        self.assertIn((["Check", "Found"], [["Many", 3], ["Bad", "Could not check"], ["None", 0]]), printed)
+        self.assertIn((["Name", "Select"], [["a&#124;b", "Select 50 of 60"], ["c", "link 7"], ["d", ""]]), printed)
+        self.assertIn("None found.", printed)
+
+
+class Finish(unittest.TestCase):
+    def test_every_kind_is_clean_and_packed(self):
+        import contextlib
+        import io
+        import zipfile
+        import db_finish
+        import db_new_pyrevit
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()) as out:
+            for kind in db_new_pyrevit.JOBS:
+                db_new_pyrevit.main(["--out", tmp, "--button", "Tool " + kind, "--kind", kind])
+            self.assertEqual(db_finish.main([tmp]), 0)
+            names = zipfile.ZipFile(str(Path(tmp) / "MyTools.zip")).namelist()
+            self.assertIn("MyTools.extension/lib/dbjob.xaml", names)
+            script = Path(tmp) / "MyTools.extension/MyTools.tab/Tools.panel/Tool set.pushbutton/script.py"
+            self.assertNotIn("__", script.read_text(encoding="utf-8").replace("__init__", ""))
+            script.write_text("from pyrevit import DB\nt = DB.Transaction(doc, f'x')\n", encoding="utf-8")
+            (Path(tmp) / "MyTools.zip").unlink()
+            self.assertEqual(db_finish.main([tmp]), 1)
+            self.assertFalse((Path(tmp) / "MyTools.zip").exists())
+        self.assertIn("0 error(s), 0 warning(s), 0 note(s)", out.getvalue())
+        self.assertIn("dbjob.run(TITLE", out.getvalue())
+
+
 class Run(unittest.TestCase):
     def setUp(self):
         self.doc = Doc()
@@ -313,7 +358,7 @@ class Run(unittest.TestCase):
         for p in patches:
             p.start()
         try:
-            exec(compile(code, "quick-build.md", "exec"), {"__name__": "__main__"})
+            exec(compile(code, "starter", "exec"), {"__name__": "__main__"})
         except Stop:
             pass
         finally:
@@ -324,7 +369,7 @@ class Run(unittest.TestCase):
         a, b, c = (View(self.doc, i, n) for i, n in ((1, "Level 1"), (2, "Level 2"), (3, "{3D}")))
         template = View(self.doc, 4, "Level T")
         template.IsTemplate = True
-        self.go(EXAMPLES[0], {"find": "level", "replace": "L", "prefix": "A-", "case": False})
+        self.go(RENAME, {"find": "level", "replace": "L", "prefix": "A-", "case": False})
         self.assertEqual([v.Name for v in (a, b, c, template)], ["A-L 1", "A-L 2", "{3D}", "Level T"])
         self.assertEqual(self.results[0][0], "Renamed 2 views. Skipped 1.")
         self.assertIn("does not allow", self.results[0][1][0][1])
@@ -340,27 +385,59 @@ class Run(unittest.TestCase):
                 raise ValueError("no")
             real(prop, element, text)
         with patch.object(NameValue, "__set__", strict):
-            self.go(EXAMPLES[0], {"prefix": "X-"})
+            self.go(RENAME, {"prefix": "X-"})
         self.assertEqual([a.Name, b.Name], ["one", "X-two"])
         self.assertEqual(self.results[0][:2], ("Renamed 1 view. Skipped 1.", [("one", "Revit refused 'X-one'")]))
 
     def test_number_doors(self):
         doors = [Door(self.doc, i, "Door", mark=m) for i, m in enumerate(["D-101", "", None, "D-103A", " ", ""], 1)]
         doors[4].GroupId = Id(77)
-        self.go(EXAMPLES[1], scope=doors)
+        self.go(NUMBER, scope=doors)
         self.assertEqual([d.data["mark"] for d in doors], ["D-101", "D-104", "D-105", "D-103A", " ", "D-106"])
         self.assertEqual(self.results[0][:2], ("Numbered 3 doors. Skipped 1.", [("Door [5]", "In a group - edit the group")]))
         doors[1].data["mark"] = ""
-        self.go(EXAMPLES[1], {"gaps": True}, scope=doors)
+        self.go(NUMBER, {"gaps": True}, scope=doors)
         self.assertEqual(doors[1].data["mark"], "D-102")
         doors[1].data["mark"] = ""
         with self.assertRaises(dbjob.Problem):
-            self.go(EXAMPLES[1], {"start": "abc"}, scope=doors)
+            self.go(NUMBER, {"start": "abc"}, scope=doors)
+
+    def test_nothing_in_the_scope(self):
+        for code in (NUMBER, SET):
+            self.go(code, scope=[])
+            self.assertIn("in the selection", self.alerts[-1])
+
+    def test_set_a_parameter(self):
+        doors = [Door(self.doc, i, "Door", comments=c) for i, c in enumerate(["", "Done"], 1)]
+        self.go(SET, {"value": "Done"}, scope=doors)
+        self.assertEqual([d.data["comments"] for d in doors], ["Done", "Done"])
+        self.assertEqual(self.results[0][0], "Changed 1 door. Skipped 0.".replace("door", "element"))
+
+    def test_a_name_with_braces_survives_a_refusal(self):
+        """{3D} cannot be typed again, so an item only gets a temporary name when another one needs its name."""
+        view, other = View(self.doc, 1, "{3D}"), View(self.doc, 2, "b")
+        real = NameValue.__set__
+
+        def strict(prop, element, text):
+            if set(text) & set("{}!"):
+                raise ValueError("no")
+            real(prop, element, text)
+        with patch.object(NameValue, "__set__", strict):
+            self.go(RENAME, {"find": "{3D}", "replace": "x!", "prefix": ""})
+        self.assertEqual([view.Name, other.Name], ["{3D}", "b"])
+        self.assertIn("Revit refused", self.results[0][1][0][1])
+
+    def test_swapped_names(self):
+        a, b = View(self.doc, 1, "A-"), View(self.doc, 2, "A-A-")
+        code = RENAME.replace("dbjob.run(", "swap = {'A-': 'A-A-', 'A-A-': 'A-'}\ndbjob.run(").replace(
+            "TITLE, views, plan,", "TITLE, views, lambda items, values: [swap[v.Name] for v in items],")
+        self.go(code)
+        self.assertEqual([a.Name, b.Name], ["A-A-", "A-"])
 
     def test_workshared_doors(self):
         self.doc.IsWorkshared, self.other, self.taken = True, (1,), (2,)
         doors = [Door(self.doc, i, "Door", mark="") for i in (1, 2, 3)]
-        self.go(EXAMPLES[1], scope=doors)
+        self.go(NUMBER, scope=doors)
         self.assertEqual([d.data["mark"] for d in doors], ["", "", "D-102"])
         self.assertEqual(self.results[0][1], [("Door [1]", "Owned by Ana"), ("Door [2]", "Could not be borrowed")])
         self.assertIn("Synchronize", self.results[0][2])
@@ -372,13 +449,13 @@ class Run(unittest.TestCase):
             self.path = str(Path(tmp) / "list.csv")
             Path(self.path).write_text("Sheet Number,Sheet Name\na-1,X\nA-2,Plan\nA-2,Twice\nA-3,\nA-4,Bad{\n001,Roof\n",
                                        encoding="utf-8-sig")
-            self.go(EXAMPLES[2])
+            self.go(SHEETS)
         made = [(e.SheetNumber, e.Name) for e in self.doc.elements if isinstance(e, Sheet)]
         self.assertEqual(made, [("A-1", "Old"), ("A-2", "Plan"), ("001", "Roof")])
         self.assertEqual(self.results[0][0], "Created 2 sheets. Skipped 4.")
         self.assertEqual(len(self.selected), 2)
         self.path = __file__ + ".missing.xlsx"
-        self.go(EXAMPLES[2])
+        self.go(SHEETS)
         self.assertIn("could not be read", self.alerts[-1])
 
     def job(self, **options):

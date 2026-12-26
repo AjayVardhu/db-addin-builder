@@ -18,7 +18,6 @@ dbjob.Skip("reason"). Raise dbjob.Problem("Type a whole number.") when an input 
 write(item, new) changes or creates one thing. Return False when Revit refused it, or the new element
 when it creates one. An error in write undoes that item only and lists it as skipped.
 
-Examples for rename, renumber, create from Excel: references/quick-build.md.
 The layout is dbjob.xaml. Engine: IronPython 2.7 (pyRevit default).
 """
 import os
@@ -100,6 +99,14 @@ def settle(old, new, groups=None, others=()):
             return result
         for i in clash:
             result[i] = Skip(u"'{}' is already used".format(result[i]))
+
+
+def names_in_the_way(todo, old, groups):
+    """The items whose present name another item is about to take. todo: [(index, new name), ...]"""
+    wanted = {}
+    for i, new in todo:
+        wanted.setdefault((groups[i], folded(new)), set()).add(i)
+    return set(i for i, _new in todo if wanted.get((groups[i], folded(old[i])), set()) - set([i]))
 
 
 def is_change(entry):
@@ -360,6 +367,7 @@ def run(title, items, plan, write, old=None, name=None, noun="element", plural=N
             todo = free
 
     changed, made = [], []
+    waiting = names_in_the_way(todo, before, groups) if unique else set()
 
     def one(pair):
         i, new = pair
@@ -375,7 +383,7 @@ def run(title, items, plan, write, old=None, name=None, noun="element", plural=N
             script.get_logger().debug(u"{}".format(error))
             if part.HasStarted() and not part.HasEnded():
                 part.RollBack()
-            if unique:                          # still has its first, temporary name: give the old one back
+            if i in waiting:                    # still has its temporary name: give the old one back
                 write(items[i], before[i])      # an error here undoes the whole run
             skipped.append((i, u"Revit refused '{}'".format(new)))
             return
@@ -391,9 +399,8 @@ def run(title, items, plan, write, old=None, name=None, noun="element", plural=N
         options = transaction.GetFailureHandlingOptions()
         options.SetFailuresPreprocessor(collector)
         transaction.SetFailureHandlingOptions(options)
-        if unique:                              # so one element can take a name another one gives up
-            for i, _new in todo:
-                write(items[i], u"{}{}".format(TEMP, dbcompat.id_value(items[i].Id)))
+        for i in waiting:                       # so another element can take the name this one gives up
+            write(items[i], u"{}{}".format(TEMP, dbcompat.id_value(items[i].Id)))
         finished = dbprogress.run(title, todo, one, noun=noun, plural=plural)
         if finished and changed:
             kept = transaction.Commit() == DB.TransactionStatus.Committed

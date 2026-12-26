@@ -363,7 +363,7 @@ class Generator(unittest.TestCase):
             self.assertIn('TOOL_TITLE = "Set Fire Rating"', (button / "script.py").read_text(encoding="utf-8"))
             for helper in ("dbcompat.py", "dbui.py", "dbcsv.py", "dbtheme.py", "dbtheme.xaml", "dbpick.py", "dbpick.xaml",
                            "dbprogress.py", "dbprogress.xaml", "dbresult.py", "dbresult.xaml",
-                           "dbjob.py", "dbjob.xaml", "dbxl.py"):
+                           "dbjob.py", "dbjob.xaml", "dbxl.py", "dbreport.py"):
                 self.assertTrue((base / "lib" / helper).is_file(), helper)
             self.assertEqual(db_check.main([tmp]), 0)
             # read and write buttons get no ui.xaml

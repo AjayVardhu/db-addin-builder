@@ -8,17 +8,22 @@ Copies tested starter files instead of writing them from scratch. Standard libra
   python db_new_pyrevit.py --out <folder> --button "Mark Checked" --kind write \
       --extension MyTools --tab MyTools --panel QA --author "Your Name"
 
---kind job    many items, one new value each: rename, number, set, create from a list. Inputs, preview,
-              progress, one undo step and the result are ready; you write three short functions
---kind read   a tool that reports and never changes the model (start here)
---kind write  a tool that changes a parameter: one undo step, skip report, confirmation
---kind window a tool with its own dialog: scope, one input, preview, OK and Cancel, then the
-              same safe write. The dialog remembers the last value.
+Many items, one new value each (inputs, preview, progress, one Undo step and result are ready):
+--kind rename  find and replace plus prefix, on the views the user ticks
+--kind number  the next free numbers, on doors without a Mark
+--kind sheets  create sheets from an Excel or CSV list
+--kind set     one value for a parameter of the chosen elements
+Reports and other tools:
+--kind report  a read-only report with several checks
+--kind read    a read-only list for one check
+--kind write   a fixed change to one parameter
+--kind window  a tool with your own dialog (ui.xaml)
+For the first five the new script is printed, ready to edit.
 
 Creates <out>/<Extension>.extension/<Tab>.tab/<Panel>.panel/<Button>.pushbutton/
 with script.py, bundle.yaml, icon.png, icon.dark.png (and ui.xaml for --kind window), and
 the shared helpers in lib/ at the extension root: dbcompat, dbui, dbcsv, dbtheme, dbpick, dbprogress,
-dbresult, dbjob and dbxl (.py, with a .xaml for each one that draws).
+dbresult, dbjob, dbreport and dbxl (.py, with a .xaml for each one that draws).
 An existing button folder is never overwritten.
 """
 import argparse
@@ -28,6 +33,12 @@ import sys
 import zlib
 from pathlib import Path
 
+JOBS = ("rename", "number", "sheets", "set", "report")
+TOOLTIPS = {
+    "rename": "Finds and replaces text in the names of the views you tick, with an optional prefix.",
+    "number": "Gives every door without a Mark the next free number.",
+    "sheets": "Creates sheets from an Excel or CSV list with the title block you choose.",
+    "report": "Checks the model and lists what it finds. Reads only; the model is not changed."}
 ASSETS = Path(__file__).resolve().parents[1] / "assets" / "pyrevit"
 
 
@@ -61,7 +72,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Create a pyRevit button from db.Addin Builder starters.")
     parser.add_argument("--out", required=True, help="folder that will hold the .extension folder")
     parser.add_argument("--button", required=True, help='button name, for example "Door Audit"')
-    parser.add_argument("--kind", choices=("job", "read", "write", "window"), default="read")
+    parser.add_argument("--kind", choices=JOBS + ("read", "write", "window"), default="read")
     parser.add_argument("--extension", default="MyTools")
     parser.add_argument("--tab", default=None, help="ribbon tab name (default: the extension name)")
     parser.add_argument("--panel", default="Tools")
@@ -73,10 +84,10 @@ def main(argv=None):
     extension = safe(args.extension)
     tab = safe(args.tab or args.extension)
     panel = safe(args.panel)
-    tooltip = args.tooltip or (
+    tooltip = args.tooltip or TOOLTIPS.get(args.kind) or (
         "Lists elements with an empty parameter. Reads only; the model is not changed." if args.kind == "read"
         else "Sets a text parameter on the selected elements. One undo step. Reports what was skipped."
-        if args.kind in ("write", "job")
+        if args.kind in ("write", "set")
         else "Opens a dialog to set a text parameter on the selected elements, with a preview. One undo step.")
 
     ext_dir = Path(args.out) / (extension + ".extension")
@@ -88,7 +99,8 @@ def main(argv=None):
     def quoted(text):
         return text.replace("\\", "\\\\").replace('"', '\\"')
 
-    template = (ASSETS / (args.kind + "_script.py")).read_text(encoding="utf-8")
+    source = "job_%s.py" % args.kind if args.kind in JOBS else args.kind + "_script.py"
+    template = (ASSETS / source).read_text(encoding="utf-8")
     script_text = template.replace("__TITLE__", quoted(button)).replace("__TOOLTIP__", tooltip.replace('"""', "'''"))
     (button_dir / "script.py").write_text(script_text, encoding="utf-8")
 
@@ -107,18 +119,15 @@ def main(argv=None):
     lib.mkdir(exist_ok=True)
     for helper in ("dbcompat.py", "dbui.py", "dbcsv.py", "dbtheme.py", "dbtheme.xaml",
                    "dbpick.py", "dbpick.xaml", "dbprogress.py", "dbprogress.xaml",
-                   "dbresult.py", "dbresult.xaml", "dbjob.py", "dbjob.xaml", "dbxl.py"):      # shared helpers; an existing copy is kept
+                   "dbresult.py", "dbresult.xaml", "dbjob.py", "dbjob.xaml", "dbxl.py", "dbreport.py"):      # shared helpers; an existing copy is kept
         if not (lib / helper).exists():
             (lib / helper).write_text((ASSETS / helper).read_text(encoding="utf-8"), encoding="utf-8")
 
-    print("Created %s" % button_dir)
-    print("")
-    print("Next steps in Revit:")
-    print("  1. pyRevit tab > Settings > Custom Extension Directories > add: %s" % Path(args.out).resolve())
-    print("  2. Save Settings and Reload. A '%s' tab appears with the '%s' button." % (tab, button))
-    print("  3. Try it on a copy of a model first.")
-    print("")
-    print("To change the tool, edit: %s" % (button_dir / "script.py"))
+    print("Created %s" % (button_dir / "script.py"))
+    if args.kind in JOBS:
+        print("It is a complete tool: change only what the request needs. lib/ needs no change and no reading.")
+        print("\n" + script_text)
+    print("When the script is ready:  python %s \"%s\"" % (Path(__file__).with_name("db_finish.py"), args.out))
     return 0
 
 

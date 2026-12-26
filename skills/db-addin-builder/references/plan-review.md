@@ -52,7 +52,7 @@ Mark every finding with where it came from, so the reader knows how much weight 
 
 - `[skill: <page>]` - a rule on a page of this skill, named (`[skill: views-and-sheets]`). Say the page's status when it matters.
 - `[probe]` - you ran something: the prototype's tests, an edge-case probe, the safety check. Say what ran.
-- `[general knowledge]` - your own knowledge of Revit or software, not on a page here. Check it against the documentation for the target year before the user builds on it (SKILL.md section 7).
+- `[general knowledge]` - your own knowledge of Revit or software, not on a page here. Check it against the documentation for the target year before the user builds on it (references/scope.md).
 
 ## Two formats
 

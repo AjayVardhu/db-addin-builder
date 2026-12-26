@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """__TOOLTIP__"""
-# db.Addin Builder job starter. Engine: IronPython 2.7 (pyRevit default). Say what the tool is about here;
-# lib/dbjob.py does the window, preview, borrowing, progress with Cancel, one Undo step and the result.
-from pyrevit import DB, script
+# db.Addin Builder job starter. Engine: IronPython 2.7 (pyRevit default). lib/dbjob.py does the rest: tick list,
+# preview, borrowing, progress with Cancel, one Undo step, warnings, result.
+# For another parameter: change old(), plan() and write(). A copy reads the source parameter in plan().
+from pyrevit import DB, forms, script
 
 import dbjob
 import dbui
@@ -25,7 +26,9 @@ def write(element, new):
     return element.get_Parameter(COMMENTS).Set(new)
 
 
-elements, _scope = dbui.choose_scope(TITLE)          # the selection, or the user chooses
+elements, scope = dbui.choose_scope(TITLE)          # the selection, or the user chooses
 if elements is None:
     script.exit()
+if not elements:
+    forms.alert("There is nothing in the {}.".format(scope), title=TITLE, exitscript=True)
 dbjob.run(TITLE, elements, plan, write, old=old, verb="Change", inputs=[dbjob.Text("value", "New Comments")])
