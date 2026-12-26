@@ -194,7 +194,7 @@ Tick list, inputs that remember the last value, a preview on every key press, a 
 - **Project parameters:** `dbcompat.find_param(element, "Fire Rating")`. Return `dbjob.Skip("Has no 'Fire Rating'")` when it is missing, `dbjob.Skip("Read-only")` when `param.IsReadOnly`.
 - **A number or length target:** `write` returns `param.SetValueString(new)`, which reads the text in the project's units (card 3, `references/units.md`).
 - **The room of a door or window:** `door.get_ToRoom(phase)` and `door.get_FromRoom(phase)`, one of the phases in `doc.Phases`; `door.ToRoom` uses the last phase, where there may be no rooms. Both are `None` outside, and the call raises when the door does not exist in that phase. Revit sets To and From from how the family was built, and a user can swap them in a schedule. Rooms in a linked model are not found.
-- **Names:** read with `dbcompat.name_of(element)`; `.Name` fails in IronPython on types and rooms. `dbjob.valid_name(new)` returns a Skip for an empty name or a character Revit forbids (`{3D}` has two), otherwise `None`. Two views of the same type cannot share a name.
+- **Names:** read with `dbcompat.name_of(element)`; `.Name` fails in IronPython on types and rooms. On a room it gives name and number together ("Office 1.01"); for the name alone read `BuiltInParameter.ROOM_NAME`. `dbjob.valid_name(new)` returns a Skip for an empty name or a character Revit forbids (`{3D}` has two), otherwise `None`. Two views of the same type cannot share a name.
 - **Levels from a list:** `level = DB.Level.Create(doc, feet)`, then `level.Name` and `level.Elevation = feet`: `Elevation` is the height shown on the level head, counted from the project or the shared origin as the level type's Elevation Base says, so setting it makes the head read what the list says. Ask whether the list holds heights from zero or floor to floor; with nobody to ask, take heights from zero and say so. A new level has no plan: `DB.ViewPlan.Create(doc, floor_plan_type_id, level.Id)`, with a `DB.ViewFamilyType` whose `ViewFamily` is `DB.ViewFamily.FloorPlan`. Its name must be free too: compare with the names of the floor plans in the model before `run`, and skip the row.
 - **A number in a stated unit:** `DB.UnitUtils.ConvertToInternalUnits(float(text), DB.UnitTypeId.Millimeters)`; `raise dbjob.Problem` or Skip when `float` fails.
 - **Lists:** `dbxl.read_table(path, {"key": ["Heading", "Other heading"]})`. A heading matches when it is equal without regard to case and spaces, in the first 20 rows. `row["key"]` is text (3200, not 3200.0), `row.line` the row in Excel, `row.problem` why it cannot be trusted. Tell the user: format number columns as Text, because Excel stores `001` as 1 and `1.10` as 1.1; hidden rows are read too. pyRevit 4.8 to 7.2 ships xlrd 1.1.0, which reads .xlsx.
@@ -5023,16 +5023,18 @@ The model has 12 doors (empty, duplicate and "None" Marks; one each in a group, 
 |---|---|
 | Revit kept nothing, and the tool still says ... | Check that `Commit()` returned `Committed` before the result (references/transactions.md) |
 | It writes to elements a colleague owns or has changed | Check and borrow first, skip with a reason (references/worksharing.md) |
-| The user backed out, and the tool changed the model all the same | Test the answer of the dialog for `None` or `False` before the transaction (references/picking.md) |
+| The user backed out, and the tool wrote 'None1' into the model, or changed it all the same | Test the answer of the dialog for `None` or `False` before the transaction (references/picking.md) |
 | One click makes several entries in the Undo list | One transaction, or a group with `Assimilate()` (references/transactions.md) |
 | It changes an element that is in a group, demolished, nested ... | Skip it with a reason, or say in the result that this is wanted (references/model-traps.md) |
 | After the error the model stays half changed | One transaction around the loop, rolled back on an error |
 | The script stops with an error | The line is named. If the error is one Revit would not give, the stand-in is wrong: say so and check in Revit |
+| `Set(...)` on a parameter that stores another type | Give text for a text, `float(...)` for a length, an ElementId for an element, and look at what `Set` returns |
 | Not rehearsed from line N | The stand-in lacks that member. Everything before it was rehearsed; read the rest yourself |
 
 ## Limits
 
-- pyRevit scripts only, and no geometry operations, families or exports.
+- pyRevit scripts only. It knows parameters, names, types, views, sheets, viewports, selection, deleting and moving best. Tags, dimensions, filters, schedules, floors, geometry, families and exports end in "not rehearsed".
+- It runs on Python 3 and translates the usual Python 2 forms. What it cannot translate is "not rehearsed", never an error of your script.
 - A window that stays open is played too: its clicks come outside Revit's turn, so a transaction started there fails as in Revit, and an `ExternalEvent` runs after the click. One click on the main button, then the window is closed.
 - Windows from XAML: names, texts, ticks, lists and handlers work; the drawing does not. The main button needs `IsDefault="True"`.
 - A small model says nothing about speed.

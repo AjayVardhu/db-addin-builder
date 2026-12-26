@@ -17,6 +17,7 @@ import db_rehearse
 
 def main(argv=None):
     args = sys.argv[1:] if argv is None else argv
+    db_api.any_console()
     rehearsal = "--no-rehearsal" not in args
     args = [a for a in args if a != "--no-rehearsal"]
     if len(args) != 1 or args[0].startswith("-"):

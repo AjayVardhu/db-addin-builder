@@ -25,6 +25,7 @@ import db_api
 import db_model
 from db_model import NotRehearsed, World
 
+LIBRARY = os.path.normcase(os.path.dirname(os.__file__))
 TOUCH_WORDS = {"group": "is in a group", "option": "is in a secondary design option", "demolished": "is demolished",
                "nested": "is nested in another family", "issued": "is a sheet that was already issued", "unplaced": "is a room with no place"}
 
@@ -56,7 +57,7 @@ def shown(value):
 def line_of(error, script):
     """The deepest line of the tool's own code in an error."""
     lines = [f for f in traceback.extract_tb(error.__traceback__) if os.path.basename(f.filename) not in ("db_model.py", "db_api.py")
-             and not f.filename.startswith(("<", sys.base_prefix + os.sep + "lib"))]
+             and not f.filename.startswith("<") and not os.path.normcase(f.filename).startswith(LIBRARY)]
     if not lines:
         return ""
     own = [f for f in lines if os.path.abspath(f.filename) == script] or lines
@@ -88,8 +89,12 @@ def judge(run, normal, add):
         return
     if run.problem is not None:
         clean = w.fail_at and not run.changed and not run.left_open
-        add("WARN" if clean else "ERROR", "the script stops with an error at %s: %s: %s%s" % (
-            run.where, type(run.problem).__name__, str(run.problem).rstrip("."), ". Everything is undone, and the user sees only a Python error" if clean else ""))
+        bare = w.empty and not run.changed and not run.left_open
+        add("WARN" if clean or bare else "ERROR", "the script stops with an error at %s: %s: %s%s" % (
+            run.where, type(run.problem).__name__, str(run.problem).rstrip("."), ". Everything is undone, and the user sees only a Python error" if clean else ". Say in a sentence what the model lacks" if bare else ""))
+    for line, name, storage, given in w.ignored[:1]:
+        add("ERROR", "line %d: Set(%s) on '%s', which stores %s. Set is for a value of the parameter's own type; Revit returns False, "
+            "nothing changes, and the script does not look%s" % (line, given, name, storage, ". It then says: \"%s\"" % w.told[-1][1][:80] if w.told else ""))
     if run.left_open:
         add("ERROR", "the transaction '%s' is left open. Revit undoes it and shows the user a warning." % run.left_open[0])
     if run.problem is not None and run.changed and w.fail_at:
@@ -98,8 +103,12 @@ def judge(run, normal, add):
         add("ERROR", "one click makes %d entries in the Undo list (%s). Use one Transaction, or a TransactionGroup with Assimilate()." % (
             len(w.undo), ", ".join(w.undo[:3])))
     if w.cancelled and w.commits > w.cancel_mark:
-        add("WARN" if w.cancel_soft else "ERROR", "the user %s, and the tool changed the model all the same (%d changes)" % (
-            "answered No" if w.cancel_soft else "backed out", len(run.changed)))
+        none = [c for c in run.changed if "None" in str(c[3]) and "None" not in str(c[2])]
+        if none:
+            add("ERROR", "the user backed out, and the tool wrote %s into the model: %s %s" % (shown(none[0][3]), none[0][0], none[0][1]))
+        else:
+            add("WARN" if w.cancel_soft else "ERROR", "the user backed out, and the tool changed the model all the same (%d changes)%s" % (
+                len(run.changed), ". Is that wanted here?" if w.cancel_soft else ""))
     if w.foreign_hit:
         add("ERROR", "it writes to elements a colleague owns or has changed (%s). Revit then refuses the whole run." % w.foreign_hit)
     if (w.refuse or w.foreign_hit) and w.refused and run.problem is None:
@@ -173,7 +182,7 @@ def report(path, runs, stopped, year):
         w = run.world
         stopped = stopped or run.stopped
         if run.stopped:
-            result = "NOT REHEARSED from %s: the stand-in has no %s" % (run.where or "the start", run.problem)
+            result = "NOT REHEARSED from %s on. Missing in the stand-in: %s" % (run.where or "the start", run.problem)
         elif not run.changed:
             result = "nothing changed"
         else:
@@ -213,12 +222,25 @@ def report(path, runs, stopped, year):
     return errors
 
 
+def readable(path):
+    """The reason a script cannot be read, or None."""
+    try:
+        with open(str(path), encoding="utf-8-sig", errors="replace") as handle:
+            db_model.compiled(handle.read(), str(path))
+    except SyntaxError as error:
+        return str(error)
+    return None
+
+
 def quick(api, path, year=2024):
     """For db_finish.py: only what was found. Returns the number of errors."""
     options = argparse.Namespace(year=year, answers={}, params={}, file=None, view=None)
+    if readable(path):
+        print("Rehearsal: the script could not be read (%s)" % readable(path))
+        return 1
     runs, stopped = rehearse(api, str(path), options)
     if stopped:
-        print("Rehearsal: stopped at %s, the stand-in has no %s. See: db_rehearse.py --help" % (stopped.where, stopped.problem))
+        print("Rehearsal: stopped at %s. Missing in the stand-in: %s. See: db_rehearse.py --help" % (stopped.where, stopped.problem))
         return 0
     seen, errors = set(), 0
     for run, found in runs:
@@ -244,6 +266,7 @@ def scripts(path):
 
 
 def main(argv=None):
+    db_api.any_console()
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("paths", nargs="+")
     parser.add_argument("--year", type=int, default=2024)
@@ -262,6 +285,10 @@ def main(argv=None):
         parser.error("no script.py found")
     errors = 0
     for path in found:
+        if readable(path):
+            print("%s: ERROR this script could not be read, so nothing was rehearsed (%s)\n" % (path, readable(path)))
+            errors += 1
+            continue
         runs, stopped = rehearse(api, str(path), options)
         errors += report(path.name if len(found) == 1 else path.parent.name, runs, stopped, options.year)
         print("")

@@ -71,7 +71,25 @@ class Faults(unittest.TestCase):
     def test_read_only(self):
         self.one(WALLS + "walls[0].Width = 1.0\n", "read only")
 
+    def test_keywords(self):
+        self.one("o = DB.Options(ComputeRefs=True)\n", "no argument named ComputeRefs", "ComputeReferences")
+        self.clean = lambda code: self.assertEqual(said(code), [])
+        self.clean("o = DB.Options(ComputeReferences=True)\n")
+
+    def test_hidden_by_a_try(self):
+        trace = db_api.check_python(API, HEAD + "try:\n    DB.MEPHiddenLineSettings\nexcept Exception:\n    pass\n")
+        self.assertEqual([level for level, _l, _t in trace.found.values()], ["WARN"])
+
+    def test_selection_gives_elements(self):
+        self.one("for e in revit.get_selection():\n    e.GetHostedDoorCount()\n", "GetHostedDoorCount")
+
+    def test_strangers_are_named(self):
+        trace = db_api.check_python(API, HEAD + "def f(x):\n    x.SetMarkValue(1)\n")
+        self.assertIn("SetMarkValue", trace.strangers)
+        self.assertTrue(trace.lost)
+
     def test_missing_import(self):
+        self.one("ids = List[DB.ElementId]()\n", "List is used but never imported")
         self.one("t = Transaction(doc, 'Move doors')\n", "never imported")
 
     def test_years(self):
@@ -117,6 +135,20 @@ class NoFalseAlarm(unittest.TestCase):
     def test_python_2_code_is_read(self):
         code = "print 'x'\ntry:\n    pass\nexcept Exception, e:\n    print e\n" + WALLS + "print walls[0].Hight\n"
         self.assertEqual(len(said(code)), 1)
+
+    def test_name_with_its_fallback(self):
+        self.clean(WALLS + "wt = walls[0].WallType\ntry:\n    n = wt.Name\nexcept AttributeError:\n    n = DB.Element.Name.GetValue(wt)\n"
+                   "m = wt.Name if hasattr(wt, 'Name') else DB.Element.Name.__get__(wt)\n")
+
+    def test_lists_and_names_that_change(self):
+        self.clean("t = [doc.ActiveView]\nfor i in DB.FilteredElementCollector(doc).OfClass(DB.FamilyInstance):\n    t.append(i)\nfor x in t:\n    print(x.Symbol)\n")
+        self.clean("state = doc.ActiveView\ndef change():\n    global state\n    state = None\ndef use():\n    print(state.Width)\n")
+
+    def test_version_in_a_variable(self):
+        years = [2021, 2026]
+        self.clean("rvt = int(doc.Application.VersionNumber)\ndef idv(i):\n    return i.Value if rvt > 2023 else i.IntegerValue\nidv(doc.ActiveView.Id)\n", years)
+        self.clean("new = int(HOST_APP.version) >= 2024\ni = doc.ActiveView.Id\nif new:\n    i.Value\nelse:\n    i.IntegerValue\n", years)
+        self.clean("if HOST_APP.is_older_than(2022):\n    forms.alert('Needs 2022', exitscript=True)\nx = DB.Floor.Create\n", years)
 
     def test_own_code(self):
         with redirect_stdout(io.StringIO()) as out:

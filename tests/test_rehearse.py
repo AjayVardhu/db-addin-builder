@@ -103,7 +103,7 @@ class Behaviour(unittest.TestCase):
         run = db_rehearse.Run(API, str(path), options(), "normal model")
         self.assertIsNone(run.problem, run.problem)
         self.assertEqual(run.changed, [])
-        self.assertIn("same: 27, DIFFERENT: 0, not tested: 0", [t for _k, t, _w in run.world.told])
+        self.assertIn("same: 28, DIFFERENT: 0, not tested: 0", [t for _k, t, _w in run.world.told])
 
     def test_deleting_a_pinned_element_warns(self):
         runs, _stopped = rehearse("wall = [w for w in DB.FilteredElementCollector(doc).OfClass(DB.Wall) if w.Pinned][0]\n"
@@ -154,6 +154,86 @@ class Behaviour(unittest.TestCase):
         before = set(sys.modules)
         rehearse(DOORS)
         self.assertEqual({m for m in set(sys.modules) - before if m.split(".")[0] in ("pyrevit", "clr", "System", "Autodesk", "wpf")}, set())
+
+
+class OutsideReview(unittest.TestCase):
+    """The findings of the outside review of 26 December 2026: correct code that was called wrong, and faults that were missed."""
+
+    def clean(self, code, **more):
+        runs, stopped = rehearse(code, **more)
+        self.assertIsNone(stopped, stopped and stopped.problem)
+        self.assertEqual(errors(runs), [])
+        return [t for _k, t, _w in runs["normal model"][0].world.told]
+
+    def test_star_import_in_every_year(self):
+        for year in API.years:
+            with self.subTest(year):
+                self.clean("from Autodesk.Revit.DB import *\nfrom Autodesk.Revit.UI import *\nfrom Autodesk.Revit.DB.Architecture import *\n", year=year)
+
+    def test_pick_until_esc_ends(self):
+        said = self.clean("n = 0\nwhile True:\n    try:\n        revit.uidoc.Selection.PickObject(UI.Selection.ObjectType.Element, 'Next, Esc to finish')\n"
+                          "    except Exception:\n        break\n    n += 1\nprint(n)\n")
+        self.assertEqual(said, ["3"])
+
+    def test_a_loop_without_end_is_stopped(self):
+        import db_model
+        kept, db_model.LIMIT = db_model.LIMIT, 1
+        try:
+            self.assertIn("still running", str(rehearse("while True:\n    pass\n")[1].problem))
+        finally:
+            db_model.LIMIT = kept
+
+    def test_python_2(self):
+        said = self.clean("import sys, StringIO, ConfigParser\nd = {'a': 1}\nk = d.keys()\nk.sort()\nprint d.has_key('a'), d.items()[0], [v for v in d.itervalues()]\n"
+                          "m = ['b', None, 'a']\nm.sort()\nprint m\nm.sort(cmp=lambda a, b: -cmp(a, b))\nprint m[0]\nprint >>sys.stderr, 'x'\n"
+                          "n = 4\nn /= 3\nprint n\ng = (i for i in [7])\nprint g.next()\nprint 'a %s' % (\n    1,)\nprint 0777\n"
+                          "PATH = 'C:\\Users\\new'\nprint PATH\nprint DB.BuiltInCategory.OST_Doors.value__\n")
+        self.assertEqual(said, ["True ('a', 1) [1]", "[None, 'a', 'b']", "b", "x", "1", "7", "a 1", "511", "C:\\Users", "ew", "-2000023"])
+
+    def test_python_3_stays_python_3(self):
+        self.assertEqual(self.clean("print(next(map(str, [1])), 7 / 2)\n", head="#! python3\nfrom pyrevit import DB\n"), ["1 3.5"])
+
+    def test_names(self):
+        said = self.clean("t = DB.FilteredElementCollector(doc).OfClass(DB.WallType).FirstElement()\nif t:\n    print(DB.Element.Name.__get__(t))\n"
+                          "for r in DB.FilteredElementCollector(doc).OfCategory(DB.BuiltInCategory.OST_Rooms):\n    print(DB.Element.Name.GetValue(r))\n    break\n")
+        self.assertEqual(said, ["Generic - 200mm", "Office 1.01"])
+
+    def test_not_the_scripts_fault(self):
+        for code in ("from rpw import db\n", "'x'.no_such_thing()\n", "try:\n    doc.AutoJoinElements()\nexcept:\n    pass\n"):
+            self.assertIsNotNone(rehearse(code)[1], code)
+
+    def test_disposed_transaction_and_temporary_files(self):
+        runs, _stopped = rehearse("import tempfile, os\nopen(os.path.join(tempfile.gettempdir(), 'a.txt'), 'w').write('x')\n"
+                                  "with DB.Transaction(doc, 'x') as t:\n    t.Start()\n    raise ValueError('x')\n")
+        self.assertFalse([t for t in errors(runs) if "left open" in t])
+        self.assertIn("ValueError", errors(runs)[0])
+
+    def test_an_optional_answer_is_no_error(self):
+        code = DOORS + FREE + ("note = forms.ask_for_string(prompt='Note (optional)') or ''\nif not doc.IsWorkshared:\n    t = DB.Transaction(doc, 'x')\n    t.Start()\n"
+                               "    try:\n        doors[0].get_Parameter(MARK).Set('A9' + note)\n        t.Commit()\n    except Exception:\n        t.RollBack()\n")
+        self.assertEqual(errors(rehearse(code)[0]), [])
+
+    def test_a_number_for_a_text(self):
+        runs, _stopped = rehearse(DOORS + FREE + "t = DB.Transaction(doc, 'x')\nt.Start()\nn = 0\nfor d in doors:\n    n += 1\n    d.get_Parameter(MARK).Set(n)\n"
+                                  "if t.Commit() == DB.TransactionStatus.Committed:\n    forms.alert('%d doors numbered' % n)\n")
+        self.assertIn("Set(Int32) on 'Mark'", errors(runs)[0])
+
+    def test_none_is_written(self):
+        runs, _stopped = rehearse(DOORS + FREE + "p = forms.ask_for_string(prompt='Prefix')\nwith revit.Transaction('x'):\n    doors[0].get_Parameter(MARK).Set('{}1'.format(p))\n")
+        self.assertTrue([t for t in errors(runs) if "wrote 'None1'" in t], errors(runs))
+
+    def test_real_numbers(self):
+        said = self.clean("print(len([e for e in DB.FilteredElementCollector(doc).WhereElementIsNotElementType() if e.Category and e.Category.Id.IntegerValue == -2000023]))\n")
+        self.assertEqual(said, ["12"])
+
+    def test_unreadable_is_never_clean(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "script.py"
+            path.write_text(HEAD + "def (:\n", encoding="utf-8")
+            for run in (lambda: db_rehearse.main([str(path)]), lambda: db_api.main(["check", str(path)]), lambda: db_api.main(["check", str(path) + "x"])):
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    self.assertEqual(run(), 1)
+                self.assertNotIn("Everything proved", out.getvalue())
 
 
 class Starters(unittest.TestCase):

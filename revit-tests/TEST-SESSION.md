@@ -47,7 +47,7 @@ To remove the add-in later: delete the folder `DbTestAddin` and the file `DbTest
 
 ### T0. Compare with the rehearsal (2 minutes, the most useful one)
 
-`db_rehearse.py` plays tools on a stand-in for Revit. This button asks the real Revit the same 27 questions.
+`db_rehearse.py` plays tools on a stand-in for Revit. This button asks the real Revit the same 28 questions.
 
 1. Open a copy of a project that has doors, rooms, sheets with views, and is not workshared. Click **Compare With Rehearsal**, answer Yes.
    Expected: a report with `same: ... DIFFERENT: ... not tested: ...` and one line for each question. The model is not changed and there is nothing new in the Undo list.

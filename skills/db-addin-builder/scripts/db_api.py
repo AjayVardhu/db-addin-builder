@@ -18,9 +18,12 @@ import argparse
 import ast
 import builtins
 import difflib
+import functools
+import io
 import lzma
 import re
 import sys
+import tokenize
 from pathlib import Path
 
 DB = "Autodesk.Revit.DB."
@@ -62,12 +65,13 @@ def short(name):
 
 
 class Member(object):
-    __slots__ = ("kind", "name", "static", "type", "access", "params", "years", "old", "owner")
+    __slots__ = ("kind", "name", "static", "type", "access", "params", "years", "old", "owner", "number")
 
     def __init__(self, owner, row):
         self.owner, self.kind, self.name, self.static = owner, row[0], row[1], row[2] == "s"
         self.type, self.access, self.params = row[3], "", []
         self.years, self.old = int(row[-2]), int(row[-1])
+        self.number = int(float(row[4])) if self.kind == "F" and row[4] else None
         listed = row[4] if self.kind in "MC" else row[5] if self.kind == "P" else ""
         if self.kind == "P":
             self.access = row[4]
@@ -224,6 +228,9 @@ PYREVIT = {
     "HOST_APP": {"doc": DB + "Document", "uidoc": UI + "UIDocument", "uiapp": UI + "UIApplication",
                  "app": "Autodesk.Revit.ApplicationServices.Application", "active_view": DB + "View"},
 }
+# what pyRevit's own calls give back
+GIVES = {"get_selection": "py.list<%sElement>" % DB, "pick_element": DB + "Element", "pick_elements": "py.list<%sElement>" % DB,
+         "pick_element_by_category": DB + "Element", "pick_elements_by_category": "py.list<%sElement>" % DB, "pick_rectangle": "py.list<%sElement>" % DB}
 ALIASES = {"DB": "Autodesk.Revit.DB", "UI": "Autodesk.Revit.UI"}
 # what these names hold in every Revit script; used for the arguments of a function nobody calls in the file
 USUAL = {"doc": ("obj", DB + "Document"), "uidoc": ("obj", UI + "UIDocument"), "uiapp": ("obj", UI + "UIApplication")}
@@ -231,6 +238,10 @@ USUAL = {"doc": ("obj", DB + "Document"), "uidoc": ("obj", UI + "UIDocument"), "
 CLASS_OF = {"OST_Rooms": "Architecture.Room", "OST_Areas": "Area", "OST_MEPSpaces": "Mechanical.Space",
             "OST_Levels": "Level", "OST_Sheets": "ViewSheet", "OST_Doors": "FamilyInstance", "OST_Windows": "FamilyInstance"}
 NO_TYPES = ("OST_Rooms", "OST_Areas", "OST_MEPSpaces", "OST_Sheets")
+# names a script has to import, that are not Revit's
+NEED_IMPORT = {"List": "System.Collections.Generic", "clr": "clr", "Guid": "System", "DB": "pyrevit", "UI": "pyrevit", "forms": "pyrevit",
+               "revit": "pyrevit", "script": "pyrevit", "HOST_APP": "pyrevit"}
+YEAR = ("year",)        # the value of HOST_APP.version and Application.VersionNumber
 VERSION_WORDS = re.compile(r"version|hasattr|is_newer|is_older|is_exactly|getattr|\byear\b|revit_?year|_API\b", re.I)
 
 
@@ -239,10 +250,12 @@ class Tracer(ast.NodeVisitor):
         self.api, self.tree, self.wanted, self.ironpython = api, tree, years, ironpython
         self.found, self.proved, self.lost, self.fits, self.limits = {}, set(), set(), api.all, {}
         self.env, self.scopes, self.returns, self.arguments, self.loose = {}, [], {}, {}, set()
-        self.now, self.guarded, self.report = api.all, 0, False
+        self.now, self.guarded, self.excused, self.report = api.all, 0, 0, False
+        self.strangers = {}
         self.free = {}
         self.stars, self.result = set(), None
         self.functions, self.chains = {}, {}
+        self.shared, self.grown, self._own = set(), set(), None
         self.fields, self.seen_fields, self.seen_arguments = {}, {}, {}
 
     # -- results
@@ -255,7 +268,7 @@ class Tracer(ast.NodeVisitor):
             self.proved.add((node.lineno, node.col_offset, getattr(node, "end_col_offset", 0)))
 
     def lose(self, node):
-        if self.report and node.attr in self.api.names():
+        if self.report:
             self.lost.add((node.lineno, node.col_offset, getattr(node, "end_col_offset", 0)))
 
     def lives(self, node, years, old, what):
@@ -279,6 +292,13 @@ class Tracer(ast.NodeVisitor):
         for node in ast.walk(self.tree):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 self.functions[node] = None
+        # names that change where this reading order does not see it
+        self.shared = {n for one in ast.walk(self.tree) if isinstance(one, (ast.Global, ast.Nonlocal)) for n in one.names}
+        self.grown = {n.func.value.id for n in ast.walk(self.tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+                      and isinstance(n.func.value, ast.Name) and n.func.attr in ("append", "extend", "insert", "add", "update")}
+        self.grown |= {n.value.id for n in ast.walk(self.tree) if isinstance(n, ast.Subscript) and isinstance(n.ctx, ast.Store)
+                       and isinstance(n.value, ast.Name)}
+        self.grown |= {n.target.id for n in ast.walk(self.tree) if isinstance(n, ast.AugAssign) and isinstance(n.target, ast.Name)}
         # a field that is also set from outside its class, or in two classes, can hold anything
         setters = {}
         for node in ast.walk(self.tree):
@@ -295,7 +315,7 @@ class Tracer(ast.NodeVisitor):
             self.seen_fields, self.fields = self.fields, {}
             self.seen_arguments, self.arguments = self.arguments, {}
             self.env = {"__revit__": ("obj", UI + "UIApplication")}
-            self.scopes, self.now, self.guarded = [], self.api.all, 0
+            self.scopes, self.now, self.guarded, self.excused = [], self.api.all, 0, 0
             self.body(self.tree.body)
             top = dict(self.env)
             for node in list(self.functions):
@@ -316,7 +336,7 @@ class Tracer(ast.NodeVisitor):
             if extra is not None:
                 self.env[extra.arg] = None
         self.result = []
-        self.now, self.guarded = self.api.all, 0
+        self.now, self.guarded, self.excused = self.api.all, 0, 0
         cls = getattr(node, "db_class", None)
         self.me = (names[0], cls) if cls is not None and names else None
         self.body(node.body)
@@ -363,8 +383,11 @@ class Tracer(ast.NodeVisitor):
         last = nodes[-1]
         if isinstance(last, (ast.Return, ast.Raise, ast.Continue, ast.Break)):
             return True
-        text = ast.unparse(last) if hasattr(ast, "unparse") else ""
-        return isinstance(last, ast.Expr) and bool(re.search(r"exit\(|exitscript=True", text))
+        if not isinstance(last, ast.Expr) or not isinstance(last.value, ast.Call):
+            return False
+        call = last.value
+        name = getattr(call.func, "attr", getattr(call.func, "id", ""))
+        return name == "exit" or any(k.arg == "exitscript" and isinstance(k.value, ast.Constant) and k.value.value is True for k in call.keywords)
 
     def years_of(self, test):
         """The years a version test lets through, or None when it is not a version test that can be read."""
@@ -386,18 +409,33 @@ class Tracer(ast.NodeVisitor):
                 return self.api.mask([y for y in self.api.years if y < year])
             if name == "is_exactly":
                 return self.api.mask([year])
-        if isinstance(test, ast.Compare) and len(test.ops) == 1 and isinstance(test.comparators[0], ast.Constant) \
-                and re.search(r"version|year", ast.dump(test.left), re.I):
-            try:
-                year = int(test.comparators[0].value)
-            except (TypeError, ValueError):
-                return None
+        if isinstance(test, ast.BoolOp) and isinstance(test.op, ast.And):
+            found = [m for m in (self.years_of(one) for one in test.values) if m is not None]
+            return functools.reduce(lambda a, b: a & b, found) if found else None
+        if isinstance(test, ast.Name):
+            value = self.env.get(test.id)
+            return value[1] if value and value[0] == "years" else None
+        if isinstance(test, ast.Call) and isinstance(test.func, ast.Name):
+            value = self.env.get(test.func.id)
+            value = self.returns.get(value[1]) if value and value[0] == "def" else None
+            return value[1] if value and value[0] == "years" else None
+        if isinstance(test, ast.Compare) and len(test.ops) == 1 and self.a_year(test.left):
+            turned = {ast.Gt: ast.Lt, ast.GtE: ast.LtE, ast.Lt: ast.Gt, ast.LtE: ast.GtE}.get(type(test.ops[0]), type(test.ops[0]))
+            return self.years_of(ast.Compare(test.comparators[0], [turned()], [test.left]))
+        if isinstance(test, ast.Compare) and len(test.ops) == 1 and self.a_year(test.comparators[0]):
+            year = self.a_year(test.comparators[0])
             rule = {ast.Gt: lambda y: y > year, ast.GtE: lambda y: y >= year, ast.Lt: lambda y: y < year,
                     ast.LtE: lambda y: y <= year, ast.Eq: lambda y: y == year, ast.NotEq: lambda y: y != year}
             rule = rule.get(type(test.ops[0]))
-            if rule and 2000 < year < 2100:
+            if rule:
                 return self.api.mask([y for y in self.api.years if rule(y)])
         return None
+
+    @staticmethod
+    def a_year(node):
+        """2024 or "2024" as a number, or None."""
+        found = isinstance(node, ast.Constant) and re.match(r"20[1-3]\d$", str(node.value))
+        return int(node.value) if found else None
 
     def narrow(self, test):
         """isinstance(x, DB.Wall): inside the branch x is a wall."""
@@ -414,7 +452,9 @@ class Tracer(ast.NodeVisitor):
         allowed = self.years_of(test)
         unclear = allowed is None and bool(VERSION_WORDS.search(dump))
         before, now = dict(self.env), self.now
+        asked = "hasattr" in dump
         self.guarded += unclear
+        self.excused += asked
         self.now = now if allowed is None else now & allowed
         self.narrow(test)
         # after "isinstance(x, A)" is false, nothing more is known about x in the other branch
@@ -424,6 +464,7 @@ class Tracer(ast.NodeVisitor):
         self.body(others)
         two = self.env
         self.guarded -= unclear
+        self.excused -= asked
         self.now = now
         gone, gone_too = self.leaves(nodes), self.leaves(others)
         self.env = two if gone and not gone_too else one if gone_too and not gone else self.merge(one, two)
@@ -431,6 +472,7 @@ class Tracer(ast.NodeVisitor):
             if allowed is not None:
                 self.now = now & ~allowed
             elif unclear:
+                self.excused += asked
                 self.guarded += 1           # the rest runs only in years this test let through
             if isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not):
                 self.narrow(test.operand)
@@ -467,9 +509,15 @@ class Tracer(ast.NodeVisitor):
 
     def visit_Try(self, node):
         before = dict(self.env)
+        def catches(handler):
+            names = ast.dump(handler.type) if handler.type else "Exception"
+            return "'AttributeError'" in names or "'Exception'" in names or names == "Exception"
+        excused = any(catches(h) for h in node.handlers)
+        self.excused += excused
         self.guarded += bool(node.handlers)         # "try the new call, except use the old one"
         self.body(node.body)
         self.body(node.orelse)
+        self.excused -= excused
         done = self.env
         for handler in node.handlers:
             self.env = self.merge(before, done)
@@ -587,6 +635,10 @@ class Tracer(ast.NodeVisitor):
     # -- binding names
     def bind(self, target, value, source=None):
         if isinstance(target, ast.Name):
+            if target.id in self.shared:
+                value = None
+            elif target.id in self.grown and value and value[0] == "obj" and value[1].startswith("py."):
+                value = ("obj", base(value[1]) + "<py.any>") if value[1] != "py.dict" else value
             self.env[target.id] = value
         elif isinstance(target, (ast.Tuple, ast.List)):
             parts = value[1] if value and value[0] == "tuple" else None
@@ -654,13 +706,16 @@ class Tracer(ast.NodeVisitor):
             near = difflib.get_close_matches(name, [t.rsplit(".", 1)[1] for t in self.api.blocks
                                                     if t.rpartition(".")[0] == space], 2, 0.75)
             hint = " Close names: %s." % ", ".join(near) if near else ""
-        self.say(node, "ERROR", "%s has no type %s in any Revit year from %d to %d.%s" % (
+        self.say(node, "WARN" if self.excused else "ERROR", "%s has no type %s in any Revit year from %d to %d.%s" % (
             space, name, self.api.years[0], self.api.years[-1], hint))
         return None
 
     def read(self, node, kind, name, through):
         """The value of <type or instance>.<name>, with every check."""
         api = self.api
+        if name == "VersionNumber" and base(kind) == "Autodesk.Revit.ApplicationServices.Application":
+            self.prove(node)
+            return YEAR
         if name.startswith("__") or name in OBJECT_MEMBERS:
             return None
         nested = base(kind) + "." + name
@@ -722,10 +777,14 @@ class Tracer(ast.NodeVisitor):
             if first.params:
                 return ("index", found)
             if check and all(m.access == "w" for m in found):
-                self.say(node, "ERROR", "%s.%s cannot be read: %s declares it write only, so Python stops with "
-                         "'AttributeError: %s'. Use DB.%s.%s.GetValue(...)%s." % (
-                             short(kind), name, short(first.owner), name, self.reader(first, name), name,
-                             ", or dbcompat.name_of(...)" if name == "Name" else ""))
+                room = name == "Name" and DB + "SpatialElement" in self.api.above(kind)
+                if not self.excused:
+                    self.say(node, "ERROR", "%s.%s cannot be read: %s declares it write only, so Python stops with "
+                             "'AttributeError: %s'. Use %s." % (
+                                 short(kind), name, short(first.owner), name,
+                                 "get_Parameter(DB.BuiltInParameter.ROOM_NAME).AsString(); DB.Element.Name.GetValue(...) gives name and number"
+                                 if room else "DB.%s.%s.GetValue(...)%s" % (
+                                     self.reader(first, name), name, ", or dbcompat.name_of(...)" if name == "Name" else "")))
                 return self.instance(first.type)
         if first.kind == "E":
             return None
@@ -747,8 +806,8 @@ class Tracer(ast.NodeVisitor):
             if owners:
                 hint += " It exists on %s%s." % (", ".join(owners[:3]), " and others" if len(owners) > 3 else "")
         what = "%s has no value %s" if api.kind(kind) == "enum" else "%s has no member %s"
-        self.say(node, "ERROR", (what + " in any Revit year from %d to %d.%s") % (
-            short(kind), name, api.years[0], api.years[-1], hint))
+        self.say(node, "WARN" if self.excused else "ERROR", (what + " in any Revit year from %d to %d.%s%s") % (
+            short(kind), name, api.years[0], api.years[-1], hint, " The code around it hides this: that part never works." if self.excused else ""))
 
     def set_member(self, node, owner, value):
         if not owner or owner[0] != "obj" or not self.api.known(owner[1]):
@@ -838,26 +897,35 @@ class Tracer(ast.NodeVisitor):
 
     def of_IfExp(self, node):
         self.value(node.test)
-        unclear = bool(VERSION_WORDS.search(ast.dump(node.test)))
+        dump, allowed, now = ast.dump(node.test), self.years_of(node.test), self.now
+        unclear, asked = allowed is None and bool(VERSION_WORDS.search(dump)), "hasattr" in dump
         before = dict(self.env)
         self.guarded += unclear
+        self.excused += asked
+        self.now = now if allowed is None else now & allowed
         self.narrow(node.test)
         one = self.value(node.body)
         self.env = before
+        self.now = now if allowed is None else now & ~allowed
         two = self.value(node.orelse)
+        self.now = now
         self.guarded -= unclear
+        self.excused -= asked
         return self.join(one, two)
 
     def of_BoolOp(self, node):
         before = dict(self.env)
-        unclear = bool(VERSION_WORDS.search(ast.dump(node.values[0])))
+        first = ast.dump(node.values[0])
+        unclear, asked = bool(VERSION_WORDS.search(first)), "hasattr" in first
         values = [self.value(node.values[0])]
         for i, one in enumerate(node.values[1:]):
             if isinstance(node.op, ast.And):
                 self.narrow(node.values[i])
             self.guarded += unclear
+            self.excused += asked
             values.append(self.value(one))
             self.guarded -= unclear
+            self.excused -= asked
         self.env = before
         return self.join_all(values) if isinstance(node.op, ast.Or) else None
 
@@ -886,6 +954,9 @@ class Tracer(ast.NodeVisitor):
         self.value(node.left)
         for one in node.comparators:
             self.value(one)
+        years = self.years_of(node)
+        if years is not None:
+            return ("years", years)
         return ("obj", "System.Boolean")
 
     def of_NamedExpr(self, node):
@@ -948,12 +1019,19 @@ class Tracer(ast.NodeVisitor):
         if owner is None:
             if re.match(r"[A-Z][a-z]\w+$|get_[A-Z]", name):
                 self.lose(node)
+                if self.report and name not in self.api.names() and name not in self.api.by_short and name[4:] not in self.api.names() \
+                        and name not in self.own_names():
+                    self.strangers.setdefault(name, node.lineno)
             return None
         what = owner[0]
         if what == "ns":
             return self.inside(node, owner[1], name)
+        if what == "mod" and owner[1] == "HOST_APP" and name in ("version", "subversion"):
+            return YEAR if name == "version" else None
         if what == "mod":
             kind = PYREVIT.get(owner[1], {}).get(name)
+            if owner[1] == "revit" and name in GIVES:
+                return ("gives", GIVES[name])
             if owner[1] == "revit" and name in ALIASES:
                 return ("ns", ALIASES[name])
             return ("obj", kind) if kind else None
@@ -962,8 +1040,8 @@ class Tracer(ast.NodeVisitor):
                 value = self.read(node, FEC, name, what)
                 return ("call", owner[1], name, "obj") if value else None
             return self.read(node, owner[1], name, what)
-        if what == "prop" and name in ("GetValue", "SetValue"):
-            return ("reader", owner[1]) if name == "GetValue" else None
+        if what == "prop" and name in ("GetValue", "SetValue", "__get__"):
+            return ("reader", owner[1]) if name != "SetValue" else None
         if what == "obj" and owner[1].startswith("System.") and name in ("Key", "Value") and inner(owner[1]):
             return self.instance(inner(owner[1])[0 if name == "Key" else -1])
         return None
@@ -996,6 +1074,8 @@ class Tracer(ast.NodeVisitor):
         if target is None:
             return self.python(plain, args, first) if plain and plain not in self.env else None
         what = target[0]
+        if what == "gives":
+            return ("obj", target[1])
         if what == "def":
             return self.own(target[1], args, words, starred)
         if what == "reader":
@@ -1019,6 +1099,8 @@ class Tracer(ast.NodeVisitor):
             return self.item(first)
         if name == "enumerate":
             return ("obj", "py.pairs") if not self.item(first) else ("pairs", self.item(first))
+        if name in ("len", "int", "float", "str") and first == YEAR:
+            return YEAR
         if name in ("len", "int"):
             return ("obj", "System.Int32")
         return {"str": ("obj", "System.String"), "float": ("obj", "System.Double"), "dict": ("obj", "py.dict"),
@@ -1048,8 +1130,7 @@ class Tracer(ast.NodeVisitor):
         made = self.api.type(kind)[2]
         shape = self.api.kind(kind)
         if shape in ("class", "struct") and made:
-            self.fit(node, made, args, words if all(w and w[0].islower() for w in words) else dict(words, **{"": None}),
-                     starred, short(kind) + "(...)")
+            self.fit(node, made, args, words, starred, short(kind) + "(...)")
         elif shape == "class" and not made:
             makers = sorted({m.name for ms in self.api.type(kind)[1].values() for m in ms
                              if m.kind == "M" and m.static and base(m.type) == base(kind) and not m.name.startswith("op_")})
@@ -1088,6 +1169,13 @@ class Tracer(ast.NodeVisitor):
             return None
         kind = kinds.pop()
         return ("none",) if kind == "System.Void" else self.instance(kind)
+
+    def own_names(self):
+        """Names this file defines or imports itself."""
+        if self._own is None:
+            self._own = {n.name for n in ast.walk(self.tree) if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
+            self._own |= {n.attr for n in ast.walk(self.tree) if isinstance(n, ast.Attribute) and isinstance(n.ctx, ast.Store)}
+        return self._own
 
     def around(self, node):
         """The other calls in the same chain: collector.OfCategory(...).WhereElementIsNotElementType()."""
@@ -1130,6 +1218,14 @@ class Tracer(ast.NodeVisitor):
         return True
 
     def fit(self, node, found, args, words, starred, what):
+        if words and None not in words and found and self.report:
+            names = {n.rstrip("?") for m in found for _h, _k, n in m.params}
+            if found[0].kind == "C":
+                names |= {n for t in self.api.above(found[0].owner) if t for n in self.api.type(t)[1]}
+            for word in words:
+                if word not in names:
+                    near = difflib.get_close_matches(word, sorted(names), 2, 0.5)
+                    self.say(node, "ERROR", "%s has no argument named %s.%s" % (what, word, " It has: %s." % ", ".join(near) if near else ""))
         if starred or words or not found or not self.report:
             return
         fits = self.pick(found, args, words, starred)
@@ -1228,31 +1324,102 @@ class Tracer(ast.NodeVisitor):
                   if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
         for name, node in self.free.items():
             full = [t for t in self.api.by_short.get(name, []) if t.startswith("Autodesk.Revit.")]
+            if name in NEED_IMPORT:
+                full = [NEED_IMPORT[name] + "." + name if name != "clr" else name]
             if name not in bound and not hasattr(builtins, name) and full:
                 self.say(node, "ERROR", "%s is used but never imported. It is %s." % (name, " or ".join(full[:2])))
 
 
-def python_tree(text):
-    """The syntax tree of a script. IronPython 2.7 code gets its old print and except forms rewritten first."""
-    text = text.replace("\r\n", "\n").lstrip("\ufeff")
+STRINGS = re.compile(r"(#[^\n]*)|(?<!\w)([uUrRbB]{0,2})(\"\"\"(?:\\.|[^\\])*?\"\"\"|\'\'\'(?:\\.|[^\\])*?\'\'\'"
+                     r"|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*')", re.S)
+
+
+def old_text(text):
+    """Forms that are valid in Python 2 and stop Python 3 from reading the file."""
+    parts, last = [], 0
+    for match in list(STRINGS.finditer(text)) + [None]:
+        code = text[last:match.start()] if match else text[last:]
+        code = re.sub(r"(?m)^(\s*except\s+[^:\n]+?)\s*,\s*(\w+)\s*:", r"\1 as \2:", code)
+        code = code.replace("<>", "!=")
+        code = re.sub(r"\b(0[xX][0-9a-fA-F]+|\d+)[lL]\b", r"\1", code)
+        code = re.sub(r"(?<![\w.])0+([0-7]+)\b(?![.\w])", lambda m: "0o" + m.group(1) if m.group(1).strip("0") else "0", code)
+        code = re.sub(r"(?<=\w)\.None\b", ".None_db", code)         # RevisionNumberType.None is valid in IronPython 2.7
+        parts.append(code)
+        if match:
+            comment, prefix, body = match.groups()
+            if comment is None:
+                if "u" not in prefix.lower() and "r" not in prefix.lower():
+                    body = re.sub(r"(\\\\)|\\(?=[UuN])|\\x(?![0-9a-fA-F]{2})", lambda m: m.group(1) or "\\\\" + m.group(0)[1:], body)
+                parts.append((prefix.lower().replace("ur", "r") if len(prefix) == 2 else prefix) + body)
+            else:
+                parts.append(comment)
+            last = match.end()
+    text = "".join(parts)
+    text = re.sub(r"(?m)^(\s*raise\s+[\w.]+)\s*,\s*([^\n]+)$", r"\1(\2)", text)
+    text = re.sub(r"lambda\s*\(([\w\s,]+)\)\s*:\s*([^\n()]*(?:\([^\n()]*\)[^\n()]*)*)", r"lambda db_pair: (lambda \1: \2)(*db_pair)", text)
+    return "\n".join(re.match(r"[ \t]*", line).group().expandtabs(8) + line.lstrip(" \t") for line in text.split("\n"))
+
+
+def old_print(text):
+    """print x  and  print >>f, x  as calls. Works on whole statements, so they may run over several lines."""
     try:
+        tokens = list(tokenize.generate_tokens(io.StringIO(text).readline))
+    except (tokenize.TokenError, SyntaxError, IndentationError):
+        return text
+    lines, edits, first = text.split("\n"), [], True
+    for i, token in enumerate(tokens):
+        if first and token.type == tokenize.NAME and token.string == "print":
+            depth, end, closed = 0, None, None
+            for k in range(i + 1, len(tokens)):
+                other = tokens[k]
+                if other.type == tokenize.OP and other.string in "([{":
+                    depth += 1
+                elif other.type == tokenize.OP and other.string in ")]}":
+                    depth -= 1
+                    if depth == 0 and closed is None:
+                        closed = k
+                if depth <= 0 and (other.type in (tokenize.NEWLINE, tokenize.ENDMARKER, tokenize.COMMENT) or other.string == ";"):
+                    end = k
+                    break
+            if end is not None:
+                next_one = tokens[i + 1].string
+                if next_one not in ("=", ".") and not (next_one == "(" and closed == end - 1):
+                    edits.append((token.end, tokens[end - 1].end if end > i + 1 else token.end, next_one == ">>"))
+        if token.type in (tokenize.NEWLINE, tokenize.NL, tokenize.INDENT, tokenize.DEDENT, tokenize.COMMENT, tokenize.ENCODING) \
+                or token.string in (";", ":", "else", "try", "finally"):
+            first = True
+        else:
+            first = False
+    for (row, col), (row2, col2), to_file in reversed(edits):
+        lines[row2 - 1] = lines[row2 - 1][:col2] + ")" + lines[row2 - 1][col2:]
+        rest = lines[row - 1][col:]
+        if to_file:
+            rest = re.sub(r"^\s*>>\s*([\w.]+)\s*,?", r"db_print(\1, ", rest)
+            lines[row - 1] = lines[row - 1][:col - len("print")] + rest
+        else:
+            lines[row - 1] = lines[row - 1][:col] + "(" + rest.lstrip()
+    return "\n".join(lines)
+
+
+def python_3(text):
+    return bool(re.match(r"#!\s*python3", text.lstrip("\ufeff \n")))
+
+
+def python_tree(text):
+    """The syntax tree of a script. IronPython 2.7 code gets its old forms rewritten first."""
+    text = text.replace("\r\n", "\n").lstrip("\ufeff")
+    if python_3(text):
         return ast.parse(text)
+    new_print = re.search(r"(?m)^from __future__ import [^\n]*print_function", text)
+    try:
+        ast.parse(text)
     except SyntaxError:
-        text = re.sub(r"(?m)^(\s*(?:[^#\n]*:\s+)?)print[ \t]+(?!=)([^\n(][^\n]*|\([^\n]*\)[^\n]+)$", r"\1print(\2)", text)
-        text = re.sub(r"(?m)^(\s*)print[ \t]*$", r"\1print()", text)
-        text = re.sub(r"(?m)^(\s*except\s+[^:\n]+?)\s*,\s*(\w+)\s*:", r"\1 as \2:", text)
-        text = re.sub(r"(?m)^(\s*raise\s+[\w.]+)\s*,\s*([^\n]+)$", r"\1(\2)", text)
-        text = re.sub(r"<>", "!=", text)
-        text = re.sub(r"(?<=\w)\.None\b", ".None_db", text)         # RevisionNumberType.None is valid in IronPython 2.7
-        text = re.sub(r"\b(0[xX][0-9a-fA-F]+|\d+)[lL]\b", r"\1", text)
-        text = re.sub(r"(?<![\w'\"])ur(?=['\"])", "r", text)
-        text = re.sub(r"(?<![\w.])0+(?=[1-9]\d*\b(?!\.))", "", text)
-        return ast.parse(text)
+        text = old_text(text)
+    return ast.parse(text if new_print else old_print(text))
 
 
 def check_python(api, text, years=None):
-    first = text.lstrip().split("\n", 1)[0]
-    trace = Tracer(api, python_tree(text), api.all if years is None else years, not re.match(r"#!\s*python3", first))
+    trace = Tracer(api, python_tree(text), api.all if years is None else years, not python_3(text))
     trace.wanted = years or 0
     trace.run()
     return trace
@@ -1305,6 +1472,13 @@ def check_csharp(api, text, years=None):
 
 
 # --- the command line ---------------------------------------------------------------------------------
+
+def any_console():
+    """A Windows console that lacks a character shows ? and does not stop the script."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
+
 
 def parse_years(api, text):
     if not text:
@@ -1395,8 +1569,12 @@ def find(api, words, years=None, limit=40):
 def check(api, paths, years=None):
     """Prints the findings of files and folders. Returns the number of errors."""
     import db_check
-    errors, proved, lost, fits, files, limits = 0, 0, 0, api.all, 0, {}
-    for path in db_check.gather(paths):
+    errors, proved, lost, fits, files, limits, unread, strangers = 0, 0, 0, api.all, 0, {}, 0, []
+    for path in paths:
+        if not Path(path).exists():
+            print("%s: ERROR not found" % path)
+            errors += 1
+    for path in db_check.gather([p for p in paths if Path(p).exists()]):
         if path.suffix.lower() == ".dyn":
             codes = [("%s [node %s]" % (path, i), code, "py") for i, code in db_check.dyn_scripts(path.read_text(encoding="utf-8", errors="replace"))]
         elif path.suffix.lower() in (".py", ".cs"):
@@ -1415,8 +1593,10 @@ def check(api, paths, years=None):
                 try:
                     trace = check_python(api, text, years)
                 except Exception as error:          # one odd file must not stop the others
-                    print("%s: not read as Python (%s)" % (name, error))
+                    print("%s: ERROR this file could not be read, so nothing in it is proved (%s)" % (name, error))
+                    errors, unread = errors + 1, unread + 1
                     continue
+                strangers += ["%s (%s:%d)" % (n, Path(name.split(" [")[0]).name, line) for n, line in trace.strangers.items()]
                 found, fits = trace.found, fits & trace.fits
                 for what, (years_ok, line) in trace.limits.items():
                     limits.setdefault(what, (years_ok, "%s:%d" % (Path(name.split(' [')[0]).name, line)))
@@ -1432,13 +1612,17 @@ def check(api, paths, years=None):
           "(their type is known only in Revit)." % (api.years[0], api.years[-1], proved, files, errors, lost))
     if files and not errors:
         print("Everything proved exists in Revit %s." % api.show(fits) if fits else
-              "No single Revit year has every call: the code mixes old and new ones without a version test.")
+              "No single Revit year has every call: some are gone when others arrive. Test the version around them, or see the list.")
+    if strangers:
+        print("Names no Revit type has, on something this check could not follow. Fine if they are from Windows or .NET: %s%s" % (
+            ", ".join(strangers[:6]), " and %d more" % (len(strangers) - 6) if len(strangers) > 6 else ""))
     for what, (years_ok, where) in sorted(limits.items(), key=lambda i: bin(i[1][0]).count("1"))[:6]:
         print("  limits the years: %s, only in %s (%s)" % (what, api.show(years_ok), where))
     return errors
 
 
 def main(argv=None):
+    any_console()
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("words", nargs="*")
     parser.add_argument("--years", help="for example 2024 or 2023-2026")

@@ -163,6 +163,13 @@ def list_for_ilist():
     return "accepted"
 
 
+def room_name():
+    room = need(r for r in of(BIC.OST_Rooms) if r.Number)
+    name = room.get_Parameter(BIP.ROOM_NAME).AsString()
+    got = DB.Element.Name.GetValue(room)
+    return "name and number" if got == "{} {}".format(name, room.Number) else "'{}'".format(got)
+
+
 def empty_mark():
     one = door()
     mark(one).Set("")
@@ -174,6 +181,7 @@ TESTS = [
     ("the Name of a wall type is read", "error", False, lambda: need(DB.FilteredElementCollector(doc).OfClass(DB.WallType)).Name),
     ("DB.Element.Name.GetValue(wall type)", "text", False,
      lambda: "text" if DB.Element.Name.GetValue(need(DB.FilteredElementCollector(doc).OfClass(DB.WallType))) else "empty"),
+    ("DB.Element.Name.GetValue(room)", "name and number", False, room_name),
     ("OfClass(Room)", "error", False, lambda: DB.FilteredElementCollector(doc).OfClass(DB.Architecture.Room).GetElementCount()),
     # db-check: ignore collector-no-filter -- the test is that Revit refuses it
     ("a collector without a filter", "error", False, lambda: DB.FilteredElementCollector(doc).GetElementCount()),

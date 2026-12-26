@@ -7,16 +7,21 @@ a wrong argument or a property that cannot be read fails here as it does in Revi
 is written below by hand. A member with no behaviour here raises NotRehearsed: the run stops and says so.
 It never makes up an answer.
 """
+import _thread
 import ast
 import builtins
+import copy
 import functools
+import importlib
 import importlib.abc
 import importlib.util
+import io
 import math
 import os
 import re
 import sys
 import tempfile
+import threading
 import types
 import uuid
 import xml.etree.ElementTree as xml
@@ -29,7 +34,13 @@ world = None            # the World of the run in progress
 
 
 class NotRehearsed(BaseException):
-    """The script needs something the stand-in does not have. BaseException: no `except Exception` hides it."""
+    """The script needs something the stand-in does not have. BaseException: no `except Exception` hides it, and
+    the world remembers the first one, so that a bare `except:` does not hide it either."""
+
+    def __init__(self, text):
+        BaseException.__init__(self, text)
+        if world is not None and world.stop is None:
+            world.stop = self
 
 
 class World(object):
@@ -50,6 +61,8 @@ class World(object):
         self.types, self.enums = {}, {}
         self.checker = db_api.Tracer(api, ast.parse(""), 0)
         self.checker.report = True
+        self.refused_set = None
+        self.stop, self.ignored, self.late, self.repeats = None, [], False, 0
         self.staying, self.events, self.outside, self.persistent = [], [], False, True
         self.want_selection, self.view = select, view
 
@@ -64,8 +77,15 @@ class World(object):
             self.told.append((kind, text, self.commits + self.refused))
 
     def ask(self, label, soft=False):
-        """The user meets a dialog. True: this user backs out of it. soft: 'No' is also a normal answer."""
-        self.asks.append(" ".join(str(label).split())[:70])
+        """The user meets a dialog. True: this user backs out of it. soft: 'No' is also a normal answer.
+        The same question a fourth time: the user is done and leaves, as in "pick doors, Esc to finish"."""
+        label = " ".join(str(label).split())[:70]
+        if self.asks.count(label) >= 3:
+            self.repeats += 1
+            if self.repeats > 200:
+                raise NotRehearsed("an end to the question '%s': the user cannot leave it" % label)
+            return True
+        self.asks.append(label)
         if len(self.asks) == self.cancel_at:
             self.cancelled, self.cancel_mark, self.cancel_soft = True, self.commits, soft
             return True
@@ -82,8 +102,8 @@ class World(object):
     def state(self):
         out = {}
         for number, el in self.elements.items():
-            values = {k: str(v) for k, v in el._d.items() if k in SEEN or k == "point"}
-            values.update({v[3]: str(v[1]) for v in el._p.values()})
+            values = {k: "" if v is None else str(v) for k, v in el._d.items() if k in SEEN or k == "point"}
+            values.update({v[3]: "" if v[1] is None else str(v[1]) for v in el._p.values()})
             out[number] = (el.db_label(), values)
         return out
 
@@ -216,6 +236,8 @@ class Enum(object):
     def __format__(self, spec):
         return format(self._name, spec)
 
+    value__ = property(lambda self: self._number)
+
     def __or__(self, other):
         return Enum(self._type, self._name + ", " + other._name, self._number | other._number)
 
@@ -293,13 +315,10 @@ def enum_names(kind):
 
 
 def enum_value(kind, name):
+    """The value with its real number, read from the API of the year."""
     if (kind, name) not in world.enums:
-        if kind not in world.enums:
-            world.enums[kind] = {n: i for i, n in enumerate(sorted(world.api.type(kind)[1]))}
-        number = world.enums[kind][name]
-        if kind in (DB + "BuiltInCategory", DB + "BuiltInParameter"):
-            number = -(2000000 if kind.endswith("Category") else 1000000) - number
-        world.enums[(kind, name)] = Enum(kind, name, number)
+        found = [m for m in world.api.type(kind)[1].get(name, []) if m.years & world.bit] or world.api.type(kind)[1][name]
+        world.enums[(kind, name)] = Enum(kind, name, found[0].number)
     return world.enums[(kind, name)]
 
 
@@ -310,12 +329,15 @@ class ClassProperty(object):
         self.kind, self.name = kind, name
 
     def GetValue(self, one):
+        if not isinstance(one, NetObject):
+            raise TypeError("%s.%s.GetValue takes an element, not %s" % (db_api.short(self.kind), self.name, world.checker.told(static_value(one))))
         return value_of(one, self.kind, self.name)
 
     def SetValue(self, one, value):
         setattr(one, self.name, value)
 
-    __get__ = None
+    def __get__(self, one, owner=None):         # DB.Element.Name.__get__(wall_type), an old idiom
+        return self.GetValue(one)
 
 
 class Method(object):
@@ -476,9 +498,8 @@ class NetObject(object, metaclass=NetType):
         return self
 
     def __exit__(self, *_error):
-        end = getattr(self, "_db_end", None)
-        if end:
-            end()
+        if self._d.get("status") == "Started":      # Dispose() of a started transaction rolls it back
+            self.RollBack()
 
     def _math(self, other, name):
         function = behaviour(DOES, type(self)._full, name)
@@ -521,7 +542,7 @@ def revit_type(kind):
     api = world.api
     if not api.life(kind)[0] & world.bit:
         raise AttributeError("'%s' does not exist in Revit %d (only in %s)" % (kind, world.year, api.show(api.life(kind)[0])))
-    parent = api.type(kind)[0][0][1]
+    parent = next(head[1] for head in api.type(kind)[0] if head[3] & world.bit)
     if kind.startswith("Autodesk.Revit.Exceptions.") and kind != "Autodesk.Revit.Exceptions.FunctionId":
         base = revit_type(parent) if parent in api.blocks else NetException
         made = type(kind.rsplit(".", 1)[1], (base,), {"_full": kind})
@@ -823,7 +844,7 @@ does("Element.Document")(lambda self: world.doc)
 does("Element.GetTypeId")(lambda self: self._d["type_id"])
 does("Element.IsValidObject", "Document.IsValidObject")(lambda self: not self._dead)
 does("Element.HasPhases")(lambda self: self._d["category"] in ("Doors", "Windows", "Walls", "Rooms") and not self._d["is_type"])
-does("Element.Name")(lambda self: self._d["name"])
+does("Element.Name")(lambda self: "%s %s" % (self._d["name"], self._d["Number"]) if self._d["category"] == "Rooms" else self._d["name"])
 does("Element.WorksetId")(lambda self: bare("WorksetId", IntegerValue=1, number=1))
 does("Element.CanHaveTypeAssigned")(lambda self: self._d["type_id"]._d["number"] > 0)
 
@@ -957,9 +978,10 @@ def _(p, value):
         raise net("Exceptions.InvalidOperationException", "The parameter is read-only.")
     kinds = {"String": str, "Double": (int, float), "Integer": int, "ElementId": revit_type(DB + "ElementId")}
     if value is not None and not isinstance(value, kinds[spec[0]]):
-        world.note("Set(%s) on '%s', which stores %s: Revit returns False and changes nothing" % (
-            world.checker.told(static_value(value)), spec[3], spec[0]))
+        world.refused_set = (spec[3], spec[0], world.checker.told(static_value(value)))
         return False
+    if spec[0] == "Double" and type(value) is int:
+        world.note("Set(%d) on '%s', which stores a Double: Autodesk's page allows a whole number only for Integer. Use float(...)" % (value, spec[3]))
     if spec[4] == "name":
         rename(el, value)
     elif spec[4] == "SheetNumber":
@@ -1500,7 +1522,7 @@ def _(self, kind, *args):
     found = pickable(allowed)
     if not found:
         raise net("Exceptions.OperationCanceledException", "The user aborted the pick operation.")
-    return bare("Reference", ElementId=eid(found[0]._d["id"]))
+    return bare("Reference", ElementId=eid(found[(world.asks.count("pick: " + " ".join(text.split())[:64]) - 1) % len(found)]._d["id"]))
 
 
 @does("UI.Selection.Selection.PickObjects")
@@ -2040,7 +2062,7 @@ def pyrevit_modules():
             return found[0] if found else context[-1]           # the last one is the widest: "Whole model"
 
     def ask_for_string(default=None, prompt=None, title=None, **_words):
-        if w.ask("text: %s" % (prompt or title or "")):
+        if w.ask("text: %s" % (prompt or title or ""), soft=True):
             return None
         given = w.answer(prompt, title)
         return given if given is not None else default or "Rehearsal"
@@ -2055,7 +2077,7 @@ def pyrevit_modules():
         def update_progress(self, new_value, max_value=1):
             if self.cancellable and not self._asked and new_value < max_value:
                 self._asked = True
-                self.cancelled = w.ask("progress bar: " + str(self.title))
+                self.cancelled = w.ask("progress bar: " + str(self.title), soft=True)
 
         def reset(self):
             pass
@@ -2195,7 +2217,7 @@ def pyrevit_modules():
 
     def name_of_category(key):
         return key._name[4:] if isinstance(key, Enum) else str(key)
-    query = Module("pyrevit.revit.query", get_name=lambda element, title_on_sheet=False: element._d["name"],
+    query = Module("pyrevit.revit.query", get_name=lambda element, title_on_sheet=False: DOES[full("Element.Name")](element),
                    get_all_views=lambda doc=None, view_types=None, include_nongraphical=False: [
                        e for e in w.elements.values() if "ViewType" in e._d and not sheet(e) and not e._d["IsTemplate"]],
                    get_sheets=lambda include_placeholders=True, **_w: [e for e in w.elements.values() if sheet(e) and (
@@ -2260,6 +2282,8 @@ def pyrevit_modules():
             w.persistent = bool(re.search(r"(?m)^\s+persistent:\s*true\b", handle.read()))
     params = types.SimpleNamespace(engine_cfgs=types.SimpleNamespace(persistent=w.persistent), command_name=os.path.basename(os.path.dirname(w.script)), config_mode=False, debug_mode=False, command_path=os.path.dirname(w.script),
                                    executed_from_ui=True, first_load=False)
+    for one in (Selected, Transaction, TransactionGroup, DryTransaction, ProgressBar, SelectFromList, CommandSwitchWindow, Config, ListItem):
+        one.__name__ = one.__name__ if one.__name__.startswith("pyRevit ") else "pyRevit " + one.__name__
     spaces = {space: space_module(space) for space in w.api.spaces if space.startswith("Autodesk")}
     versions = types.SimpleNamespace(get_pyrevit_version=lambda: types.SimpleNamespace(get_formatted=lambda *a: "6.5.4 (rehearsal)"))
     out = dict(spaces)
@@ -2291,6 +2315,9 @@ def pyrevit_modules():
         __hash__ = lambda self: hash(self.value)
 
     class NetEnum(object):
+        Parse = staticmethod(lambda kind, text, *_a: enum_value(kind._full, text))
+        ToObject = staticmethod(lambda kind, number: kind(number))
+        IsDefined = staticmethod(lambda kind, value: str(value) in enum_names(kind._full))
         GetValues = staticmethod(lambda kind: [enum_value(kind._full, n) for n in enum_names(kind._full)])
         GetNames = staticmethod(lambda kind: enum_names(kind._full))
         GetName = staticmethod(lambda kind, value: str(value))
@@ -2342,6 +2369,14 @@ def soft(name):
     return Soft(name)
 
 
+def ignored(answer, line):
+    """The script calls parameter.Set(...) and does not look at the answer."""
+    if answer is False and world.refused_set:
+        world.ignored.append((line,) + world.refused_set)
+    world.refused_set = None
+    return answer
+
+
 # --- running a script ----------------------------------------------------------------------------------
 
 def division(a, b):
@@ -2349,26 +2384,124 @@ def division(a, b):
     return a // b if type(a) is int and type(b) is int else a / b
 
 
+METHODS = {"iteritems", "itervalues", "iterkeys", "has_key", "items", "keys", "values", "next", "sort", "decode", "encode"}
+
+
+def old_order(value):
+    """Python 2 can sort None, numbers and text together, in that order."""
+    return (0, 0) if value is None else (1, value) if isinstance(value, (int, float)) else (2, value) if isinstance(value, str) else (3, value)
+
+
+def old_cmp(a, b):
+    try:
+        return (a > b) - (a < b)
+    except TypeError:
+        return (old_order(a) > old_order(b)) - (old_order(a) < old_order(b))
+
+
+def ordered(function, items, **words):
+    compare = words.pop("cmp", None)
+    if compare:
+        words["key"] = functools.cmp_to_key(compare)
+    try:
+        return function(items, **words)
+    except TypeError:
+        key = words.pop("key", None)
+        return function(items, key=lambda v: old_order(key(v) if key else v), **words)
+
+
+def old_call(one, name, *args, **words):
+    """A method that dicts, lists, text and generators have in Python 2."""
+    if isinstance(one, dict) and name in ("iteritems", "itervalues", "iterkeys", "has_key", "items", "keys", "values"):
+        if name == "has_key":
+            return args[0] in one
+        return iter(getattr(one, name[4:])()) if name.startswith("iter") else list(getattr(one, name)())
+    if name == "sort" and isinstance(one, list):
+        one[:] = ordered(sorted, one, **words)
+        return None
+    if name == "next" and not hasattr(one, "next"):
+        return next(one)
+    if isinstance(one, str) and name in ("decode", "encode"):
+        return one
+    return getattr(one, name)(*args, **words)
+
+
 class Old(ast.NodeTransformer):
+    """What the same code means in IronPython 2.7."""
+
+    def __init__(self, divide):
+        self.divide = divide
+
     def visit_BinOp(self, node):
         self.generic_visit(node)
-        if not isinstance(node.op, ast.Div):
+        if not isinstance(node.op, ast.Div) or not self.divide:
             return node
         return ast.copy_location(ast.Call(ast.Name("db_division", ast.Load()), [node.left, node.right], []), node)
 
+    def visit_AugAssign(self, node):
+        self.generic_visit(node)
+        if not isinstance(node.op, ast.Div) or not self.divide:
+            return node
+        now = copy.deepcopy(node.target)
+        for one in ast.walk(now):
+            if hasattr(one, "ctx"):
+                one.ctx = ast.Load()
+        value = ast.Call(ast.Name("db_division", ast.Load()), [now, node.value], [])
+        return ast.copy_location(ast.Assign([node.target], value), node)
+
+    def visit_Call(self, node):
+        self.generic_visit(node)
+        if isinstance(node.func, ast.Attribute) and node.func.attr in METHODS and not any(k.arg is None for k in node.keywords):
+            return ast.copy_location(ast.Call(ast.Name("db_call", ast.Load()), [node.func.value, ast.Constant(node.func.attr)] + node.args,
+                                              node.keywords), node)
+        return node
+
+
+class Ignored(ast.NodeTransformer):
+    """parameter.Set(value) on a line of its own: nobody reads whether Revit took it."""
+
+    def visit_Expr(self, node):
+        self.generic_visit(node)
+        if isinstance(node.value, ast.Call) and isinstance(node.value.func, ast.Attribute) and node.value.func.attr == "Set":
+            node.value = ast.copy_location(ast.Call(ast.Name("db_ignored", ast.Load()), [node.value, ast.Constant(node.lineno)], []), node.value)
+        return node
+
 
 def compiled(text, path):
+    """(code, the names it runs with)"""
     tree = db_api.python_tree(text)
-    first = text.lstrip().split("\n", 1)[0]
-    new = re.match(r"#!\s*python3", first) or re.search(r"(?m)^from __future__ import .*division", text)
+    new = db_api.python_3(text)
     if not new:
-        tree = ast.fix_missing_locations(Old().visit(tree))
-    return compile(tree, path, "exec", dont_inherit=True)
+        tree = Old(not re.search(r"(?m)^from __future__ import .*division", text)).visit(tree)
+    tree = ast.fix_missing_locations(Ignored().visit(tree))
+    return compile(tree, path, "exec", dont_inherit=True), dict({} if new else OLD_NAMES, db_ignored=ignored)
 
 
-OLD_NAMES = {"db_division": division, "unicode": str, "basestring": str, "long": int, "xrange": range, "unichr": chr,
+def old_open(path, mode="r", *_more, **words):
+    """Python 2 reads and writes text in 'rb' and 'wb' too."""
+    if "b" in mode:
+        words.update(newline="")
+    words.setdefault("encoding", "utf-8")
+    words.setdefault("errors", "replace")
+    return io.open(path, mode.replace("b", "").replace("U", "") or "r", **words)
+
+
+def old_print(target, *values):
+    print(*values, file=target)
+
+
+OLD_NAMES = {"db_division": division, "db_call": old_call, "db_print": old_print, "unicode": str, "basestring": str, "long": int, "xrange": range, "unichr": chr,
              "map": lambda *a: list(builtins.map(*a)), "filter": lambda *a: list(builtins.filter(*a)), "zip": lambda *a: list(builtins.zip(*a)),
-             "range": lambda *a: list(builtins.range(*a)), "reduce": functools.reduce, "raw_input": lambda *a: ""}
+             "range": lambda *a: list(builtins.range(*a)), "reduce": functools.reduce, "raw_input": lambda *a: "", "open": old_open, "file": old_open,
+             "cmp": old_cmp, "sorted": lambda items, cmp=None, **k: ordered(sorted, items, **(dict(k, cmp=cmp) if cmp else k)),
+             "execfile": lambda *a: None}
+# modules with another name in Python 3
+OLD_MODULES = {"StringIO": "io", "cStringIO": "io", "ConfigParser": "configparser", "cPickle": "pickle", "Queue": "queue", "urllib2": "urllib.request",
+               "urlparse": "urllib.parse", "httplib": "http.client", "HTMLParser": "html.parser", "__builtin__": "builtins"}
+# errors that come from Python 3 or from a missing module, not from the script
+NOT_ITS_FAULT = re.compile(r"No module named|cannot import name|'(dict|str|list|bytes|set|tuple|int|float|dict_\w+|generator|module)' object has no attribute"
+                           r"|not supported between instances|bytes-like object|not bytes|to str|not str\b|is not an iterator|dictionary changed size"
+                           r"|Soft\b|codec can't|SimpleNamespace|NetEnum|NetList|NetSet|'pyRevit |module '(?!pyrevit|Autodesk)[\w.]+' has no")
 
 
 class Finder(importlib.abc.MetaPathFinder, importlib.abc.Loader):
@@ -2378,6 +2511,8 @@ class Finder(importlib.abc.MetaPathFinder, importlib.abc.Loader):
         self.modules, self.folders, self.files = modules, folders, {}
 
     def find_spec(self, name, path=None, target=None):
+        if name in OLD_MODULES and name not in self.modules:
+            self.modules[name] = Module(name, **{k: v for k, v in vars(importlib.import_module(OLD_MODULES[name])).items() if not k.startswith("__")})
         if name in self.modules or name.split(".")[0] in ("System", "Microsoft", "wpf") or name.startswith("pyrevit."):
             return importlib.util.spec_from_loader(name, self, is_package=True)
         for folder in self.folders:
@@ -2404,8 +2539,30 @@ class Finder(importlib.abc.MetaPathFinder, importlib.abc.Loader):
             module.__file__ = file
             with open(file, encoding="utf-8-sig") as handle:
                 text = handle.read()
-            module.__dict__.update(OLD_NAMES)
-            exec(compiled(text, file), module.__dict__)
+            code, names = compiled(text, file)
+            module.__dict__.update(names)
+            exec(code, module.__dict__)
+
+
+class Printed(object):
+    """What the script prints, told to the user line by line."""
+    encoding = "utf-8"
+
+    def __init__(self):
+        self.line = ""
+
+    def write(self, text):
+        self.line += str(text)
+        while "\n" in self.line:
+            line, self.line = self.line.split("\n", 1)
+            world.tell("report", line)
+
+    def end(self):
+        world.tell("report", self.line)
+        self.line = ""
+
+    flush = lambda self: None
+    isatty = lambda self: False
 
 
 def folders_of(path):
@@ -2424,6 +2581,7 @@ def folders_of(path):
 
 
 hooked = False
+LIMIT = 20              # seconds for one run
 guarded = None          # the temporary folder of the run in progress
 STARTS = ("subprocess.", "os.system", "os.exec", "os.posix_spawn", "os.spawn", "os.startfile", "os.fork", "os.kill", "ctypes.", "socket.connect",
           "socket.bind", "socket.getaddrinfo", "urllib.", "webbrowser.", "winreg.", "smtplib.", "ftplib.")
@@ -2454,25 +2612,34 @@ def play(this_world, path, rounds=1):
     world = this_world
     world.script = os.path.abspath(path)
     with open(path, encoding="utf-8-sig", errors="replace") as handle:
-        code = compiled(handle.read(), world.script)
+        code, names = compiled(handle.read(), world.script)
     build()
     before, after, problem = world.state(), [], None
     kept_modules, kept_env, kept_path = dict(sys.modules), dict(os.environ), list(sys.path)
     with tempfile.TemporaryDirectory() as folder:
         world.folder = folder
+        kept_temp, tempfile.tempdir = tempfile.tempdir, folder
         os.environ.update(dict.fromkeys(("APPDATA", "LOCALAPPDATA", "HOME", "USERPROFILE", "TEMP", "TMP"), folder))           # remembered values stay in the rehearsal
         world.modules = pyrevit_modules()
         finder = Finder(world.modules, folders_of(path))
         sys.meta_path.insert(0, finder)
-        out = types.SimpleNamespace(write=lambda text: world.tell("report", text), flush=lambda: None)
+        out = Printed()
         kept_out = sys.stdout, sys.stderr
+
+        def too_long():
+            this_world.late = True
+            _thread.interrupt_main()
+        clock = threading.Timer(LIMIT, too_long)
+        clock.daemon = True
+        clock.start()
+        kept_cache, sys.dont_write_bytecode = sys.dont_write_bytecode, True
         try:
             for _round in range(rounds):
                 for name in list(sys.modules):
                     if name not in kept_modules or name.split(".")[0] in ("pyrevit", "clr", "System"):
                         del sys.modules[name]
                 sys.stdout = sys.stderr = out
-                space = dict(OLD_NAMES, __name__="__main__", __file__=world.script, __revit__=world.uiapp, __builtins__=builtins,
+                space = dict(names, __name__="__main__", __file__=world.script, __revit__=world.uiapp, __builtins__=builtins,
                              __commandpath__=os.path.dirname(world.script), __shiftclick__=False, __forceddebugmode__=False)
                 guarded = folder
                 try:
@@ -2486,14 +2653,24 @@ def play(this_world, path, rounds=1):
                     while world.staying:
                         stay(world.staying.pop(0))
                 finally:
+                    out.end()
                     guarded = None
                 sys.stdout, sys.stderr = kept_out
                 after.append(world.state())
         except NotRehearsed as stop:
             problem = stop
+        except KeyboardInterrupt as error:
+            if not this_world.late:
+                raise
+            problem = NotRehearsed("an end: it was still running after %d seconds" % LIMIT).with_traceback(error.__traceback__)
         except Exception as error:
-            problem = NotRehearsed("the .NET names it uses there (%s)" % error) if "Soft" in str(error) else error
+            problem = error
+            if NOT_ITS_FAULT.search(str(error)):
+                problem = NotRehearsed("a Python 2, .NET or module feature: %s" % error).with_traceback(error.__traceback__)
         finally:
+            clock.cancel()
+            guarded = None
+            tempfile.tempdir, sys.dont_write_bytecode = kept_temp, kept_cache
             sys.stdout, sys.stderr = kept_out
             sys.meta_path.remove(finder)
             for name in list(sys.modules):
@@ -2503,6 +2680,7 @@ def play(this_world, path, rounds=1):
             os.environ.clear()
             os.environ.update(kept_env)
             sys.path[:] = kept_path
+    problem = world.stop or problem
     if not after or problem:
         after.append(world.state())
     return before, after, problem

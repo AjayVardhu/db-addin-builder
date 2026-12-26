@@ -25,16 +25,18 @@ The model has 12 doors (empty, duplicate and "None" Marks; one each in a group, 
 |---|---|
 | Revit kept nothing, and the tool still says ... | Check that `Commit()` returned `Committed` before the result (references/transactions.md) |
 | It writes to elements a colleague owns or has changed | Check and borrow first, skip with a reason (references/worksharing.md) |
-| The user backed out, and the tool changed the model all the same | Test the answer of the dialog for `None` or `False` before the transaction (references/picking.md) |
+| The user backed out, and the tool wrote 'None1' into the model, or changed it all the same | Test the answer of the dialog for `None` or `False` before the transaction (references/picking.md) |
 | One click makes several entries in the Undo list | One transaction, or a group with `Assimilate()` (references/transactions.md) |
 | It changes an element that is in a group, demolished, nested ... | Skip it with a reason, or say in the result that this is wanted (references/model-traps.md) |
 | After the error the model stays half changed | One transaction around the loop, rolled back on an error |
 | The script stops with an error | The line is named. If the error is one Revit would not give, the stand-in is wrong: say so and check in Revit |
+| `Set(...)` on a parameter that stores another type | Give text for a text, `float(...)` for a length, an ElementId for an element, and look at what `Set` returns |
 | Not rehearsed from line N | The stand-in lacks that member. Everything before it was rehearsed; read the rest yourself |
 
 ## Limits
 
-- pyRevit scripts only, and no geometry operations, families or exports.
+- pyRevit scripts only. It knows parameters, names, types, views, sheets, viewports, selection, deleting and moving best. Tags, dimensions, filters, schedules, floors, geometry, families and exports end in "not rehearsed".
+- It runs on Python 3 and translates the usual Python 2 forms. What it cannot translate is "not rehearsed", never an error of your script.
 - A window that stays open is played too: its clicks come outside Revit's turn, so a transaction started there fails as in Revit, and an `ExternalEvent` runs after the click. One click on the main button, then the window is closed.
 - Windows from XAML: names, texts, ticks, lists and handlers work; the drawing does not. The main button needs `IsDefault="True"`.
 - A small model says nothing about speed.

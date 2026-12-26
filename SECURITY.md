@@ -9,7 +9,7 @@ For a fault in generated Revit code that could damage a model (wrong elements ch
 ## What the project runs
 
 - `db_api.py`, `db_check.py`, `db_decode.py` and `db_dyn.py` read the files you name and print a report. They do not run the code they read.
-- `db_rehearse.py` **runs** the pyRevit script you give it, on your computer. While it runs, starting a program, using the network and changing files outside a temporary folder are stopped. This is a guard against accidents, not a sandbox: use it only on code you wrote or have read. `db_finish.py` rehearses the newest button before it packs; `--no-rehearsal` turns that off.
+- `db_rehearse.py` **runs** the pyRevit script you give it, on your computer. While it runs, starting a program, using the network and changing files outside a temporary folder are stopped. It can still read your files. This is a guard against accidents, not a sandbox: use it only on code you wrote or have read. `db_finish.py` rehearses the newest button before it packs; `--no-rehearsal` turns that off.
 - `db_new_pyrevit.py` and `db_new_csharp.py` write only into the folder given with `--out`.
 - None of the scripts makes network calls or collects telemetry. They use Python's standard library only.
 - The C# starter's `Install.cmd` copies the add-in into the current user's Revit add-ins folder, removes the "downloaded from the internet" mark from the copied files so Revit can load them, and writes one `.addin` manifest. No admin rights. Read it before running it.
