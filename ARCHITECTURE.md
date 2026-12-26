@@ -37,7 +37,6 @@ Two other forms exist for hosts without skill support. Neither is loaded by a ho
 - `PROMPT.md`: the short form, under 8,000 characters, for custom instructions and chats.
 - `dist/db-addin-builder-all-in-one.md`: every page in one file, for chats that accept an attachment but not a skill.
 - `dist/db-addin-builder-skill.zip`: the skill folder for Claude.ai's skill upload, built by `python tools/make_skill_zip.py`.
-- `.claude-plugin/`: lets Claude Code install the skill from this repository in one step.
 
 ## Repository map
 

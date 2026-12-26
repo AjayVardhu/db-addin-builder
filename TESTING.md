@@ -254,7 +254,6 @@ Checked with the C# compiler and stand-in classes shaped like the documented Rev
 - `dbtheme.apply` and the four windows run in IronPython 2.7.12 with real WPF on GitHub (Windows), outside Revit (`tests/ipy_windows.py`): the theme loads and is not added twice, the preview shows Python rows, headings stand above their columns, no button is cut off at the smallest size. Drawn in light and dark; the pictures are the `ui-screenshots` download of each Checks run and were looked at once by eye.
 - Contrast of both palettes: 4.5:1 for text, 3:1 for field edges (`tests/test_ui_kit.py`).
 - `Theme.cs`: Compiles for 2021 to 2027 through the starter build. Not opened in Revit.
-- `.claude-plugin/`: accepted by `claude plugin validate`. An install from GitHub was not tried before the merge.
 - `references/live-model.md`, Autodesk's server: from Autodesk's help and announcement. No run was made.
 - Not covered: Revit's own theme switch with a window open, the title bar, high contrast, pyRevit 7.2.0's own colours under this theme. Tests T1w, T4 and T7.
 
