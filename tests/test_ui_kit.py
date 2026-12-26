@@ -281,7 +281,7 @@ class WindowStarter(unittest.TestCase):
         pyrevit = N(revit=N(doc=N(IsWorkshared=False)), DB=db,
                     forms=N(WPFWindow=Window, alert=lambda *a, **k: self.alerts.append(a)),
                     script=N(get_output=lambda: out, exit=leave))
-        compat = N(find_param=lambda el, key: el.param, id_value=lambda i: i,
+        compat = N(find_param=lambda el, key: el.param, id_value=lambda i: i, name_of=lambda e: e.Name,
                    environment_note=lambda: getattr(self, "note", ""))
         real_settings = dbui.Settings
         with patch.dict(sys.modules, {"pyrevit": pyrevit, "dbcompat": compat}), \

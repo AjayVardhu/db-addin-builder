@@ -47,7 +47,7 @@ output.print_md("**Checked:** {} ({})  |  **Empty '{}':** {}".format(
 
 if missing:
     output.print_table(
-        table_data=[[output.linkify(el.Id), el.Name] for el in missing],
+        table_data=[[output.linkify(el.Id), dbcompat.name_of(el)] for el in missing],
         columns=["Element", "Name"],
         title="Elements with no {}".format(PARAM_LABEL))
     if forms.alert("{} element(s) have no {}.\n\nSelect them in Revit?".format(len(missing), PARAM_LABEL),

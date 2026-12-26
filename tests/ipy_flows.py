@@ -164,6 +164,7 @@ sys.modules["pyrevit"] = pyrevit
 compat = Module("dbcompat")
 compat.find_param = lambda element, key: element.param
 compat.id_value = lambda number: number
+compat.name_of = lambda element: element.Name
 compat.environment_note = lambda: ""
 sys.modules["dbcompat"] = compat
 
