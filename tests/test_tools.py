@@ -744,7 +744,7 @@ class CSharpStarter(unittest.TestCase):
 
     def test_one_kind_gives_one_button(self):
         import contextlib
-        import io
+        import db_new_csharp
         for kind, command in db_new_csharp.COMMANDS.items():
             with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()) as out:
                 db_new_csharp.main(["--out", tmp, "--name", "Sheet Kit", "--kind", kind, "--button", "My \"New\" Tool"])
