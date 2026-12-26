@@ -167,6 +167,7 @@ compat.id_value = lambda number: number
 compat.environment_note = lambda: ""
 sys.modules["dbcompat"] = compat
 
+import dbjob
 import dbpick
 import dbprogress
 import dbresult
@@ -343,6 +344,61 @@ def result_flow():
     check(result(small, []) == [], "result: nothing skipped returned something")
 
 
+def job_window(what_the_person_does):
+    """The window of dbjob.run with a rename: the plan is real, the names are invented."""
+    names = ["Level %d - Working" % i for i in range(1, 25)] + ["{3D}"]
+
+    def check_plan(values):
+        if values["find"] == "?":
+            raise dbjob.Problem("Type another text.")
+        if not values["find"]:
+            return [None] * len(names)
+        new = [n.replace(values["find"], values["replace"]) for n in names]
+        new[-1] = dbjob.Skip("'A-{3D}' has a character Revit does not allow")
+        return dbjob.settle(names, new, [1] * len(names))
+
+    class Memory(object):
+        saved = {"find": "Working", "replace": "Issued", "kind": "Sections"}
+
+        def get(self, key, default=None):
+            return self.saved.get(key, default)
+
+        def set(self, key, value):
+            self.saved[key] = value
+
+    person[0] = what_the_person_does
+    inputs = [dbjob.Text("find", "Find"), dbjob.Text("replace", "Replace with"),
+              dbjob.Choice("kind", "View type", [("Floor plans", 1), ("Sections", 2)]), dbjob.Check("case", "Match case", True)]
+    window = dbjob.make_window("Rename Views", names, names, check_plan, inputs, "view", None, "Rename", Memory())
+    window.show_dialog()
+    return window, Memory.saved
+
+
+def job_flow():
+    def person_types(window):
+        boxes = [box for _field, box in window.boxes]
+        check(window.ok_btn.Content == "Rename 24 views", "job: button says %r" % window.ok_btn.Content)
+        check(window.values() == {"find": "Working", "replace": "Issued", "kind": 2, "case": True},
+              "job: the inputs read as %r" % window.values())
+        check(window.preview_lb.Items.Count == 25 and window.preview_lb.Items[24].after.startswith("Skipped"),
+              "job: the skipped view is not last in the preview")
+        for text, count in (("", 0), ("?", 0), ("Level 1 ", 1)):
+            boxes[0].Text = text
+            settle(window)
+            check(window.ok_btn.IsEnabled == (count > 0), "job: button wrong for %r" % text)
+        check(window.summary_tb.Text == "1 view will change. 1 skipped. 23 stay the same.",
+              "job: the summary says %r" % window.summary_tb.Text)
+        boxes[2].SelectedIndex = 0
+        boxes[3].IsChecked = False
+        click(window.ok_btn)
+
+    window, saved = job_window(person_types)
+    check(window.accepted is not None and window.accepted[0] == "Issued- Working", "job: OK did not return the plan")
+    check(saved == {"find": "Level 1 ", "replace": "Issued", "kind": "Floor plans", "case": False},
+          "job: the inputs were not remembered: %r" % saved)
+    check(job_window(lambda window: window.Close())[0].accepted is None, "job: closing the window counted as OK")
+
+
 def pictures():
     real = dbtheme.is_dark
     for dark, theme in ((False, "light"), (True, "dark")):
@@ -351,6 +407,7 @@ def pictures():
         for i in (0, 2, 3):
             rows[i].ticked = True
         pick(lambda window: picture(window, "picklist-" + theme), rows)
+        job_window(lambda window: picture(window, "job-" + theme))
         result(lambda window: picture(window, "result-" + theme), skipped_doors())
         result(lambda window: picture(window, "result-nothing-skipped-" + theme), [])
         person[0] = None
@@ -362,7 +419,7 @@ def pictures():
 
 def run():
     os.environ["APPDATA"] = tempfile.mkdtemp()
-    for flow in (dialog_flow, pick_flow, progress_flow, result_flow, pictures):
+    for flow in (dialog_flow, pick_flow, progress_flow, result_flow, job_flow, pictures):
         try:
             flow()
         except Exception:

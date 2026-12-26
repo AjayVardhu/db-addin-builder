@@ -7,6 +7,12 @@ description: Use for any Autodesk Revit tool or Revit API code - a pyRevit scrip
 
 Revit code that compiles is often unsafe inside Revit. This skill holds rule cards for the faults general coding knowledge misses, and a route for every stage from idea to release. Apply only the cards that match the task. A clean safety check or a successful build does not prove a tool works in Revit; only a run in Revit does, so always end with the check to run there. For a window that writes while it stays open, and for importing Excel or CSV back into the model, follow the guard list at the top of card 1 and the data exchange page.
 
+## Fast path: a common pyRevit tool
+
+Rename, number, set or copy a value, create from an Excel list, or list what is wrong, in pyRevit: read references/quick-build.md, use its generator and engine, run the safety check, and hand over. **Open nothing else** unless the job goes beyond that page. If the request leaves one thing open that changes the result (the order of numbering, for example), ask that one question; when nobody can answer, take the page's default and say so. The user gets the tool, the install steps, the choices you made and one check for Revit, in a short message.
+
+In every job, open the fewest pages that cover it, one at a time, and do not read files you only call: `lib/` helpers are described where they are named.
+
 ## 0. Start where the user is
 
 People arrive at any stage, with anything from a rough idea to a failing tool. Do the stage they asked for. Do not walk them back through earlier stages.
@@ -59,6 +65,7 @@ Then write the target line from references/ask-first.md: what is known, and ever
 | Models that may be workshared, cloud models (Autodesk Docs, BIM 360), or a file path built from `doc.PathName` | references/worksharing.md |
 | More than about 200 elements, or any run over 2 seconds | references/progress-cancel.md |
 | The user picks or clicks elements, points or faces in Revit while the tool waits | references/picking.md |
+| Rename, number, set or copy a parameter, create from an Excel list, or a report, in pyRevit | references/quick-build.md (alone) |
 | A tool that is slow, a model with many elements, any `FilteredElementCollector`, or `Regenerate` | references/speed.md |
 | A common job (renumber, set or copy a parameter, sheets from a list, rename views, place views, batch export, delete or purge, health report), a vague request, or elements of structure or MEP | references/recipes.md |
 | "All" elements of a kind from the whole model, a count that must match a schedule, groups, linked models, design options, phases, pinned elements, nested families, a type parameter, or sheets that may already be issued | references/model-traps.md |
@@ -120,9 +127,9 @@ For a review, run the check on the whole folder first. Even when green, trace ev
 
 Do not write a new pyRevit button or a new C# add-in project from scratch. When you can run code:
 
-`python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind read|write|window`
+`python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind job|read|write|window`
 
-It creates the full extension folder, a script that already follows the cards (selection scope, one undo step, worksharing skips, result report), `bundle.yaml`, light and dark icons, and `lib/dbcompat.py` (year differences, units, parameters), `lib/dbui.py` (the scope question when nothing is selected, remembered values, grouped skip reasons), `lib/dbcsv.py` (CSV files Excel can read) and `lib/dbtheme.py` with `dbtheme.xaml` (Revit's light and dark look for every window), and three ready windows, one call each, so do not write your own: `lib/dbpick.py` (a searchable tick list for sheets, views, types or families), `lib/dbprogress.py` (progress with Cancel) and `lib/dbresult.py` (what changed, what was skipped and why). Then edit the generated `script.py` for the user's job. Use `--kind read` for a first tool, and `--kind window` when the tool needs input from the user: it adds a dialog (`ui.xaml`) laid out like Revit's own, with a preview of every change, and a button that says what it will do. When you cannot run code, copy the matching file from `assets/pyrevit/` instead. Two more complete buttons go into such an extension: a window that stays open (`modeless_script.py` + `modeless_ui.xaml`, card 1) and an Excel round trip (`csv_export_script.py` + `csv_import_script.py`, references/data-exchange.md).
+Kinds: `job` (many items, one new value each: references/quick-build.md), `read` (a report), `write` (one fixed change), `window` (your own dialog with a preview). It creates the whole extension: a script that follows the cards, `bundle.yaml`, icons, and `lib/` with ready parts, one call each, so do not write your own: `dbpick` (searchable tick list), `dbprogress` (progress with Cancel), `dbresult` (what changed and what was skipped), `dbjob` (the three together with inputs and preview), `dbxl` and `dbcsv` (Excel and CSV lists), `dbui` (scope question, remembered values), `dbcompat` (Revit years, units, parameters), `dbtheme` (light and dark). The top of each file shows its call. Then edit `script.py`. When you cannot run code, copy the files from `assets/pyrevit/`. Two more buttons for special cases are there too: a window that stays open (`modeless_script.py`, card 1) and an Excel round trip (`csv_export_script.py`, `csv_import_script.py`, references/data-exchange.md).
 
 For a C# add-in:
 

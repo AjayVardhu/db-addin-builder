@@ -4,6 +4,9 @@ All notable changes to db.Addin Builder. Dates are when the change reached `main
 
 ## Unreleased
 
+- **Quick build** (`references/quick-build.md`, `--kind job`): the most common pyRevit tools (rename, number, set or copy a value, create from an Excel list) from one page and about 30 lines. The new engine `lib/dbjob.py` does the inputs, live preview, borrowing, progress, one Undo step, warnings and result.
+- **Excel lists** (`lib/dbxl.py`): reads .xlsx, .xls and .csv by column heading, without Excel, and says when Excel turned a value into a date.
+- **Less to read:** a fast path at the top of the skill sends a common tool to that one page.
 - **A searchable tick list** (`lib/dbpick.py`, `dbpick.xaml`): one call for the screen most tools need, choosing sheets, views, types or families. Search in any word order, Check all and Check none for the rows shown, Space ticks several rows, rows that cannot be chosen say why, hidden ticks are reported, and the button counts ("Place 12 views"). Light and dark.
 - **A progress window with Cancel** (`lib/dbprogress.py`): one call runs the work on every element. No window for a job under a second; after that the window is modal, so nothing can be clicked in Revit while the transaction is open. Cancel, Esc and the X stop after the current element, and errors in the work come out so the transaction rolls back.
 - **A result window** (`lib/dbresult.py`): what changed, the reasons for what did not, a list that copies into Excel, and a button that selects all or some of the elements in Revit.

@@ -6,6 +6,12 @@ Follow these rules whenever you write, fix, review or plan a tool for Autodesk R
 
 Revit code that compiles is often unsafe inside Revit. This skill holds rule cards for the faults general coding knowledge misses, and a route for every stage from idea to release. Apply only the cards that match the task. A clean safety check or a successful build does not prove a tool works in Revit; only a run in Revit does, so always end with the check to run there. For a window that writes while it stays open, and for importing Excel or CSV back into the model, follow the guard list at the top of card 1 and the data exchange page.
 
+## Fast path: a common pyRevit tool
+
+Rename, number, set or copy a value, create from an Excel list, or list what is wrong, in pyRevit: read references/quick-build.md, use its generator and engine, run the safety check, and hand over. **Open nothing else** unless the job goes beyond that page. If the request leaves one thing open that changes the result (the order of numbering, for example), ask that one question; when nobody can answer, take the page's default and say so. The user gets the tool, the install steps, the choices you made and one check for Revit, in a short message.
+
+In every job, open the fewest pages that cover it, one at a time, and do not read files you only call: `lib/` helpers are described where they are named.
+
 ## 0. Start where the user is
 
 People arrive at any stage, with anything from a rough idea to a failing tool. Do the stage they asked for. Do not walk them back through earlier stages.
@@ -58,6 +64,7 @@ Then write the target line from references/ask-first.md: what is known, and ever
 | Models that may be workshared, cloud models (Autodesk Docs, BIM 360), or a file path built from `doc.PathName` | references/worksharing.md |
 | More than about 200 elements, or any run over 2 seconds | references/progress-cancel.md |
 | The user picks or clicks elements, points or faces in Revit while the tool waits | references/picking.md |
+| Rename, number, set or copy a parameter, create from an Excel list, or a report, in pyRevit | references/quick-build.md (alone) |
 | A tool that is slow, a model with many elements, any `FilteredElementCollector`, or `Regenerate` | references/speed.md |
 | A common job (renumber, set or copy a parameter, sheets from a list, rename views, place views, batch export, delete or purge, health report), a vague request, or elements of structure or MEP | references/recipes.md |
 | "All" elements of a kind from the whole model, a count that must match a schedule, groups, linked models, design options, phases, pinned elements, nested families, a type parameter, or sheets that may already be issued | references/model-traps.md |
@@ -119,9 +126,9 @@ For a review, run the check on the whole folder first. Even when green, trace ev
 
 Do not write a new pyRevit button or a new C# add-in project from scratch. When you can run code:
 
-`python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind read|write|window`
+`python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind job|read|write|window`
 
-It creates the full extension folder, a script that already follows the cards (selection scope, one undo step, worksharing skips, result report), `bundle.yaml`, light and dark icons, and `lib/dbcompat.py` (year differences, units, parameters), `lib/dbui.py` (the scope question when nothing is selected, remembered values, grouped skip reasons), `lib/dbcsv.py` (CSV files Excel can read) and `lib/dbtheme.py` with `dbtheme.xaml` (Revit's light and dark look for every window), and three ready windows, one call each, so do not write your own: `lib/dbpick.py` (a searchable tick list for sheets, views, types or families), `lib/dbprogress.py` (progress with Cancel) and `lib/dbresult.py` (what changed, what was skipped and why). Then edit the generated `script.py` for the user's job. Use `--kind read` for a first tool, and `--kind window` when the tool needs input from the user: it adds a dialog (`ui.xaml`) laid out like Revit's own, with a preview of every change, and a button that says what it will do. When you cannot run code, copy the matching file from `assets/pyrevit/` instead. Two more complete buttons go into such an extension: a window that stays open (`modeless_script.py` + `modeless_ui.xaml`, card 1) and an Excel round trip (`csv_export_script.py` + `csv_import_script.py`, references/data-exchange.md).
+Kinds: `job` (many items, one new value each: references/quick-build.md), `read` (a report), `write` (one fixed change), `window` (your own dialog with a preview). It creates the whole extension: a script that follows the cards, `bundle.yaml`, icons, and `lib/` with ready parts, one call each, so do not write your own: `dbpick` (searchable tick list), `dbprogress` (progress with Cancel), `dbresult` (what changed and what was skipped), `dbjob` (the three together with inputs and preview), `dbxl` and `dbcsv` (Excel and CSV lists), `dbui` (scope question, remembered values), `dbcompat` (Revit years, units, parameters), `dbtheme` (light and dark). The top of each file shows its call. Then edit `script.py`. When you cannot run code, copy the files from `assets/pyrevit/`. Two more buttons for special cases are there too: a window that stays open (`modeless_script.py`, card 1) and an Excel round trip (`csv_export_script.py`, `csv_import_script.py`, references/data-exchange.md).
 
 For a C# add-in:
 
@@ -158,6 +165,235 @@ Each card carries a status, per Revit year where known. `Ran in Revit <years>` m
 ## Working with other skills
 
 This skill covers runtime safety. If the host exposes a Revit API reference skill (for exact member signatures) or a pyRevit extension-authoring skill (for bundle packaging), use it for that question and keep these rules for behavior inside Revit. When advice conflicts, prefer whichever is verified for the target Revit version.
+
+
+---
+
+# references/quick-build.md - Quick build: a common pyRevit tool from one page
+
+**Status:** From docs and the pyRevit source. The engine `lib/dbjob.py` and its window are used outside Revit on every push: real WPF in IronPython 2.7.12, and the whole run against a stand-in for Revit. Not yet run in Revit by this project.
+
+Most Revit tools are the same tool: take many items, work out one new value for each, show it, write it. `dbjob.run` is that tool. You write three short functions (`old`, `plan`, `write`), about 30 lines. **For such a job this page is enough: open no other card and do not read or rewrite the files in `lib/`.**
+
+1. `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind job --tooltip "<one sentence>"`
+2. Replace the job part of the generated `script.py` with the nearest example below, changed for the request.
+3. `python scripts/db_check.py <folder>`, then give the user the install steps the generator printed and the check at the end of this page.
+
+## What the engine already does
+
+Tick list, labelled inputs that remember the last value, a preview that follows every key press, a button that counts ("Rename 12 views"), light and dark. It leaves out elements in groups, secondary design options, demolished or nested ones, and elements a colleague owns or has changed in central, each with a reason. It borrows in one call, shows progress with Cancel, makes one Undo step, undoes a refused item alone, collects Revit's warnings, counts only what Revit kept, and lists the skipped items with a button to select them. Do not add any of this to the script.
+
+## The call
+
+`dbjob.run(title, items, plan, write, ...)`
+
+| Argument | Meaning |
+|---|---|
+| `items` | Elements, or the rows of a list when the tool creates something |
+| `plan(items, values)` | Gets the items that can be edited. Returns one entry for each, in order: the new text, `None` (no change) or `dbjob.Skip("reason")`. Reads only: it runs on every key press, so collect from the model before `run`, not in here. `raise dbjob.Problem("Type a whole number.")` for an input that makes no sense |
+| `write(item, new)` | Changes or creates one thing. Return what `Parameter.Set` returns, or the new element. An exception skips this item only |
+| `old(item)` | The value now, as text. Leave out when creating |
+| `name(item)` | What the preview calls it. Default: name and id |
+| `inputs` | `dbjob.Text(key, label, default)`, `dbjob.Check(key, label, default)`, `dbjob.Choice(key, label, [(text, value), ...])`; `values[key]` in `plan` |
+| `choose` | A question: opens the tick list first. `detail(item)` is its second column. What is selected in Revit starts ticked |
+| `unique`, `everyone` | For a rename: the group in which names must differ, and all elements that share the rule. Finds clashes and allows swapped names |
+| `noun`, `plural`, `verb`, `done` | The words: "door", "families", "Rename", "Renamed" |
+| `traps=False` | Also change elements in groups, options, demolished or nested ones |
+| `note` | A line for the end of the result |
+
+To choose elements in the model: `elements, scope = dbui.choose_scope(TITLE, category=DB.BuiltInCategory.OST_Doors, noun="door")` returns the selection, or lets the user choose picked, active view or whole model. `None` means the user backed out: `script.exit()`.
+
+## Rename things (views; the same shape for sheets, types, materials)
+
+```python
+import re
+
+from pyrevit import revit, DB
+
+import dbjob
+
+NOT_VIEWS = ("DrawingSheet", "ProjectBrowser", "SystemBrowser", "Internal", "Undefined")
+
+
+def is_view(v):
+    if v.IsTemplate or str(v.ViewType) in NOT_VIEWS:
+        return False
+    return not (isinstance(v, DB.ViewSchedule) and (v.IsTitleblockRevisionSchedule or v.IsInternalKeynoteSchedule))
+
+
+def plan(items, values):
+    flags = re.UNICODE if values["case"] else re.UNICODE | re.IGNORECASE
+    find = re.compile(re.escape(values["find"]), flags) if values["find"] else None
+    result = []
+    for v in items:
+        new = find.sub(lambda _m: values["replace"], v.Name) if find else v.Name
+        if values["prefix"] and not new.startswith(values["prefix"]):
+            new = values["prefix"] + new
+        result.append(None if new == v.Name else dbjob.valid_name(new) or new)
+    return result
+
+
+def write(v, new):
+    v.Name = new
+
+
+views = sorted((v for v in DB.FilteredElementCollector(revit.doc).OfClass(DB.View) if is_view(v)),
+               key=lambda v: (str(v.ViewType), v.Name))
+dbjob.run("Rename Views", views, plan, write, old=lambda v: v.Name, name=lambda v: v.Name, noun="view",
+          verb="Rename", done="Renamed", choose="Which views do you want to rename?",
+          detail=lambda v: str(v.ViewType), unique=lambda v: str(v.ViewType), everyone=views,
+          inputs=[dbjob.Text("find", "Find"), dbjob.Text("replace", "Replace with"),
+                  dbjob.Text("prefix", "Prefix (optional)"), dbjob.Check("case", "Match case", True)])
+```
+
+`dbjob.valid_name` asks Revit (`NamingUtils.IsValidName`) for empty names and forbidden characters; `{3D}` is such a name. Two views of the same type cannot share a name; a plan and a ceiling plan can.
+
+## Number things (doors without a Mark; the same shape for rooms, grids, sheets)
+
+```python
+import re
+
+from pyrevit import revit, DB, forms, script
+
+import dbjob
+import dbui
+
+TITLE = "Number Doors"
+DOORS = DB.BuiltInCategory.OST_Doors
+MARK = DB.BuiltInParameter.ALL_MODEL_MARK
+doc = revit.doc
+
+
+def old(door):
+    param = door.get_Parameter(MARK)
+    return (param.AsString() or u"") if param else u""
+
+
+def order(door):                                    # lowest level first, then left to right
+    level, box = doc.GetElement(door.LevelId), door.get_BoundingBox(None)
+    return (level.Elevation if level else 0.0, round(box.Min.X, 2) if box else 0.0, box.Min.Y if box else 0.0)
+
+
+def plan(items, values):
+    if not values["start"].strip().isdigit():
+        raise dbjob.Problem("Type a whole number to start from.")
+    number, digits, result = int(values["start"]), len(values["start"].strip()), []
+    pattern = re.compile(re.escape(values["prefix"]) + r"0*(\d+)", re.IGNORECASE)
+    used = set(int(m.group(1)) for m in (pattern.match(mark) for mark in marks) if m)     # D-101A takes 101
+    if used and not values["gaps"]:
+        number = max(number, max(used) + 1)
+    for _door in items:
+        while number in used:
+            number += 1
+        result.append(u"{}{}".format(values["prefix"], str(number).zfill(digits)))
+        number += 1
+    return result
+
+
+def write(door, new):
+    return door.get_Parameter(MARK).Set(new)
+
+
+doors, _scope = dbui.choose_scope(TITLE, category=DOORS, noun="door")
+if doors is None:
+    script.exit()
+everything = DB.FilteredElementCollector(doc).OfCategory(DOORS).WhereElementIsNotElementType()
+marks = [old(d) for d in everything]                # numbers used anywhere in the model, whatever the scope
+empty = sorted((d for d in doors if d.get_Parameter(MARK) and not old(d).strip()), key=order)
+if not empty:
+    forms.alert("Every door here already has a Mark.", title=TITLE, exitscript=True)
+dbjob.run(TITLE, empty, plan, write, old=old, noun="door", verb="Number", done="Numbered",
+          note="In a workshared model, Synchronize now so that others see these numbers." if doc.IsWorkshared else "",
+          inputs=[dbjob.Text("prefix", "Prefix", "D-"), dbjob.Text("start", "Start at", "101"),
+                  dbjob.Check("gaps", "Fill gaps in the numbers", False)])
+```
+
+Tell the user: run Reload Latest first, because a number a colleague has not synchronized yet cannot be seen. A gap can be the number of a deleted door on an issued drawing, so gaps stay closed unless ticked. Linked models are not numbered.
+
+## Create things from an Excel list (sheets; the same shape for levels, views, rooms)
+
+```python
+from pyrevit import revit, DB, forms, script
+
+import dbjob
+import dbxl
+
+TITLE = "Sheets from Excel"
+doc = revit.doc
+
+path = forms.pick_file(files_filter="Excel or CSV|*.xlsx;*.xlsm;*.xls;*.csv", title="Choose the sheet list")
+if not path:
+    script.exit()
+try:
+    rows = dbxl.read_table(path, {"number": ["Sheet Number", "Number"], "name": ["Sheet Name", "Name"]})
+except ValueError as error:
+    forms.alert(str(error), title=TITLE, exitscript=True)
+
+sheets = DB.FilteredElementCollector(doc).OfClass(DB.ViewSheet)
+used = set(s.SheetNumber.lower() for s in sheets)       # placeholder sheets hold a number too
+blocks = DB.FilteredElementCollector(doc).OfCategory(DB.BuiltInCategory.OST_TitleBlocks).WhereElementIsElementType()
+title_blocks = sorted((u"{}: {}".format(b.FamilyName, DB.Element.Name.GetValue(b)), b.Id) for b in blocks)
+if not title_blocks:
+    forms.alert("Load a title block family first.", title=TITLE, exitscript=True)
+chosen = {}
+
+
+def plan(items, values):
+    chosen["block"] = values["block"]
+    seen, result = set(), []
+    for row in items:
+        number, name = row["number"], row["name"]
+        if row.problem or not number or not name:
+            result.append(dbjob.Skip(row.problem or "The number or the name is empty"))
+        elif number.lower() in used:
+            result.append(dbjob.Skip("This number is already in the model"))
+        elif number.lower() in seen:
+            result.append(dbjob.Skip("This number is in the list twice"))
+        else:
+            result.append(dbjob.valid_name(number) or dbjob.valid_name(name) or u"{} - {}".format(number, name))
+        seen.add(number.lower())
+    return result
+
+
+def write(row, _new):
+    sheet = DB.ViewSheet.Create(doc, chosen["block"])
+    sheet.SheetNumber = row["number"]                   # raises when the number is taken: the sheet is undone
+    sheet.Name = row["name"]
+    return sheet
+
+
+dbjob.run(TITLE, rows, plan, write, name=lambda row: u"Row {}".format(row.line), noun="sheet",
+          verb="Create", done="Created", inputs=[dbjob.Choice("block", "Title block", title_blocks)])
+```
+
+Tell the user: the headings are Sheet Number and Sheet Name; format the number column as Text, because Excel stores `001` in a number cell as 1; hidden rows are read too; sheets that exist are never changed.
+
+## Set or copy a parameter
+
+`old` and `write` as in the numbering example, with the target parameter; `plan` returns the text from an input, or from another parameter: `source.AsString()` for text, `source.AsValueString()` for a value as the project shows it. For Revit's own parameters use `BuiltInParameter`; for project parameters `dbcompat.find_param(element, "Fire Rating")`. Return `dbjob.Skip("Has no 'Fire Rating'")` when it is missing and `dbjob.Skip("Read-only")` when `param.IsReadOnly`. A number or length target needs card 3 (`references/units.md`): text goes in with `param.SetValueString(new)`.
+
+## Only report (nothing is written)
+
+Generate with `--kind read` and end with one window; `dbresult.show` groups the reasons and lets the user select the elements.
+
+```python
+rows = [dbresult.Row(u"{} [{}]".format(e.Name, dbcompat.id_value(e.Id)), "Mark is empty", value=e.Id) for e in found]
+ids = dbresult.show(TITLE, "12 of 340 doors need attention.", rows, noun="door", note="The model was not changed.")
+if ids:
+    revit.get_selection().set_to(ids)
+```
+
+`Row(name, reason, value)`: what it is, what is wrong, and the id to select (leave `value` out for a count). For Revit's own warnings: `doc.GetWarnings()`, then `w.GetDescriptionText()` and `w.GetFailingElements()`.
+
+## When this page is not enough
+
+Moving or placing geometry, views on sheets, exports, deleting, a window that stays open, C#: go back to the table in SKILL.md and open the card for that part only.
+
+## Verify (3 minutes, on a copy of a model)
+
+1. Choose two items. The preview shows the right new values, and the button counts them.
+2. Run it. The result says 2, and one Ctrl+Z brings both old values back.
+3. Run it again with an item that must be refused (a name that exists, `{3D}`, a grouped door). It is listed with a reason and the others are changed.
 
 
 ---
@@ -3569,12 +3805,12 @@ Do not ask for model files, client names or project names (references/beginner.m
 | The job | Start from | Cards | The trap in this job |
 |---|---|---|---|
 | **List what is wrong**: elements with an empty or wrong parameter, untagged, unplaced, duplicated | `--kind read` | 10, 11 | A count that disagrees with the schedule. Say what was counted and what was left out (card 11). |
-| **Set one value on many elements** | `--kind window` | 2, 5, 11 | The parameter is a type parameter, so every element of that type changes. Show the count first (card 11). |
-| **Renumber**: door marks, room numbers, sheets, grids | `--kind write` | 2, 4, 11 | Order. Ask how to order them (by level, then left to right; along a path; by room) and show the first five new numbers before writing. Duplicate numbers raise a warning for each element (card 4): write through temporary values or number in one pass. |
-| **Copy one parameter into another** | `--kind write` | 2, 3, 5 | The two parameters store different kinds of value (text, number, length, an element). Convert through the parameter's own unit and formatting (card 3), and skip read-only targets with a reason. |
+| **Set one value on many elements** | `--kind job` (references/quick-build.md) | 2, 5, 11 | The parameter is a type parameter, so every element of that type changes. Show the count first (card 11). |
+| **Renumber**: door marks, room numbers, sheets, grids | `--kind job` (references/quick-build.md) | 2, 4, 11 | Order. Ask how to order them (by level, then left to right; along a path; by room) and show the first five new numbers before writing. Duplicate numbers raise a warning for each element (card 4): write through temporary values or number in one pass. |
+| **Copy one parameter into another** | `--kind job` (references/quick-build.md) | 2, 3, 5 | The two parameters store different kinds of value (text, number, length, an element). Convert through the parameter's own unit and formatting (card 3), and skip read-only targets with a reason. |
 | **Fill parameters from Excel**, or export a list and bring it back | references/data-exchange.md | 2, 3, 5 | Matching rows to elements. Use `UniqueId`, never the row order or the Mark. Preview before writing; write only the cells that changed. |
-| **Create sheets from a list** | `--kind window` or data exchange | 2, 4 | A sheet number must be unique, and the title block is a type the user must choose from the model. Check every number against the existing sheets before the transaction, and report the ones that exist. |
-| **Rename views or sheets in bulk** (prefix, find and replace, case) | `--kind window` | 2 | View names must be unique within their kind. Show old and new names side by side, mark the ones that would clash, and write none of the clashing ones. |
+| **Create sheets from a list** | `--kind job` (references/quick-build.md) | 2, 4 | A sheet number must be unique, and the title block is a type the user must choose from the model. Check every number against the existing sheets before the transaction, and report the ones that exist. |
+| **Rename views or sheets in bulk** (prefix, find and replace, case) | `--kind job` (references/quick-build.md) | 2 | View names must be unique within their kind. Show old and new names side by side, mark the ones that would clash, and write none of the clashing ones. |
 | **Place views on sheets** | `--kind write` | 2, 11, 16 | A view's size on paper is known only once it is placed: annotation and the label count, a view with its crop off covers everything it shows, and annotation keeps its paper size when the scale changes. Measure by placing in a rolled-back transaction (card 16). A view can be placed on one sheet only (legends and schedules are the exceptions); ask `Viewport.CanAddViewToSheet(doc, sheetId, viewId)` and report the views that are already placed. Schedules are `ScheduleSheetInstance`, not viewports. Measure from the title block, treat everything already on the sheet as an obstacle, keep scales set by a view template or a primary view, and leave sheets with issued revisions alone unless the user chose them. |
 | **Batch export**: PDF, DWG, IFC, images | `--kind window` | 6, 14 | It is a long run with files as its result. Progress with Cancel (card 6); file names from the sheet number and name with characters Windows forbids removed; never overwrite without saying so; report where the files are. PDF export through the API exists from Revit 2022 (`PDFExportOptions`); earlier years print through a PDF printer. IFC export needs its own rolled-back transaction (card 14). |
 | **Delete or purge**: unused views, empty sheets, unplaced rooms | `--kind window` | 2, 6, 11 | Deleting one element also deletes what depends on it. `doc.Delete(ids)` returns every id it removed: show that total, not the number the user ticked. The button says what it does ("Delete 12 sheets"), is not the default, and pinned elements are skipped (card 11). |
@@ -3803,7 +4039,8 @@ Use this when a tool exports a list to Excel, reads a spreadsheet to set paramet
 | Route | Use when | Watch out |
 |---|---|---|
 | CSV, with the helpers below | The default. Opens in Excel, needs nothing installed, same file for pyRevit and C#. | Excel changes what it thinks are numbers and dates when it opens a CSV (see rules). |
-| Excel workbook from pyRevit: `pyrevit.interop.xl` | Text such as `001` must survive Excel, or several sheets are needed. pyRevit ships the libraries; Excel itself is not needed. | Numbers come back as decimals (`354021.0`). From the pyRevit source; not run by this project. |
+| Reading a list by its headings: `dbxl.read_table` (`lib/dbxl.py`) | A list that creates or fills things: sheets, levels, values. Reads .xlsx, .xls and .csv, first worksheet. | A cell Excel turned into a date is reported in `row.problem`; `001` in a number cell arrives as `1`, so the column must be Text. |
+| Excel workbook from pyRevit: `pyrevit.interop.xl` | Text such as `001` must survive Excel, or several sheets are needed. pyRevit ships the libraries; Excel itself is not needed. | Numbers and dates both come back as decimals (`354021.0`, and `1-2` as `46024.0`). From the pyRevit source; not run by this project. |
 | Excel workbook from C#: a library that reads the file format | A real .xlsx is required. | A NuGet package inside Revit can clash with other add-ins (references/architecture.md A7). Check its licence before shipping: EPPlus, for one, needs a paid licence for business use since version 5. It must have a build for every runtime you target. |
 | Excel automation (Office interop, COM) | Do not use. | Needs Excel installed on every machine, starts a hidden Excel that can stay running, and ties the tool to one Office setup. |
 

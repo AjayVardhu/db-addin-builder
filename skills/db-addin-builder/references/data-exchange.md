@@ -18,7 +18,8 @@ Use this when a tool exports a list to Excel, reads a spreadsheet to set paramet
 | Route | Use when | Watch out |
 |---|---|---|
 | CSV, with the helpers below | The default. Opens in Excel, needs nothing installed, same file for pyRevit and C#. | Excel changes what it thinks are numbers and dates when it opens a CSV (see rules). |
-| Excel workbook from pyRevit: `pyrevit.interop.xl` | Text such as `001` must survive Excel, or several sheets are needed. pyRevit ships the libraries; Excel itself is not needed. | Numbers come back as decimals (`354021.0`). From the pyRevit source; not run by this project. |
+| Reading a list by its headings: `dbxl.read_table` (`lib/dbxl.py`) | A list that creates or fills things: sheets, levels, values. Reads .xlsx, .xls and .csv, first worksheet. | A cell Excel turned into a date is reported in `row.problem`; `001` in a number cell arrives as `1`, so the column must be Text. |
+| Excel workbook from pyRevit: `pyrevit.interop.xl` | Text such as `001` must survive Excel, or several sheets are needed. pyRevit ships the libraries; Excel itself is not needed. | Numbers and dates both come back as decimals (`354021.0`, and `1-2` as `46024.0`). From the pyRevit source; not run by this project. |
 | Excel workbook from C#: a library that reads the file format | A real .xlsx is required. | A NuGet package inside Revit can clash with other add-ins (references/architecture.md A7). Check its licence before shipping: EPPlus, for one, needs a paid licence for business use since version 5. It must have a build for every runtime you target. |
 | Excel automation (Office interop, COM) | Do not use. | Needs Excel installed on every machine, starts a hidden Excel that can stay running, and ties the tool to one Office setup. |
 

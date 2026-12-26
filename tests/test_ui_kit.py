@@ -180,7 +180,7 @@ class Look(unittest.TestCase):
         import re
         theme = (ASSETS / "dbtheme.xaml").read_text(encoding="utf-8")
         known = set(re.findall(r'x:Key="(Db\.\w+)"', theme))
-        files = [ASSETS / name for name in ("dbtheme.xaml", "dbpick.xaml", "dbprogress.xaml", "dbresult.xaml", "window.xaml", "modeless_ui.xaml", "panel_ui.xaml")]
+        files = [ASSETS / name for name in ("dbtheme.xaml", "dbpick.xaml", "dbprogress.xaml", "dbresult.xaml", "dbjob.xaml", "window.xaml", "modeless_ui.xaml", "panel_ui.xaml")]
         for path in files:
             text = path.read_text(encoding="utf-8")
             used = set(re.findall(r"\{(?:Dynamic|Static)Resource (Db\.\w+)\}", text))
@@ -362,7 +362,8 @@ class Generator(unittest.TestCase):
                 self.assertTrue((button / name).is_file(), name)
             self.assertIn('TOOL_TITLE = "Set Fire Rating"', (button / "script.py").read_text(encoding="utf-8"))
             for helper in ("dbcompat.py", "dbui.py", "dbcsv.py", "dbtheme.py", "dbtheme.xaml", "dbpick.py", "dbpick.xaml",
-                           "dbprogress.py", "dbprogress.xaml", "dbresult.py", "dbresult.xaml"):
+                           "dbprogress.py", "dbprogress.xaml", "dbresult.py", "dbresult.xaml",
+                           "dbjob.py", "dbjob.xaml", "dbxl.py"):
                 self.assertTrue((base / "lib" / helper).is_file(), helper)
             self.assertEqual(db_check.main([tmp]), 0)
             # read and write buttons get no ui.xaml

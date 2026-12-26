@@ -1,0 +1,31 @@
+# -*- coding: utf-8 -*-
+"""__TOOLTIP__"""
+# db.Addin Builder job starter. Engine: IronPython 2.7 (pyRevit default). Say what the tool is about here;
+# lib/dbjob.py does the window, preview, borrowing, progress with Cancel, one Undo step and the result.
+from pyrevit import DB, script
+
+import dbjob
+import dbui
+
+TITLE = "__TITLE__"
+COMMENTS = DB.BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS
+
+
+def old(element):
+    param = element.get_Parameter(COMMENTS)
+    return (param.AsString() or u"") if param else u""
+
+
+def plan(elements, values):
+    """One entry per element: the new text, None (no change) or dbjob.Skip(reason). Only read here."""
+    return [values["value"] if e.get_Parameter(COMMENTS) else dbjob.Skip("Has no Comments") for e in elements]
+
+
+def write(element, new):
+    return element.get_Parameter(COMMENTS).Set(new)
+
+
+elements, _scope = dbui.choose_scope(TITLE)          # the selection, or the user chooses
+if elements is None:
+    script.exit()
+dbjob.run(TITLE, elements, plan, write, old=old, verb="Change", inputs=[dbjob.Text("value", "New Comments")])
