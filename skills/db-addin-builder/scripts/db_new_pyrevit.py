@@ -13,17 +13,18 @@ Many items, one new value each (inputs, preview, progress, one Undo step and res
 --kind number  the next free numbers, on doors without a Mark
 --kind sheets  create sheets from an Excel or CSV list
 --kind set     one value for a parameter of the chosen elements
-Reports and other tools:
+Other complete tools:
+--kind place   places views on the open sheet in rows, without overlaps
 --kind report  a read-only report with several checks
 --kind read    a read-only list for one check
 --kind write   a fixed change to one parameter
 --kind window  a tool with your own dialog (ui.xaml)
-For the first five the new script is printed, ready to edit.
+For the first six the new script is printed, ready to edit.
 
 Creates <out>/<Extension>.extension/<Tab>.tab/<Panel>.panel/<Button>.pushbutton/
 with script.py, bundle.yaml, icon.png, icon.dark.png (and ui.xaml for --kind window), and
 the shared helpers in lib/ at the extension root: dbcompat, dbui, dbcsv, dbtheme, dbpick, dbprogress,
-dbresult, dbjob, dbreport and dbxl (.py, with a .xaml for each one that draws).
+dbresult, dbjob, dbreport, dbsheet and dbxl (.py, with a .xaml for each one that draws).
 An existing button folder is never overwritten.
 """
 import argparse
@@ -33,11 +34,12 @@ import sys
 import zlib
 from pathlib import Path
 
-JOBS = ("rename", "number", "sheets", "set", "report")
+JOBS = ("rename", "number", "sheets", "set", "place", "report")
 TOOLTIPS = {
     "rename": "Finds and replaces text in the names of the views you tick, with an optional prefix.",
     "number": "Gives every door without a Mark the next free number.",
     "sheets": "Creates sheets from an Excel or CSV list with the title block you choose.",
+    "place": "Places the views you choose on the open sheet, in rows without overlaps.",
     "report": "Checks the model and lists what it finds. Reads only; the model is not changed."}
 COMMON = ("It skips, with a reason: elements in groups, secondary design options, demolished or nested ones, and "
           "elements a colleague owns or has changed in central. One Ctrl+Z undoes the run. The inputs remember "
@@ -58,6 +60,13 @@ TELL = {            # what the user should hear about the tool, and the check to
                "Check: a list with one new number, one that exists and one without a name gives 1 sheet and 2 skipped."],
     "set": [COMMON, "With nothing selected it asks: pick, active view or whole model.",
             "Check: run it on two elements, the result says 2, then one Ctrl+Z brings the old values back."],
+    "place": ["Open the sheet first. The user ticks the views, then drags a box over the free part of the sheet, without "
+              "the title strip; that area is remembered for the title block. Views keep their scale, titles count "
+              "in the size, and what is on the sheet stays and is avoided.",
+              "Not placed, with the reason: views on another sheet, views with Crop View off, and views with no room. "
+              "Legends and schedules can be on many sheets. A sheet with issued revisions asks first. One Ctrl+Z.",
+              "Check: on a test sheet with a text note, place a plan, a legend and a schedule. Nothing overlaps or "
+              "leaves the box."],
     "report": ["It only reads. Linked models are not checked, closed worksets can hide elements, a link selects at most 50 "
                "elements and a table shows 500 rows. A view that is not on a sheet is not always unused.",
                "Check: compare the number of warnings with Manage > Review Warnings, and click one link in each table."]}
@@ -141,7 +150,7 @@ def main(argv=None):
     lib.mkdir(exist_ok=True)
     for helper in ("dbcompat.py", "dbui.py", "dbcsv.py", "dbtheme.py", "dbtheme.xaml",
                    "dbpick.py", "dbpick.xaml", "dbprogress.py", "dbprogress.xaml",
-                   "dbresult.py", "dbresult.xaml", "dbjob.py", "dbjob.xaml", "dbxl.py", "dbreport.py"):      # shared helpers; an existing copy is kept
+                   "dbresult.py", "dbresult.xaml", "dbjob.py", "dbjob.xaml", "dbxl.py", "dbreport.py", "dbsheet.py"):      # shared helpers; an existing copy is kept
         if not (lib / helper).exists():
             (lib / helper).write_text((ASSETS / helper).read_text(encoding="utf-8"), encoding="utf-8")
 

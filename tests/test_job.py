@@ -17,9 +17,9 @@ import dbxl  # noqa: E402
 import dbui  # noqa: E402
 
 STARTERS = SKILL / "assets" / "pyrevit"
-RENAME, NUMBER, SHEETS, SET, REPORT = (
+RENAME, NUMBER, SHEETS, SET, REPORT, PLACE = (
     (STARTERS / ("job_%s.py" % kind)).read_text(encoding="utf-8").replace("__TITLE__", "Job")
-    for kind in ("rename", "number", "sheets", "set", "report"))
+    for kind in ("rename", "number", "sheets", "set", "report", "place"))
 
 
 class Stop(Exception):
@@ -264,6 +264,44 @@ class Report(unittest.TestCase):
         self.assertIn("None found.", printed)
 
 
+class Layout(unittest.TestCase):
+    def test_rows_and_what_does_not_fit(self):
+        import dbsheet
+        area = (0, 0, 10, 10)
+        self.assertEqual(dbsheet.arrange([(4, 3), (4, 5), (4, 2)], area, [], 1), [(0, 7), (5, 5), (0, 2)])
+        self.assertEqual(dbsheet.arrange([(11, 1), (2, 2)], area, [], 1), [None, (0, 8)])       # the next one still goes in
+        self.assertEqual(dbsheet.arrange([(4, 4)], area, [(0, 5, 10, 10)], 1), [(0, 0)])         # below what is in the way
+        self.assertEqual(dbsheet.arrange([(4, 4)], area, [(0, 0, 10, 10)], 1), [None])
+
+    def test_never_overlaps(self):
+        import random
+        import dbsheet
+        dice = random.Random(16)
+        for _round in range(4000):
+            area, gap = (1.0, 2.0, 1 + dice.uniform(1, 4), 2 + dice.uniform(1, 3)), dice.choice([0, 0.03, 0.2])
+            sizes = [(dice.uniform(0.05, 2), dice.uniform(0.05, 1.5)) for _i in range(dice.randint(1, 12))]
+            taken = []
+            for _i in range(dice.randint(0, 4)):
+                x, y = dice.uniform(0, 5), dice.uniform(0, 5)
+                taken.append((x, y, x + dice.uniform(0, 2), y + dice.uniform(0, 1)))
+            boxes = list(taken)
+            for (w, h), spot in zip(sizes, dbsheet.arrange(sizes, area, taken, gap)):
+                if spot is None:
+                    continue
+                new = (spot[0], spot[1], spot[0] + w, spot[1] + h)
+                self.assertTrue(new[0] >= area[0] - 1e-6 and new[1] >= area[1] - 1e-6
+                                and new[2] <= area[2] + 1e-6 and new[3] <= area[3] + 1e-6)
+                for b in boxes:
+                    self.assertFalse(new[0] < b[2] + gap - 1e-6 and new[2] > b[0] - gap + 1e-6
+                                     and new[1] < b[3] + gap - 1e-6 and new[3] > b[1] - gap + 1e-6)
+                boxes.append(new)
+
+    def test_names_sort_as_people_count(self):
+        import dbsheet
+        self.assertEqual(sorted(["Level 10", "Level 2", "2 East", "level 1"], key=dbsheet.natural),
+                         ["2 East", "level 1", "Level 2", "Level 10"])
+
+
 class Finish(unittest.TestCase):
     def test_every_kind_is_clean_and_packed(self):
         import contextlib
@@ -458,6 +496,118 @@ class Run(unittest.TestCase):
         with patch.dict(sys.modules, {"xlrd": N(open_workbook=lambda path: open(path))}):
             self.go(SHEETS)
         self.assertIn("could not be read", self.alerts[-1])
+
+    def test_place_views(self):
+        """The starter as generated, on a sheet with a title block, a note and views of every awkward kind."""
+        test, doc = self, self.doc
+        XYZ = lambda x, y, z=0: N(X=x, Y=y, Z=z)
+
+        class Boxed(Element):
+            Category = N(Id=Id(-5))
+
+            def get_BoundingBox(self, _view):
+                a = self.data["box"]
+                return N(Min=XYZ(a[0], a[1]), Max=XYZ(a[2], a[3]))
+
+        class Port(Element):
+            Category, label = N(Id=Id(-6)), 0.1
+
+            @staticmethod
+            def Create(d, sheet_id, view_id, point):
+                view = [e for e in d.elements if e.Id == view_id][0]
+                if view.data.get("empty"):
+                    return None
+                port = Port(d, 500 + len(d.elements), at=(point.X, point.Y), size=view.data["size"])
+                port.ViewId, port.SheetId, port.OwnerViewId = view_id, sheet_id, sheet_id
+                return port
+
+            @staticmethod
+            def CanAddViewToSheet(d, sheet_id, view_id):
+                return not any(isinstance(e, Port) and e.ViewId == view_id for e in d.elements)
+
+            def GetBoxCenter(self):
+                return XYZ(*self.data["at"])
+
+            def GetBoxOutline(self):
+                (x, y), (w, h) = self.data["at"], self.data["size"]
+                return N(MinimumPoint=XYZ(x - w / 2, y - h / 2), MaximumPoint=XYZ(x + w / 2, y + h / 2))
+
+            def GetLabelOutline(self):
+                low = self.GetBoxOutline().MinimumPoint
+                return N(IsEmpty=False, MinimumPoint=XYZ(low.X, low.Y - 0.1), MaximumPoint=XYZ(low.X + 0.3, low.Y))
+
+        class Plan(View):
+            CropBoxActive = True
+
+        sheet = Sheet(doc, 1, "Plans", number="A-101")
+        sheet.IsPlaceholder, sheet.GetAllRevisionIds = False, lambda: []
+        block, note = Boxed(doc, 2, "A1", box=(5, 5, 8, 7)), Boxed(doc, 3, "note", box=(5.1, 6.2, 5.6, 6.8))
+        block.Category, block.GetTypeId = N(Id=Id(-1)), lambda: Id(2)
+        block.UniqueId = "block"
+        for e in (block, note):
+            e.OwnerViewId = sheet.Id
+        plans = [Plan(doc, 10 + i, "Level %d" % n, size=(0.9, 0.5)) for i, n in enumerate((10, 2, 1))]
+        big, empty, open_crop, used = (Plan(doc, 20 + i, n, size=(4, 1)) for i, n in enumerate(("Big", "Empty", "Open", "Used")))
+        empty.data["empty"], open_crop.CropBoxActive = True, False
+        other = Sheet(doc, 30, "Other", number="A-9")
+        Port.Create(doc, other.Id, used.Id, XYZ(0, 0))
+
+        class On(Collector):
+            def __init__(self, d, view_id=None):
+                self.found = [e for e in d.elements if view_id is None or getattr(e, "OwnerViewId", None) == view_id]
+
+            def OfCategory(self, category):
+                self.found = [e for e in self.found if e is block]
+                return self
+        doc.ActiveView = sheet
+        doc.GetElement = lambda i: next(e for e in doc.elements if e.Id == i)
+        doc.Regenerate = lambda: None
+        shown = {}
+
+        def patched(title, rows, **k):
+            shown.update((r.name, r.note) for r in rows)
+            return [r.value for r in rows if r.can_tick]
+        real = self.modules
+
+        def modules(values, scope):
+            patches = real(values, scope)
+            fake = patches[0].values if hasattr(patches[0], "values") else patches[0].in_dict
+            api = patches[0].values["pyrevit"]
+            api.DB.__dict__.update(
+                FilteredElementCollector=On, Viewport=Port, ScheduleSheetInstance=type("S", (), {}), ViewPlan=Plan,
+                ViewSection=Plan, View3D=Plan, UnitTypeId=N(Millimeters=1), XYZ=type("XYZ", (), {
+                    "Zero": XYZ(0, 0), "__new__": staticmethod(lambda cls, x, y, z=0: XYZ(x, y, z))}),
+                UnitUtils=N(ConvertToInternalUnits=lambda v, u: v / 304.8), ElementId=type("E", (Id,), {
+                    "InvalidElementId": Id(-1), "__init__": lambda s, v: Id.__init__(s, -1 if v is TitleBlock else -2)}))
+            api.DB.BuiltInCategory.OST_GuideGrid = "grid"
+            api.UI = N(Selection=N(PickBoxStyle=N(Enclosing=0)))
+            api.revit.uidoc.Selection.PickBox = lambda style, text: N(Min=XYZ(7.6, 9), Max=XYZ(4, 5.1))
+            api.forms.CommandSwitchWindow = N(show=lambda options, message: options[-1])
+            api.forms.WarningBar = type("Bar", (), {"__init__": lambda s, title: None, "__enter__": lambda s: s,
+                                                    "__exit__": lambda s, *a: None})
+            for name in ("Autodesk", "Autodesk.Revit", "Autodesk.Revit.Exceptions"):
+                fake[name] = ModuleType(name)
+            fake["Autodesk.Revit.Exceptions"].OperationCanceledException = KeyError
+            return patches + [patch("dbpick.choose", patched), patch.object(dbui, "Settings", lambda t: N(
+                get=lambda k: None, set=lambda k, v: test.saved.append(v)))]
+        self.saved, self.modules = [], modules
+        self.go(PLACE)
+        self.assertEqual(shown["Open"], "Crop region off - turn on Crop View first")
+        self.assertEqual(shown["Used"], "Already on A-9")
+        self.assertEqual(self.results[0][:2], ("Placed 3 views. Skipped 2.", [
+            ("Empty", "Revit could not place it - is the view empty?"), ("Big", "Larger than the free area")]))
+        ports = [e for e in doc.elements if isinstance(e, Port) and e.SheetId == sheet.Id]
+        self.assertEqual([doc.GetElement(p.ViewId).Name for p in ports], ["Level 1", "Level 2", "Level 10"])
+        boxes = [(5.1, 6.2, 5.6, 6.8)]
+        for p in ports:                                 # inside the dragged area and clear of the note and each other
+            low, high = p.GetBoxOutline().MinimumPoint, p.GetBoxOutline().MaximumPoint
+            box = (low.X, low.Y - 0.1, high.X, high.Y)
+            self.assertTrue(box[0] >= 5 - 1e-6 and box[1] >= 5.1 - 1e-6 and box[2] <= 7.6 + 1e-6 and box[3] <= 7 + 1e-6)
+            for b in boxes:
+                self.assertFalse(box[0] < b[2] - 1e-6 and box[2] > b[0] + 1e-6 and box[1] < b[3] - 1e-6 and box[3] > b[1] + 1e-6)
+            boxes.append(box)
+        self.assertEqual(doc.log.count("transaction rollback"), 1)          # the measuring
+        self.assertEqual(len(self.saved), 1)
 
     def job(self, **options):
         code = "from pyrevit import revit\nimport dbjob\ndbjob.run('Job', revit.doc.elements[:], **OPTIONS)"

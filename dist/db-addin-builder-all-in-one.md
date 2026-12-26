@@ -14,6 +14,7 @@ Rule cards for the faults that general coding knowledge misses in Revit, and rea
 | Number doors, rooms, grids; fill empty Marks | `number` |
 | Create sheets, levels or views from Excel or CSV | `sheets` |
 | Set, copy or work out a parameter on many elements | `set` |
+| Place or arrange views on a sheet | `place` |
 | A report, a model health check, a list of what is wrong | `report` |
 
 1. `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind <kind>` creates a complete tool and prints its script, what to tell the user, and the check for Revit.
@@ -135,7 +136,7 @@ Do not write a new pyRevit button or a new C# add-in project from scratch. When 
 
 `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind <kind>`
 
-Kinds: the five of the fast path, `read` (one list), `write` (one fixed change), `window` (your own dialog with a preview). Each creates the whole extension with ready parts in `lib/`, one call each, so do not write your own: `dbpick` (searchable tick list), `dbprogress` (progress with Cancel), `dbresult` (changed, skipped and why), `dbjob` (all three with inputs and preview), `dbreport` (checks with tables and links), `dbxl` and `dbcsv` (Excel and CSV), `dbui` (scope question, remembered values), `dbcompat` (Revit years, units, parameters), `dbtheme` (light and dark). The first lines of each file show its call. Finish with `python scripts/db_finish.py <folder>`. When you cannot run code, copy the files from `assets/pyrevit/`. Special cases there: a window that stays open (`modeless_script.py`, card 1) and an Excel round trip (`csv_export_script.py`, `csv_import_script.py`, references/data-exchange.md).
+Kinds: the six of the fast path, `read` (one list), `write` (one fixed change), `window` (your own dialog with a preview). Each creates the whole extension with ready parts in `lib/`, one call each, so do not write your own: `dbpick` (searchable tick list), `dbprogress` (progress with Cancel), `dbresult` (changed, skipped and why), `dbjob` (all three with inputs and preview), `dbreport` (checks with tables and links), `dbsheet` (size on paper, free area, rows, placing), `dbxl` and `dbcsv` (Excel and CSV), `dbui` (scope question, remembered values), `dbcompat` (Revit years, units, parameters), `dbtheme` (light and dark). The first lines of each file show its call. Finish with `python scripts/db_finish.py <folder>`. When you cannot run code, copy the files from `assets/pyrevit/`. Special cases there: a window that stays open (`modeless_script.py`, card 1) and an Excel round trip (`csv_export_script.py`, `csv_import_script.py`, references/data-exchange.md).
 
 For a C# add-in:
 
@@ -3328,7 +3329,7 @@ Do not ask for model files, client names or project names (references/beginner.m
 | **Fill parameters from Excel**, or export a list and bring it back | references/data-exchange.md | 2, 3, 5 | Matching rows to elements. Use `UniqueId`, never the row order or the Mark. Preview before writing; write only the cells that changed. |
 | **Create sheets from a list** | `--kind sheets` | 2, 4 | A sheet number must be unique, and the title block is a type the user must choose from the model. Check every number against the existing sheets before the transaction, and report the ones that exist. |
 | **Rename views or sheets in bulk** (prefix, find and replace, case) | `--kind rename` | 2 | View names must be unique within their kind. Show old and new names side by side, mark the ones that would clash, and write none of the clashing ones. |
-| **Place views on sheets** | `--kind write` | 2, 11, 16 | A view's size on paper is known only once it is placed: annotation and the label count, a view with its crop off covers everything it shows, and annotation keeps its paper size when the scale changes. Measure by placing in a rolled-back transaction (card 16). A view can be placed on one sheet only (legends and schedules are the exceptions); ask `Viewport.CanAddViewToSheet(doc, sheetId, viewId)` and report the views that are already placed. Schedules are `ScheduleSheetInstance`, not viewports. Measure from the title block, treat everything already on the sheet as an obstacle, keep scales set by a view template or a primary view, and leave sheets with issued revisions alone unless the user chose them. |
+| **Place views on sheets** | `--kind place` | 2, 11, 16 | A view's size on paper is known only once it is placed: annotation and the label count, a view with its crop off covers everything it shows, and annotation keeps its paper size when the scale changes. Measure by placing in a rolled-back transaction (card 16). A view can be placed on one sheet only (legends and schedules are the exceptions); ask `Viewport.CanAddViewToSheet(doc, sheetId, viewId)` and report the views that are already placed. Schedules are `ScheduleSheetInstance`, not viewports. Measure from the title block, treat everything already on the sheet as an obstacle, keep scales set by a view template or a primary view, and leave sheets with issued revisions alone unless the user chose them. |
 | **Batch export**: PDF, DWG, IFC, images | `--kind window` | 6, 14 | It is a long run with files as its result. Progress with Cancel (card 6); file names from the sheet number and name with characters Windows forbids removed; never overwrite without saying so; report where the files are. PDF export through the API exists from Revit 2022 (`PDFExportOptions`); earlier years print through a PDF printer. IFC export needs its own rolled-back transaction (card 14). |
 | **Delete or purge**: unused views, empty sheets, unplaced rooms | `--kind window` | 2, 6, 11 | Deleting one element also deletes what depends on it. `doc.Delete(ids)` returns every id it removed: show that total, not the number the user ticked. The button says what it does ("Delete 12 sheets"), is not the default, and pinned elements are skipped (card 11). |
 | **Model health report**: warnings, counts by category, file facts | `--kind report` | 10 | It must only read. `doc.GetWarnings()` gives the warnings Revit lists under Review Warnings; group them by text with counts. On a large model, filter every collector (card 10). |
@@ -4212,7 +4213,7 @@ def export_view_to_ifc(view, folder, file_name, named_options=None):
 
 # references/views-and-sheets.md - Card 16 - Views and sheets: the size a view takes on paper, and what is already there
 
-**Status:** From docs (Revit API reference 2021, 2024 and 2026, The Building Coder and the Autodesk Revit API forum; each fact names its source below). C#: Compiles 2021-2027. Not yet run in Revit by this project.
+**Status:** From docs (Revit API reference 2021, 2024 and 2026, The Building Coder and the Autodesk Revit API forum; each fact names its source below). C#: Compiles 2021-2027. The pyRevit parts run outside Revit on every push against a stand-in, the layout on random cases. Not yet run in Revit by this project.
 
 ## Symptom
 
@@ -4379,65 +4380,16 @@ public static string FixedScaleReason(Document doc, View view)
 
 Place in one transaction named for what the user did ("Place 12 views on A-101"), with `Viewport.Create(doc, sheetId, viewId, boxCenter)` (the point is the centre of the box outline, label excluded) and `ScheduleSheetInstance.Create` for schedules. Check the commit (card 2), and report every view that was not placed, with its reason.
 
-## Right pattern - pyRevit (IronPython 2.7)
+## Right pattern - pyRevit
+
+`--kind place` creates the whole tool. Its parts are in `lib/dbsheet.py`, one call each: `candidates(sheet)` (views with the reason when they cannot go on it), `title_block(sheet)`, `occupied(sheet)`, `drawing_area(title, sheet)` (the user drags the free area once per title block, because the outline of a title block includes its title strip), `measure(sheet, views)` (width, height and the way from the corner to the point Revit places it by, rolled back), `arrange(sizes, area, obstacles, gap)` (rows; pass your own function for another layout) and `run(...)`.
+
+A tool that changes the scale checks this first:
 
 ```python
-from pyrevit import revit, DB
-
-doc = revit.doc
-
-
-def paper_outline(placed, sheet):
-    """Where a viewport or placed schedule sits on its sheet, label included, in sheet feet."""
-    if isinstance(placed, DB.Viewport):
-        box = placed.GetBoxOutline()
-        outline = DB.Outline(box.MinimumPoint, box.MaximumPoint)
-        label = placed.GetLabelOutline()
-        if label is not None and not label.IsEmpty:
-            outline.AddPoint(label.MinimumPoint)
-            outline.AddPoint(label.MaximumPoint)
-        return outline
-    drawn = placed.get_BoundingBox(sheet)
-    return None if drawn is None else DB.Outline(drawn.Min, drawn.Max)
-
-
-def measure_on_sheet(sheet, view_ids):
-    """Size of each view on this sheet. Places them for a moment and rolls back."""
-    sizes = {}
-    if sheet.IsPlaceholder:             # a placeholder sheet holds no views
-        return sizes
-    t = DB.Transaction(doc, "Measure views")
-    t.Start()
-    try:
-        placed = {}
-        for view_id in view_ids:
-            if isinstance(doc.GetElement(view_id), DB.ViewSchedule):
-                placed[view_id] = DB.ScheduleSheetInstance.Create(doc, sheet.Id, view_id, DB.XYZ.Zero)
-            elif DB.Viewport.CanAddViewToSheet(doc, sheet.Id, view_id):
-                placed[view_id] = DB.Viewport.Create(doc, sheet.Id, view_id, DB.XYZ.Zero)
-        doc.Regenerate()
-        for view_id, element in placed.items():
-            if element is None:         # nothing was placed, e.g. an empty view
-                continue
-            outline = paper_outline(element, sheet)
-            if outline is not None:
-                sizes[view_id] = outline
-    finally:
-        if t.HasStarted() and not t.HasEnded():
-            t.RollBack()
-    return sizes
-
-
-def crop_reason(view):
-    """Why this view must not be placed as it is, or None. Legends, drafting views and schedules
-    have no crop region and are never reported."""
-    if isinstance(view, (DB.ViewPlan, DB.ViewSection, DB.View3D)) and not view.CropBoxActive:
-        return "Crop region off"
-    return None
-
-
 def fixed_scale_reason(view):
     """Why the tool must not change this view's scale, or None when it may."""
+    doc = view.Document
     if isinstance(view, DB.View3D) and view.IsPerspective:
         return "Perspective view: it has no scale"
     if view.ViewTemplateId != DB.ElementId.InvalidElementId:
@@ -4447,8 +4399,6 @@ def fixed_scale_reason(view):
         return "Dependent view: scale follows '{}'".format(doc.GetElement(primary).Name)
     return None
 ```
-
-The pyRevit versions of `Occupied` and `TitleBlockOutline` follow the C# line by line. Open `DB.Transaction` yourself as above; `with revit.Transaction()` hides a refused commit (card 2).
 
 ## Rules
 

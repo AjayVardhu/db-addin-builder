@@ -15,6 +15,7 @@ Rule cards for the faults that general coding knowledge misses in Revit, and rea
 | Number doors, rooms, grids; fill empty Marks | `number` |
 | Create sheets, levels or views from Excel or CSV | `sheets` |
 | Set, copy or work out a parameter on many elements | `set` |
+| Place or arrange views on a sheet | `place` |
 | A report, a model health check, a list of what is wrong | `report` |
 
 1. `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind <kind>` creates a complete tool and prints its script, what to tell the user, and the check for Revit.
@@ -136,7 +137,7 @@ Do not write a new pyRevit button or a new C# add-in project from scratch. When 
 
 `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind <kind>`
 
-Kinds: the five of the fast path, `read` (one list), `write` (one fixed change), `window` (your own dialog with a preview). Each creates the whole extension with ready parts in `lib/`, one call each, so do not write your own: `dbpick` (searchable tick list), `dbprogress` (progress with Cancel), `dbresult` (changed, skipped and why), `dbjob` (all three with inputs and preview), `dbreport` (checks with tables and links), `dbxl` and `dbcsv` (Excel and CSV), `dbui` (scope question, remembered values), `dbcompat` (Revit years, units, parameters), `dbtheme` (light and dark). The first lines of each file show its call. Finish with `python scripts/db_finish.py <folder>`. When you cannot run code, copy the files from `assets/pyrevit/`. Special cases there: a window that stays open (`modeless_script.py`, card 1) and an Excel round trip (`csv_export_script.py`, `csv_import_script.py`, references/data-exchange.md).
+Kinds: the six of the fast path, `read` (one list), `write` (one fixed change), `window` (your own dialog with a preview). Each creates the whole extension with ready parts in `lib/`, one call each, so do not write your own: `dbpick` (searchable tick list), `dbprogress` (progress with Cancel), `dbresult` (changed, skipped and why), `dbjob` (all three with inputs and preview), `dbreport` (checks with tables and links), `dbsheet` (size on paper, free area, rows, placing), `dbxl` and `dbcsv` (Excel and CSV), `dbui` (scope question, remembered values), `dbcompat` (Revit years, units, parameters), `dbtheme` (light and dark). The first lines of each file show its call. Finish with `python scripts/db_finish.py <folder>`. When you cannot run code, copy the files from `assets/pyrevit/`. Special cases there: a window that stays open (`modeless_script.py`, card 1) and an Excel round trip (`csv_export_script.py`, `csv_import_script.py`, references/data-exchange.md).
 
 For a C# add-in:
 

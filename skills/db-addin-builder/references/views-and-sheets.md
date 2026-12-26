@@ -1,6 +1,6 @@
 # Card 16 - Views and sheets: the size a view takes on paper, and what is already there
 
-**Status:** From docs (Revit API reference 2021, 2024 and 2026, The Building Coder and the Autodesk Revit API forum; each fact names its source below). C#: Compiles 2021-2027. Not yet run in Revit by this project.
+**Status:** From docs (Revit API reference 2021, 2024 and 2026, The Building Coder and the Autodesk Revit API forum; each fact names its source below). C#: Compiles 2021-2027. The pyRevit parts run outside Revit on every push against a stand-in, the layout on random cases. Not yet run in Revit by this project.
 
 ## Symptom
 
@@ -167,65 +167,16 @@ public static string FixedScaleReason(Document doc, View view)
 
 Place in one transaction named for what the user did ("Place 12 views on A-101"), with `Viewport.Create(doc, sheetId, viewId, boxCenter)` (the point is the centre of the box outline, label excluded) and `ScheduleSheetInstance.Create` for schedules. Check the commit (card 2), and report every view that was not placed, with its reason.
 
-## Right pattern - pyRevit (IronPython 2.7)
+## Right pattern - pyRevit
+
+`--kind place` creates the whole tool. Its parts are in `lib/dbsheet.py`, one call each: `candidates(sheet)` (views with the reason when they cannot go on it), `title_block(sheet)`, `occupied(sheet)`, `drawing_area(title, sheet)` (the user drags the free area once per title block, because the outline of a title block includes its title strip), `measure(sheet, views)` (width, height and the way from the corner to the point Revit places it by, rolled back), `arrange(sizes, area, obstacles, gap)` (rows; pass your own function for another layout) and `run(...)`.
+
+A tool that changes the scale checks this first:
 
 ```python
-from pyrevit import revit, DB
-
-doc = revit.doc
-
-
-def paper_outline(placed, sheet):
-    """Where a viewport or placed schedule sits on its sheet, label included, in sheet feet."""
-    if isinstance(placed, DB.Viewport):
-        box = placed.GetBoxOutline()
-        outline = DB.Outline(box.MinimumPoint, box.MaximumPoint)
-        label = placed.GetLabelOutline()
-        if label is not None and not label.IsEmpty:
-            outline.AddPoint(label.MinimumPoint)
-            outline.AddPoint(label.MaximumPoint)
-        return outline
-    drawn = placed.get_BoundingBox(sheet)
-    return None if drawn is None else DB.Outline(drawn.Min, drawn.Max)
-
-
-def measure_on_sheet(sheet, view_ids):
-    """Size of each view on this sheet. Places them for a moment and rolls back."""
-    sizes = {}
-    if sheet.IsPlaceholder:             # a placeholder sheet holds no views
-        return sizes
-    t = DB.Transaction(doc, "Measure views")
-    t.Start()
-    try:
-        placed = {}
-        for view_id in view_ids:
-            if isinstance(doc.GetElement(view_id), DB.ViewSchedule):
-                placed[view_id] = DB.ScheduleSheetInstance.Create(doc, sheet.Id, view_id, DB.XYZ.Zero)
-            elif DB.Viewport.CanAddViewToSheet(doc, sheet.Id, view_id):
-                placed[view_id] = DB.Viewport.Create(doc, sheet.Id, view_id, DB.XYZ.Zero)
-        doc.Regenerate()
-        for view_id, element in placed.items():
-            if element is None:         # nothing was placed, e.g. an empty view
-                continue
-            outline = paper_outline(element, sheet)
-            if outline is not None:
-                sizes[view_id] = outline
-    finally:
-        if t.HasStarted() and not t.HasEnded():
-            t.RollBack()
-    return sizes
-
-
-def crop_reason(view):
-    """Why this view must not be placed as it is, or None. Legends, drafting views and schedules
-    have no crop region and are never reported."""
-    if isinstance(view, (DB.ViewPlan, DB.ViewSection, DB.View3D)) and not view.CropBoxActive:
-        return "Crop region off"
-    return None
-
-
 def fixed_scale_reason(view):
     """Why the tool must not change this view's scale, or None when it may."""
+    doc = view.Document
     if isinstance(view, DB.View3D) and view.IsPerspective:
         return "Perspective view: it has no scale"
     if view.ViewTemplateId != DB.ElementId.InvalidElementId:
@@ -235,8 +186,6 @@ def fixed_scale_reason(view):
         return "Dependent view: scale follows '{}'".format(doc.GetElement(primary).Name)
     return None
 ```
-
-The pyRevit versions of `Occupied` and `TitleBlockOutline` follow the C# line by line. Open `DB.Transaction` yourself as above; `with revit.Transaction()` hides a refused commit (card 2).
 
 ## Rules
 
