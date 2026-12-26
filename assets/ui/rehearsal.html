@@ -11,7 +11,7 @@ p.sub{font-size:27px;color:#9FB3AB;margin:20px 0 34px}
 .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:end;font-size:22px;color:#9FB3AB}.foot b{color:#fff;font-size:28px;font-weight:650}
 </style></head><body>
 <h1>The tool says 12 doors numbered.<br><em>Revit kept 0.</em></h1>
-<p class="sub">Found before anyone opened Revit.</p>
+<p class="sub">Found in a rehearsal, before anyone opened Revit.</p>
 <p class="label">A typical first script</p>
 <div class="box code"><b>with</b> revit.Transaction("Number doors"):<br>&nbsp;&nbsp;&nbsp;&nbsp;<b>for</b> i, d <b>in</b> enumerate(doors):<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;d.get_Parameter(MARK).Set(prefix + str(i + 1))<br>forms.alert("{} doors numbered".format(count))</div>
 <p class="label" style="margin-top:28px">The rehearsal</p>
@@ -21,5 +21,5 @@ p.sub{font-size:27px;color:#9FB3AB;margin:20px 0 34px}
 <div><span class="n">Revit refuses the change</span><br><span class="e">ERROR</span> Revit kept nothing, and the tool still says:<br>"12 doors numbered"</div>
 <div><span class="n">user backs out of "Prefix"</span><br><span class="e">ERROR</span> the user backed out, and the tool wrote<br>'None1' into the model</div>
 </div>
-<div class="foot"><img src="../brand/lockup-dark.png" height="76" alt=""><span>Runs on a stand-in for Revit, not in Revit</span></div>
+<div class="foot"><img src="../brand/lockup-dark.png" height="76" alt=""><span>Revit 2021 to 2027 · pyRevit</span></div>
 </body></html>

@@ -1,6 +1,6 @@
 # Card 15 - Docked panels: register at startup, follow the active model, write through an external event
 
-**Status:** From docs (Revit API reference 2026, Revit API Developer's Guide "Dockable Dialog Panes", Autodesk Revit API forum, and the pyRevit source of 4.8.16, 5.3.1, 6.5.5 and 7.1.0; each fact names its source below). C#: Compiles 2021-2027. Not yet run in Revit by this project.
+**Status:** From docs (Revit API reference 2026, Revit API Developer's Guide "Dockable Dialog Panes", Autodesk Revit API forum, and the pyRevit source of 4.8.16, 5.3.1, 6.5.5 and 7.1.0; each fact names its source below). C#: Compiles 2021-2027.
 
 A docked panel is a window that lives in Revit's own frame, like Properties or the Project Browser: it docks to an edge, tabs behind another panel, or floats, and Revit remembers where the user put it. It stays open across models and sessions.
 

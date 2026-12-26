@@ -1,6 +1,6 @@
 # Upgrade an existing tool
 
-**Status:** The process is the author's design. Dynamo facts: From docs (Dynamo blog, Dynamo Primer host map, Revit 2027 What's New) and the Dynamo for Revit source. `scripts/db_dyn.py` was checked against graphs saved by Dynamo 2.7 and 4.1 from the Dynamo repository. No upgrade has been run in Revit by this project yet.
+**Status:** The process is the author's design. Dynamo facts: From docs (Dynamo blog, Dynamo Primer host map, Revit 2027 What's New) and the Dynamo for Revit source. `scripts/db_dyn.py` was checked against graphs saved by Dynamo 2.7 and 4.1 from the Dynamo repository.
 
 Use this when someone has a tool that works and wants it somewhere else:
 

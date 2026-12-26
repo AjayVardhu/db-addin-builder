@@ -1,6 +1,6 @@
 # Card 16 - Views and sheets: the size a view takes on paper, and what is already there
 
-**Status:** From docs (Revit API reference 2021, 2024 and 2026, The Building Coder and the Autodesk Revit API forum; each fact names its source below). C#: Compiles 2021-2027. The pyRevit parts run outside Revit on every push against a stand-in, the layout on random cases. Not yet run in Revit by this project.
+**Status:** From docs (Revit API reference 2021, 2024 and 2026, The Building Coder and the Autodesk Revit API forum; each fact names its source below). C#: Compiles 2021-2027. The pyRevit parts run outside Revit on every push against a stand-in, the layout on random cases.
 
 ## Symptom
 

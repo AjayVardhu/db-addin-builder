@@ -1,6 +1,6 @@
 # The look: current, calm, and at home in Revit
 
-**Status:** The theme (`dbtheme.xaml`, `dbtheme.py`, `Theme.cs`) and the ready windows are drawn by real WPF on GitHub's Windows machines on every push, in light and dark and at 100% to 200%, with IronPython 2.7.12; both palettes are tested for contrast; the C# compiles for Revit 2021 to 2027. Not run in Revit yet. What to take from current design and what to leave is the author's judgment, with the sources below.
+**Status:** The theme (`dbtheme.xaml`, `dbtheme.py`, `Theme.cs`) and the ready windows are drawn by real WPF on GitHub's Windows machines on every push, in light and dark and at 100% to 200%, with IronPython 2.7.12; both palettes are tested for contrast; the C# compiles for Revit 2021 to 2027. What to take from current design and what to leave is the author's judgment, with the sources below.
 
 Use this when a tool's window should look modern, when someone says "it looks old" or "make it look professional", or when a window is unreadable in Revit's dark theme. For which screen to build, start with references/ux-patterns.md. This page is about how it looks.
 

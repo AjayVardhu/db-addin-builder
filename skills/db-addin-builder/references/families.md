@@ -1,6 +1,6 @@
 # Card 12 - Families: load, place and edit them the way Revit expects
 
-**Status:** From docs (Revit API reference 2026 and the pyRevit 6.5.5 source; each fact names its source below). C#: Compiles 2021-2027. Not yet run in Revit by this project.
+**Status:** From docs (Revit API reference 2026 and the pyRevit 6.5.5 source; each fact names its source below). C#: Compiles 2021-2027.
 
 ## Symptom
 

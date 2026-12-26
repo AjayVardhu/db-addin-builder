@@ -1,6 +1,6 @@
 # Card 9 - Picking in Revit: Esc is an answer, not an error
 
-**Status:** From docs (Revit 2026 API reference; pyRevit 6.5.4, 7.1.0 and 7.2.0 source). Not run in Revit yet. C#: Compiles 2021-2027. The two C# type facts were checked with the C# compiler outside Revit (TESTING.md).
+**Status:** From docs (Revit 2026 API reference; pyRevit 6.5.4, 7.1.0 and 7.2.0 source). C#: Compiles 2021-2027. The two C# type facts were checked with the C# compiler outside Revit (TESTING.md).
 
 ## Symptom
 

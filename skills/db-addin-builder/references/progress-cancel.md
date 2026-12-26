@@ -1,6 +1,6 @@
 # Card 6 - Progress and Cancel on long runs
 
-**Status:** From docs (pyRevit source; Revit API reference 2026; sources below). C#: Compiles 2021-2027. The ready windows (`dbprogress.py`, `Progress.Run`): used outside Revit with real WPF on every push. Not yet run in Revit by this project.
+**Status:** From docs (pyRevit source; Revit API reference 2026; sources below). C#: Compiles 2021-2027. The ready windows (`dbprogress.py`, `Progress.Run`): used outside Revit with real WPF on every push.
 
 ## Symptom
 

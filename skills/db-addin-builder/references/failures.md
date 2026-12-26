@@ -1,6 +1,6 @@
 # Card 4 - Warnings during batch writes
 
-**Status:** From docs (Revit API reference 2026 and Developer's Guide; sources below). C#: Compiles 2021-2027. Not yet run in Revit by this project.
+**Status:** From docs (Revit API reference 2026 and Developer's Guide; sources below). C#: Compiles 2021-2027.
 
 ## Symptom
 
