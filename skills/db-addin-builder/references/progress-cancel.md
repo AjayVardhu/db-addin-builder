@@ -1,6 +1,6 @@
 # Card 6 - Progress and Cancel on long runs
 
-**Status:** From docs (pyRevit source; Revit API reference 2026; sources below). C#: Compiles 2021-2027. Not yet run in Revit by this project.
+**Status:** From docs (pyRevit source; Revit API reference 2026; sources below). C#: Compiles 2021-2027. The ready windows (`dbprogress.py`, `Progress.Run`): used outside Revit with real WPF on every push. Not yet run in Revit by this project.
 
 ## Symptom
 
@@ -15,6 +15,32 @@ The Revit API runs on Revit's own thread, so a long job keeps that thread busy a
 - No feedback at all.
 - `Task.Run` or a `BackgroundWorker` doing Revit API calls so the UI "stays responsive". This breaks rule 1 (API context) and corrupts or crashes.
 - A progress bar that never repaints, because the UI thread is busy in the loop.
+
+## Ready to use: one call
+
+Both starters bring a progress window that already does what this card asks. Use it before writing your own.
+
+```python
+import dbprogress                       # lib/dbprogress.py
+
+t = DB.Transaction(doc, "Update door data")
+t.Start()
+try:
+    finished = dbprogress.run("Updating doors", doors, write_one, noun="door")   # write_one(door): your change
+    if not finished:
+        t.RollBack()
+    kept = finished and t.Commit() == DB.TransactionStatus.Committed
+except Exception:
+    if t.HasStarted() and not t.HasEnded():
+        t.RollBack()
+    raise
+```
+
+C#: `bool finished = Progress.Run(commandData.Application.MainWindowHandle, "Updating doors", doorIds, WriteOne, "door");` in the same place (`Screens.cs` in the starter).
+
+It returns true when every element was done and false when the user cancelled. An error in the work closes the window and comes out of the call. The first second runs with no window. Then the window is **modal and does the work itself**: `ShowDialog` disables Revit's own window and enables it again when it closes, so nothing can be clicked in Revit while the transaction is open, and no Windows call is needed. It repaints about ten times a second, not for every element. For a job that only reads, pass `note="The model is not changed."`.
+
+The two patterns below are for when you need the parts, or pyRevit's own bar.
 
 ## Right pattern - pyRevit
 
@@ -48,6 +74,8 @@ except Exception:
         t.RollBack()
     raise
 ```
+
+pyRevit's bar is not modal and leaves Revit's window enabled, so tell the user not to click in Revit during the run, or use `dbprogress.run`.
 
 Cancel here rolls back everything, which is the safe default: the result can say "Cancelled. No doors were changed." Do not put the loop in a `with revit.Transaction(...)` block and `break` out of it: that commits the part already done. Keep partial work only as an explicit choice the user made, and then state the count.
 
@@ -113,6 +141,8 @@ Rules that go with it:
 
 - pyRevit `forms.ProgressBar(title=..., cancellable=True)`, `update_progress(value, max_value)` and the `cancelled` attribute: the pyRevit source of 4.8.16 and 7.1.0 (`pyrevit/forms`).
 - `UIApplication.MainWindowHandle` for the owner and disabling Revit's main window while the C# progress window pumps messages; `System.Windows.Threading.Dispatcher` with `DispatcherPriority.Background` for the repaint (API reference 2026; .NET documentation).
+
+- `Window.ShowDialog` disables the other windows of its thread and enables them again on closing: the WPF source (`Window.cs`, `EnableThreadWindows`). pyRevit's bar opens with `Show()`: `TemplatePromptBar.__enter__` in the source of 7.1.0.
 
 ## Verify (2 minutes)
 

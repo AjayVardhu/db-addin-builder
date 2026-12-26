@@ -76,6 +76,12 @@ def model_key(doc):
     return doc.PathName or doc.Title
 
 
+def name_of(element):
+    """The name of any element. element.Name cannot be read in IronPython on types, rooms and some other
+    classes (AttributeError: Name); this works on all of them."""
+    return DB.Element.Name.GetValue(element)
+
+
 def find_param(element, key):
     """A parameter by BuiltInParameter or by name.
 

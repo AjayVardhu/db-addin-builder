@@ -91,7 +91,7 @@ def export_view_to_ifc(view, folder, file_name, named_options=None):
 - Check the bool from `Export` and report where the file is. Never overwrite an existing `.ifc` without saying so.
 - For a batch of views or models, follow card 6 (progress with Cancel) and report each file that was not written with its reason.
 - Running the export from a modeless window goes through an `ExternalEvent` like any other API call (card 1).
-- IFC import and linking, and writing IFC from scratch, are separate jobs: use the official documentation for them (section 7 of SKILL.md).
+- IFC import and linking, and writing IFC from scratch, are separate jobs: use the official documentation for them (references/scope.md).
 
 ## Sources
 

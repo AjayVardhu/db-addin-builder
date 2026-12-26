@@ -82,6 +82,27 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./ipy/net45/ipy.exe tests/ipy_windows.py ui-screenshots
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./ipy/net45/ipy.exe tests/ipy_flows.py ui-screenshots
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      # The C# starter's ready windows, used as a person would, on both runtime families of Revit.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: python skills/db-addin-builder/scripts/db_new_csharp.py --out out --name "Db Test Addin"
+      - run: dotnet run --project tests/csharp/ScreensTest.csproj -f net48 -- ui-screenshots
+      - run: dotnet run --project tests/csharp/ScreensTest.csproj -f net8.0-windows
+      # The Excel reader with the xlrd version pyRevit ships, in pyRevit's default engine.
+      - name: Read a real workbook in IronPython 2.7
+        shell: pwsh
+        run: |
+          pip install openpyxl
+          pip install --no-deps --target xlrd-1.1.0 xlrd==1.1.0
+          python tests/make_workbook.py list.xlsx
+          ./ipy/net45/ipy.exe tests/ipy_excel.py xlrd-1.1.0 list.xlsx
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Print the pictures as text (only when the commit message says [pictures])
         if: contains(github.event.head_commit.message, '[pictures]')
         shell: pwsh
@@ -181,6 +202,14 @@ jobs:
           dotnet-version: '10.0.x'
       - run: python skills/db-addin-builder/scripts/db_new_csharp.py --out out --name "Db Test Addin" --addin-id 6f0c1d5e-2b7a-4c59-9d3e-8a41f7b2c960
       - run: dotnet build out/DbTestAddin/DbTestAddin.csproj -c ${{ matrix.revit }} -p:RevitApiFromNuGet=true -warnaserror "-t:Package"
+      - name: A project with one command builds too
+        if: matrix.revit == 'R24'
+        shell: bash
+        run: |
+          for kind in number report window; do
+            python skills/db-addin-builder/scripts/db_new_csharp.py --out "one-$kind" --name "One Tool" --kind $kind --button "My Tool"
+            dotnet build "one-$kind/OneTool/OneTool.csproj" -c R24 -p:RevitApiFromNuGet=true -warnaserror
+          done
       - name: The Revit API must not be copied next to the add-in
         shell: bash
         run: |

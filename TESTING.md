@@ -258,6 +258,41 @@ Checked with the C# compiler and stand-in classes shaped like the documented Rev
 - `references/live-model.md`, Autodesk's server: from Autodesk's help and announcement. No run was made.
 - Not covered: Revit's own theme switch with a window open, the title bar, high contrast, pyRevit 7.2.0's own colours under this theme. Tests T1w, T4 and T7.
 
+### 24 Dec 2026 - the tick list, and windows used as a person would
+
+- `tests/ipy_flows.py`, IronPython 2.7.12 with real WPF on GitHub (Windows), outside Revit, with invented model data: `window_script.py` from start to end (typing, the main button, Cancel) and `dbpick.choose` (search, Check all, a click on a box, Space on several rows, a row that cannot be chosen, closing the window). pyRevit's `WPFWindow` is replaced by a class that loads the XAML with `wpf.LoadComponent`, as pyRevit does.
+- Not covered: Revit itself and pyRevit's own window class.
+
+### 26 Dec 2026 - 0.9.0: complete starters, measured with and without the skill
+
+One assistant (Claude Sonnet 5.6), one run per task and version, in the same workspace; the tokens are the total the workspace reported, including its own start-up text. Nothing was run in Revit, and the result was judged by reading and the safety check. Too small for a public number.
+
+| Request | No skill | 0.8.1 | 0.9.0 |
+|---|---|---|---|
+| Rename views | 75k, 75 s | 120k, 88 s | 83k, 33 s |
+| Doors without a Mark | 77k, 79 s | 116k, 87 s | 84k, 36 s |
+| Sheets from Excel | 80k, 98 s | 146k, 148 s | 75k, 22 s |
+| Health report | 76k, 73 s | 108k, 109 s (early 0.9) | 80k, 38 s |
+| Views on a sheet | 76k, 79 s | 119k, 103 s (early 0.9) | 81k, 31 s |
+| Renumber sheets, C# | 76k, 77 s | 118k, 76 s (early 0.9) | 86k, 34 s |
+| Levels and plans from Excel (no starter) | 80k, 99 s | 95k, 73 s (early 0.9) | 85k, 62 s |
+| Room number into doors (no starter) | 71k, 54 s | 95k, 53 s (early 0.9) | 93k, 59 s |
+
+- The starters and pages were improved after seeing these requests, so the last column is not a test on unseen work, except where a row had no starter.
+- Every starter runs as generated against a stand-in for Revit that rolls back (`tests/test_job.py`): refused names, swapped names, blocked and borrowed elements, a refused commit, Cancel, all or nothing, the sheet layout on 4,000 random cases.
+- `dbjob`'s window: real WPF in IronPython 2.7.12 (`tests/ipy_flows.py`). `Job.cs`'s window: .NET Framework 4.8 and .NET 8 (`tests/csharp/ScreensTest.cs`). `Job.cs` compiles for 2021 to 2027; its run inside Revit has no test.
+- `dbxl` reads a real .xlsx in IronPython 2.7.12 with xlrd 1.1.0 and the one-line change pyRevit makes to it (`tests/ipy_excel.py`). The same version is in pyRevit 4.8.16, 6.5.5, 7.1.0 and 7.2.0 (read in the source).
+- An outside review of the new code (a model that had not seen it) gave ten findings. All ten are fixed: older `lib/` files, names of types and rooms in IronPython, elements that changed in central after the first check, an empty box that emptied a parameter, C# errors that undid the whole run, row numbers of a CSV, and four smaller ones.
+- Not covered: Revit itself, the drag box, placing on a real sheet, worksharing with two users.
+
+### 25 Dec 2026 - progress and result windows, and the three windows in C#
+
+- `dbprogress.run` and `dbresult.show` in `tests/ipy_flows.py` (IronPython 2.7.12, real WPF on GitHub, outside Revit): a short job opens no window; the count follows the work; Cancel and the X stop after the current item; an error in the work closes the window and comes out; reasons are grouped; all or only the marked rows are returned; an empty list gives a small window. The progress window was really modal in these runs.
+- `Screens.cs`: Compiles for 2021 to 2027 through the starter build. The same checks ran in C# on .NET Framework 4.8 and .NET 8 (`tests/csharp/ScreensTest.cs`), outside Revit, with no owner window.
+- The pictures were looked at once by eye, light and dark.
+- That a modal window disables the other windows of its thread was read in the WPF source, not observed with Revit's window.
+- Not covered: Revit itself, a run inside an open transaction, the Esc key in the progress window, .NET 10 (Revit 2027).
+
 ## Revit tests waiting for a session (Phase 2 and 3)
 
 The steps, with the expected result of each, are in `revit-tests/TEST-SESSION.md`. GitHub builds both downloads on every push: `MyTools-pyRevit-tests` (from `tools/make_test_extension.py`) and `DbTestAddin-Revit2024`.

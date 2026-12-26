@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Uses the C# starter's ready windows (Screens.cs, Theme.cs) outside Revit, with real WPF.
+    Generate the project first:  python skills/db-addin-builder/scripts/db_new_csharp.py (out = out, name = Db Test Addin)
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net48;net8.0-windows</TargetFrameworks>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <Starter>$(MSBuildProjectDirectory)\..\..\out\DbTestAddin</Starter>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="ScreensTest.cs" />
+    <Compile Include="$(Starter)\Screens.cs;$(Starter)\JobWindow.cs;$(Starter)\Theme.cs" />
+    <EmbeddedResource Include="$(Starter)\Theme.xaml;$(Starter)\Screens\*.xaml" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

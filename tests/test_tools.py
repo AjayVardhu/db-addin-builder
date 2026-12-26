@@ -682,6 +682,8 @@ class CSharpStarter(unittest.TestCase):
             project = Path(tmp) / "DoorTools"
             for name in ("DoorTools.csproj", "DoorTools.addin", "App.cs", "Compat.cs", "Tools.cs", "ReportCommand.cs",
                          "WriteCommand.cs", "PickCommand.cs", "ModelessCommand.cs", "Install.cmd",
+                         "Theme.cs", "Theme.xaml", "Screens.cs", "Screens/PickList.xaml", "Screens/Progress.xaml", "Screens/Results.xaml",
+                         "Screens/Job.xaml", "Job.cs", "JobWindow.cs", "RenameCommand.cs", "NumberCommand.cs",
                          "Properties/launchSettings.json", "Resources/icon32.png", "Resources/icon16.dark.png"):
                 self.assertTrue((project / name).is_file(), name)
             for path in project.rglob("*"):
@@ -739,6 +741,21 @@ class CSharpStarter(unittest.TestCase):
             files = [entry["file"] for entry in json.loads(out.getvalue())["files"]]
             self.assertEqual(code, 1)
             self.assertEqual([Path(f).name for f in files], ["tool.py"])
+
+    def test_one_kind_gives_one_button(self):
+        import contextlib
+        import db_new_csharp
+        for kind, command in db_new_csharp.COMMANDS.items():
+            with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()) as out:
+                db_new_csharp.main(["--out", tmp, "--name", "Sheet Kit", "--kind", kind, "--button", "My \"New\" Tool"])
+                project = Path(tmp) / "SheetKit"
+                app = (project / "App.cs").read_text(encoding="utf-8")
+                self.assertEqual(sorted(p.stem for p in project.glob("*Command.cs")), [command])
+                self.assertEqual(app.count("AddButton(panel"), 1)
+                self.assertIn('"My\\n\\"New\\" Tool", typeof(%s)' % command, app)
+                self.assertIn("class %s" % command, out.getvalue())
+                if kind in ("rename", "number"):
+                    self.assertIn('>("My \\"New\\" Tool", ', (project / (command + ".cs")).read_text(encoding="utf-8"))
 
     def test_starter_sources_follow_the_cards(self):
         starter = SKILL / "assets" / "csharp" / "starter"

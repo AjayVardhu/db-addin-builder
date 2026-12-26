@@ -21,14 +21,15 @@
   <a href="https://github.com/AjayVardhu/db-addin-builder/actions/workflows/checks.yml"><img src="https://github.com/AjayVardhu/db-addin-builder/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
   <a href="#honest-status"><img src="https://img.shields.io/badge/C%23%20compile%20coverage-Revit%202021%E2%80%932027-2FA898.svg" alt="C# compile coverage: Revit 2021 to 2027"></a>
-  <img src="https://img.shields.io/badge/version-0.8.1-1F3D34.svg" alt="Version 0.8.1">
+  <img src="https://img.shields.io/badge/version-0.9.0-1F3D34.svg" alt="Version 0.9.0">
 </p>
 
 db.Addin Builder is an open-source skill that teaches an AI assistant how Autodesk® Revit® behaves, so the tool it writes follows Revit's rules and not only the compiler's. It is for anyone who builds Revit tools with AI: architects, engineers and BIM coordinators writing their first script, BIM managers and computational designers automating their office, and developers who ship add-ins to whole offices. **C#, pyRevit and Dynamo · Revit 2021 to 2027 · new, half-built or existing tools.**
 
 - **16 rule cards** for what breaks inside Revit, from one-step Undo and project units to docked panels, workshared models, families, IFC and views on sheets.
 - **It asks before it builds**, one question at a time, and suggests an answer when you do not know.
-- **Ready-to-run starters**: pyRevit buttons and a C# add-in that builds for seven Revit years from one project, with windows that follow Revit's light and dark theme.
+- **Complete tools to start from**, in pyRevit and C#: rename, number, set a parameter, sheets from Excel, views on a sheet, a model report. The assistant changes only what you asked for, so there is less to write and less to go wrong.
+- **A preview before anything changes**, Cancel, one Undo, and a reason for every element that was skipped, in windows that follow Revit's light and dark theme.
 - **Ready for AI in the live model**: when to use Autodesk's or pyRevit's MCP server to check a fact in your open model, and how to do it safely.
 - **Scripts that check the work**: a safety check for Revit code, an error decoder and a Dynamo graph inventory.
 - **Evidence card by card**: what ran in Revit, what compiles, what comes from Autodesk's documentation.
@@ -36,9 +37,9 @@ db.Addin Builder is an open-source skill that teaches an AI assistant how Autode
 > **First try:** use the read-only example on a copy of a model. It changes nothing.
 
 <p align="center">
-  <img src="assets/ui/dialog-light-dark.png" alt="The dialog starter in Revit's light and dark theme: a title with the count, one field, a list of every element with its value now and after, and a button that says Set on 39 doors" width="860">
+  <img src="assets/ui/job-light-dark.png" alt="The rename tool in Revit's light and dark theme: find, replace with, prefix, a list of every view with its name now and after, and a button that says Rename 24 views" width="860">
 </p>
-<p align="center"><sub>The dialog every window tool starts from. Drawn by Windows from the starter's own files, with sample data.</sub></p>
+<p align="center"><sub>The rename tool the skill starts from. Drawn by Windows from the starter's own files, with sample data.</sub></p>
 
 ## The problem
 
@@ -102,6 +103,7 @@ Copy-Item -Recurse '.\db-addin-builder\skills\db-addin-builder' -Destination $sk
 | You want to | Say |
 |---|---|
 | Decide if a tool is worth it | *I'm an architect and have never coded. Every week I check which doors have no Mark. Is a tool worth it?* |
+| Get a common tool fast | *Make me a pyRevit button that renames the views I choose: find and replace, plus a prefix. Revit 2024.* |
 | Build it | *Plan it as a read-only pyRevit button for Revit 2024.* Then: *Build it.* |
 | Review a tool | *Review this pyRevit tool before we roll it out to the office.* |
 | Fix an error | *My tool shows "Starting a transaction from an external application running outside of API context is not allowed". Revit 2024, pyRevit.* |
@@ -141,12 +143,13 @@ Plus pages for common jobs, architecture, UI/UX patterns, look, defaults and rev
 | `db_check.py` | Finds the card faults in `.py`, `.cs`, `.csproj` and `.dyn` files |
 | `db_decode.py` | Explains 34 Revit, pyRevit and Visual Studio errors: cause, fix, card, source |
 | `db_dyn.py` | Lists what is inside a Dynamo graph before it is moved |
-| `db_new_pyrevit.py` | Creates a pyRevit button that already follows the cards |
-| `db_new_csharp.py` | Creates one C# project that builds for Revit 2021 to 2027 |
+| `db_new_pyrevit.py` | Creates a complete pyRevit tool: rename, number, set, sheets from Excel, place views, report |
+| `db_finish.py` | Checks a pyRevit tool, zips it and prints the install steps |
+| `db_new_csharp.py` | Creates one C# project that builds for Revit 2021 to 2027, with the command you choose |
 
 Standard library only, covered by tests, and runnable without an assistant: `python skills/db-addin-builder/scripts/db_check.py path/to/extension`.
 
-**For developers:** the safety check runs as a GitHub Action (`uses: AjayVardhu/db-addin-builder@v0.8.1`) or a [pre-commit](https://pre-commit.com) hook (`id: db-check`). A [reusable workflow](.github/workflows/revit-build.yml) builds an add-in for every Revit year with no Revit installed. `pip install git+https://github.com/AjayVardhu/db-addin-builder` gives `db-check`, `db-decode` and `db-dyn`.
+**For developers:** the safety check runs as a GitHub Action (`uses: AjayVardhu/db-addin-builder@v0.9.0`) or a [pre-commit](https://pre-commit.com) hook (`id: db-check`). A [reusable workflow](.github/workflows/revit-build.yml) builds an add-in for every Revit year with no Revit installed. `pip install git+https://github.com/AjayVardhu/db-addin-builder` gives `db-check`, `db-decode` and `db-dyn`.
 
 ## Honest status
 
@@ -156,7 +159,7 @@ Evidence is kept per card and per Revit year, and never rounded up: **Ran in Rev
 |---|---|
 | **Ran in Revit** | Revit 2024.3 with pyRevit 6.5.4 (28 Nov 2026): the read-only starter, card 2 (13 doors, one Undo entry), card 3 (metric and imperial). |
 | **Compiles** | The C# of cards 1 to 7 and 9 to 16, and the C# starter, for every year 2021 to 2027, on every push. |
-| **Tested outside Revit** | pyRevit starters and helpers in IronPython 2.7 and 3.4 and CPython 3; XAML loaded by WPF; all five scripts. |
+| **Tested outside Revit** | pyRevit starters and helpers in IronPython 2.7 and 3.4 and CPython 3; every window used in real WPF, in pyRevit's engine and in C#; all six scripts. |
 
 The next Revit 2024 session is written step by step in [revit-tests/TEST-SESSION.md](revit-tests/TEST-SESSION.md); the full record is [TESTING.md](TESTING.md).
 
@@ -166,7 +169,7 @@ The next Revit 2024 session is written step by step in [revit-tests/TEST-SESSION
 
 **Revit testers are wanted for 2025, 2026 and 2027**, and for 2021 to 2023. Pick one card, run its Verify step on a copy of a model (most take 5 minutes) and send the [card test form](https://github.com/AjayVardhu/db-addin-builder/issues/new?template=card_test.yml). Each result goes into [TESTING.md](TESTING.md) under your name. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-**Roadmap:** 0.8.1 (this release) adds the views and sheets card, a light and dark theme for every window, safe use of AI in the live model and a stronger plan review; 0.9 adds more ready screens, starting with a searchable tick list; 1.0 has every card run in Revit by at least one person, with each tester named. See the [changelog](CHANGELOG.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
+**Roadmap:** 0.9 (this release) adds complete starters for the common tools, in pyRevit and C#, with the views and sheets card, a light and dark theme for every window and safe use of AI in the live model; 1.0 has every card run in Revit by at least one person, with each tester named. See the [changelog](CHANGELOG.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Security, license and scope
 

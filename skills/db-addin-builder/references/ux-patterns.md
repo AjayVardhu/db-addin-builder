@@ -85,14 +85,16 @@ One Ctrl+Z undoes this whole change.
 
 ## Where these already exist as code
 
-Do not rewrite them.
+Do not rewrite them. In C#, `owner` is `commandData.Application.MainWindowHandle`.
 
 | Screen | pyRevit | C# |
 |---|---|---|
 | 1. Scope question | `dbui.choose_scope(title, category=None, noun="element")` in `lib/dbui.py` | `Tools.Targets(uidoc, title, out scope, category, noun)` in the starter's `Tools.cs` |
 | 2. Options dialog | `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind window` creates `script.py` and `ui.xaml`, with the theme in `lib/` | Build it like the starter's `ModelessCommand.cs` window, shown with `ShowDialog()` from inside `Execute` so that it is modal and needs no external event; `Theme.Apply(this)` gives it the look |
+| A searchable tick list (sheets, views, types, families) | `dbpick.choose(title, rows, verb="Place", noun="view")` in `lib/dbpick.py`: search, Check all and Check none for what is shown, Space for several rows, a reason on rows that cannot be chosen, and a button that counts ("Place 12 views"). Returns the chosen values, or `None` on Cancel | `PickList.Choose(owner, title, rows, "Place", "view")` in `Screens.cs`: the same window. Returns the ticked rows, or `null` on Cancel |
+| Progress with Cancel | `dbprogress.run(title, items, work, noun="door")` in `lib/dbprogress.py`: `True` when all was done, `False` on Cancel, so roll back (card 6) | `Progress.Run(owner, title, items, work, "door")` in `Screens.cs` |
 | 3. Confirmation | `forms.alert(..., yes=True, no=True)` as in `write_script.py` | `TaskDialog` as in `WriteCommand.cs` |
-| 4. Result | `output.print_table` with `output.linkify`, and `dbui.group_reasons(skipped)` | `Tools.Report(title, headline, skipped)` |
+| 4. Result | `dbresult.show(title, headline, rows, noun="door", note="One Ctrl+Z undoes this whole change.")` in `lib/dbresult.py`: reasons grouped, a list that can be copied to Excel, and a button that returns what to select. Or `output.print_table` with `output.linkify` when the user wants links in pyRevit's output window | `Results.Show(owner, title, headline, rows, "door")` in `Screens.cs`, or the plain `Tools.Report(title, headline, skipped)` |
 | Remembered values | `dbui.Settings("<tool name>")`, a small file per user in `%APPDATA%\MyRevitTools` | A per-user file under `%APPDATA%`: references/architecture.md A5 |
 
 Keep a dialog **modal** (Revit waits while it is open) unless the user must work in Revit while it stays open. A modal dialog writes after it closes, inside the command, and needs none of card 1. A window that stays open needs all of card 1 (references/threading.md). A tool the user keeps beside the model all day, across projects, belongs in a docked panel like Properties: references/docked-panels.md (card 15), with the same words and defaults as a dialog and the model's name always on show.

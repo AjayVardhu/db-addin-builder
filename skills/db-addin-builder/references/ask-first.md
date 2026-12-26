@@ -53,9 +53,9 @@ Keep it to three lines. If the last line is empty, leave it out.
 
 ## When the answer is beyond these pages
 
-If the user's Revit year, pyRevit version or engine is not in references/version-matrix.md or references/tool-versions.md, or the job is one of the lighter areas in section 7 of SKILL.md:
+If the user's Revit year, pyRevit version or engine is not in references/version-matrix.md or references/tool-versions.md, or the job is one of the lighter areas in references/scope.md:
 
 1. Do not present a guess as a fact. Check the official Autodesk or pyRevit documentation, or the pyRevit source for that release, before naming an API member.
-2. Where it differs from a page here, follow the documentation, correct the code and say what you changed in one sentence (section 7 of SKILL.md).
+2. Where it differs from a page here, follow the documentation, correct the code and say what you changed in one sentence (references/scope.md).
 3. Write the careful version first: read-only, the selection only, one undo step.
 4. Give the user the check to run on a copy of the model, and what to send back.

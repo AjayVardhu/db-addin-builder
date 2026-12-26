@@ -89,7 +89,7 @@ Tell the user to remove client names from the output before pasting it.
 
 ## After the check
 
-Write the code from what came back, and say in one line what settled it: "`LabelOffset` exists in your Revit 2024, so the script uses it." If the answer differs from a page here, follow the model (SKILL.md section 7).
+Write the code from what came back, and say in one line what settled it: "`LabelOffset` exists in your Revit 2024, so the script uses it." If the answer differs from a page here, follow the model (references/scope.md).
 
 ## Verify (5 minutes, on a copy of a model)
 

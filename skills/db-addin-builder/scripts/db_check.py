@@ -927,7 +927,7 @@ def check_text(text, lang, suppressed=None):
             results.append(file_finding("heavy-startup"))
 
     if re.search(WRITES, bare) and re.search(r"\b(for|foreach|while)\b", bare) \
-            and not re.search(r"IsWorkshared|GetCheckoutStatus|CheckoutElements|[Ww]orkshar\w*\s*\(", bare):
+            and not re.search(r"IsWorkshared|GetCheckoutStatus|CheckoutElements|dbjob\.run|[Ww]orkshar\w*\s*\(", bare):
         results.append(file_finding("workshared-unchecked"))
 
     results, hidden = apply_ignores(text, results, lang)
