@@ -28,7 +28,8 @@ def write(element, new):
     return element.get_Parameter(COMMENTS).Set(new)
 
 
-# One category only: dbui.choose_scope(TITLE, category=DB.BuiltInCategory.OST_Doors, noun="door")
+# One category: dbui.choose_scope(TITLE, category=DB.BuiltInCategory.OST_Doors, noun="door"). Doors and windows: a list,
+# category=[DB.BuiltInCategory.OST_Doors, DB.BuiltInCategory.OST_Windows]. "Whole model" is offered only with a category.
 elements, scope = dbui.choose_scope(TITLE)          # the selection, or the user chooses
 if elements is None:
     script.exit()
