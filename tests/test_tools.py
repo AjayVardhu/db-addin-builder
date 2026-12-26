@@ -780,7 +780,7 @@ class TestExtension(unittest.TestCase):
             self.assertEqual(run.returncode, 0, run.stderr)
             panel = Path(tmp) / "MyTools.extension" / "MyTools.tab" / "Tests.panel"
             buttons = sorted(p.name for p in panel.iterdir())
-            self.assertEqual(len(buttons), 10, buttons)
+            self.assertEqual(len(buttons), 11, buttons)
             a = (panel / "Modeless A.pushbutton" / "script.py").read_text(encoding="utf-8")
             b = (panel / "Modeless B.pushbutton" / "script.py").read_text(encoding="utf-8")
             self.assertEqual(a, b)

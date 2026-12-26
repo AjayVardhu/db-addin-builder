@@ -98,6 +98,30 @@ class Behaviour(unittest.TestCase):
         self.assertEqual(len(runs["normal model"][0].changed), 7)
         self.assertEqual(runs["Revit refuses the change"][0].changed, [])
 
+    def test_the_questions_for_revit_have_the_expected_answers_here(self):
+        path = SCRIPTS.parents[2] / "revit-tests" / "compare_script.py"
+        run = db_rehearse.Run(API, str(path), options(), "normal model")
+        self.assertIsNone(run.problem, run.problem)
+        self.assertEqual(run.changed, [])
+        self.assertIn("same: 27, DIFFERENT: 0, not tested: 0", [t for _k, t, _w in run.world.told])
+
+    def test_a_window_that_stays_open(self):
+        assets = SCRIPTS.parent / "assets" / "pyrevit"
+        with tempfile.TemporaryDirectory() as tmp:
+            script = (assets / "modeless_script.py").read_text(encoding="utf-8")
+            Path(tmp, "ui.xaml").write_text((assets / "modeless_ui.xaml").read_text(encoding="utf-8"), encoding="utf-8")
+            Path(tmp, "bundle.yaml").write_text("engine:\n  persistent: true\n", encoding="utf-8")
+            Path(tmp, "script.py").write_text(script, encoding="utf-8")
+            runs, stopped = db_rehearse.rehearse(API, str(Path(tmp, "script.py")), options())
+            self.assertIsNone(stopped)
+            self.assertEqual([t for _r, found in runs for level, t in found if level == "ERROR"], [])
+            self.assertEqual(len(runs[0][0].changed), 3)
+            # the usual mistake: the click itself opens the transaction
+            wrong = script.replace("if self.ex_event.Raise() == UI.ExternalEventRequest.Accepted:", "set_comments(__revit__, self.origin, 'x')\n            if True:")
+            Path(tmp, "script.py").write_text(wrong.replace("        except Exception:\n            pass\n        self.handler.pending = None", "        finally:\n            pass"), encoding="utf-8")
+            runs, _stopped = db_rehearse.rehearse(API, str(Path(tmp, "script.py")), options())
+            self.assertIn("outside of API context", " ".join(t for _r, found in runs for _l, t in found))
+
     def test_python_2(self):
         runs, _stopped = rehearse("print 7 / 2\nprint 7 / 2.0\nprint unicode('x')\n")
         self.assertEqual([t for _k, t, _w in runs["normal model"][0].world.told], ["3", "3.5", "x"])

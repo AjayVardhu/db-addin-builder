@@ -50,6 +50,7 @@ class World(object):
         self.types, self.enums = {}, {}
         self.checker = db_api.Tracer(api, ast.parse(""), 0)
         self.checker.report = True
+        self.staying, self.events, self.outside, self.persistent = [], [], False, True
         self.want_selection, self.view = select, view
 
     def note(self, text):
@@ -102,7 +103,7 @@ class World(object):
             object.__setattr__(el, "_p", {k: list(v) for k, v in values[number][1].items()})
 
     def touch(self, el, what):
-        if not self.open:
+        if not any(t._d["level"] == "Transaction" for t in self.open):
             raise net("Exceptions.ModificationOutsideTransactionException", "Attempt to modify the model outside of transaction.")
         self.writes += 1
         if self.fail_at and self.writes == self.fail_at:
@@ -742,6 +743,18 @@ def _(self, at, normalized):
     return xyz(*[i + (j - i) * part for i, j in zip(a, b)])
 
 
+@does("CurveLoop.Create")
+def _(curves):
+    ends = [c._d["ends"] for c in curves]
+    if any(math.dist(three(a[1]), three(b[0])) > 1e-6 for a, b in zip(ends, ends[1:])):
+        raise net("Exceptions.ArgumentException", "The input curves are not contiguous.")
+    return bare("CurveLoop", curves=list(curves))
+
+
+does("CurveLoop.iter")(lambda self: self._d["curves"])
+does("CurveLoop.NumberOfCurves")(lambda self: len(self._d["curves"]))
+
+
 @does("Outline.()")
 def _(self, low, high):
     self._d.update(MinimumPoint=low, MaximumPoint=high)
@@ -1169,7 +1182,7 @@ def _(doc, sheet, view, point):
 # --- the document --------------------------------------------------------------------------------------
 
 does("Document.Equals")(lambda self, other: self is other)
-does("Document.IsModifiable")(lambda self: bool(world.open))
+does("Document.IsModifiable")(lambda self: any(t._d["level"] == "Transaction" for t in world.open))
 does("Document.IsWorkshared")(lambda self: world.workshared)
 does("Document.Application")(lambda self: world.app)
 does("Document.ActiveView")(lambda self: world.elements[world.active])
@@ -1192,7 +1205,7 @@ def _(self, key):
 
 @does("Document.Regenerate")
 def _(self):
-    if not world.open:
+    if not self.IsModifiable:
         raise net("Exceptions.InvalidOperationException", "Modification of the document is forbidden: there is no open transaction.")
 
 
@@ -1319,6 +1332,9 @@ def _(self, doc, name=""):
 @does("Transaction.Start", "SubTransaction.Start", "TransactionGroup.Start")
 def _(self, name=None):
     level, inside = self._d["level"], [t._d["level"] for t in world.open]
+    if world.outside:
+        raise net("Exceptions.InvalidOperationException", "Starting a transaction from an external application running outside of API "
+                  "context is not allowed.")
     if self._d["status"] == "Started":
         raise net("Exceptions.InvalidOperationException", "The transaction has already been started.")
     if level != "SubTransaction" and "Transaction" in inside:
@@ -1544,6 +1560,24 @@ def _(*args):
 
 does("UI.UIThemeManager.CurrentTheme")(lambda: enum_value(UI + "UITheme", "Light"))
 does("ApplicationServices.Application.VersionNumber")(lambda self: str(world.year))
+
+
+@does("UI.ExternalEvent.Create")
+def _(handler):
+    if world.outside:
+        raise net("Exceptions.InvalidOperationException", "Attempting to create an ExternalEvent outside of a standard API execution")
+    return bare("UI.ExternalEvent", handler=handler, ended=False)
+
+
+does("UI.ExternalEvent.IsPending")(lambda self: self in world.events)
+
+
+@does("UI.ExternalEvent.Raise")
+def _(self):
+    if self in world.events:
+        return enum_value(UI + "ExternalEventRequest", "Pending")
+    world.events.append(self)
+    return enum_value(UI + "ExternalEventRequest", "Accepted")
 
 
 # --- the model -----------------------------------------------------------------------------------------
@@ -1778,7 +1812,9 @@ class WPFWindow(object):
             with open(path, encoding="utf-8-sig") as handle:
                 text = handle.read()
         self._begin()
-        for node in xml.fromstring(text.encode("utf-8")).iter():
+        root = xml.fromstring(text.encode("utf-8"))
+        self.__dict__["Title"] = root.attrib.get("Title", "")
+        for node in root.iter():
             tag = str(node.tag).rsplit("}", 1)[-1]
             names = {k.rsplit("}", 1)[-1]: v for k, v in node.attrib.items()}
             handlers = {k: v for k, v in names.items() if k.endswith(EVENTS) and re.match(r"^\w+$", v)}
@@ -1826,9 +1862,35 @@ class WPFWindow(object):
     def show(self, modal=False):
         if modal:
             return drive(self)
-        raise NotRehearsed("a window that stays open (modeless)")
+        world.staying.append(self)              # the script goes on; the user meets the window after it has ended
 
     Show = show
+
+
+def stay(window):
+    """A window that stays open: the script has ended, and its clicks come outside Revit's turn (card 1)."""
+    if not world.persistent:
+        world.note("the window stays open and bundle.yaml has no 'engine: persistent: true': pyRevit can end the engine under it")
+    if not world.selection:                         # the user selects something while the window is open
+        world.selection = [n for n, e in world.elements.items() if e._d["category"] == "Doors" and not e._d["is_type"]][:3]
+    parts = [c for c in world.controls[window._first:] if c.kind == "TextBlock"]
+    texts = [str(c.Text) for c in parts]
+    world.outside, close = True, window.Close
+    window.__dict__["Close"] = lambda *a: None      # drive() must not close it before Revit had its turn
+    try:
+        drive(window)
+        while world.events:                         # Revit's turn: it runs the events that were raised
+            event = world.events.pop(0)
+            world.outside = False
+            event._d["handler"].Execute(world.uiapp)
+            world.outside = True
+        for one, before in zip(parts, texts):
+            if str(one.Text) != before:
+                world.tell("window", one.Text)
+    finally:
+        window.__dict__.pop("Close", None)
+        close()
+        world.outside = False
 
 
 def drive(window):
@@ -1859,6 +1921,8 @@ def drive(window):
             one.Text = given
         elif given is not None and one.IsChecked != (given.lower() in ("true", "yes", "1")):
             one.press()
+    if main.IsEnabled and len(fields) == 1 and not fields[0].Text and world.answer(fields[0].label(), fields[0].Name) is None:
+        fields[0].Text = "Rehearsal"
     for one in parts:
         if one.kind == "ComboBox" and one.SelectedItem is None and one.rows():
             one.SelectedIndex = 0
@@ -2190,7 +2254,11 @@ def pyrevit_modules():
         version=str(w.year), doc=w.doc, uidoc=w.uidoc, uiapp=w.uiapp, app=w.app, active_view=w.elements[w.active], username="Ajay", docs=[w.doc],
         is_newer_than=lambda v, or_equal=False: w.year >= int(v) if or_equal else w.year > int(v),
         is_older_than=lambda v: w.year < int(v), is_exactly=lambda v: w.year == int(v))
-    params = types.SimpleNamespace(command_name=os.path.basename(os.path.dirname(w.script)), config_mode=False, debug_mode=False, command_path=os.path.dirname(w.script),
+    bundle = os.path.join(os.path.dirname(w.script), "bundle.yaml")
+    if os.path.isfile(bundle):
+        with open(bundle, encoding="utf-8-sig") as handle:
+            w.persistent = bool(re.search(r"(?m)^\s+persistent:\s*true\b", handle.read()))
+    params = types.SimpleNamespace(engine_cfgs=types.SimpleNamespace(persistent=w.persistent), command_name=os.path.basename(os.path.dirname(w.script)), config_mode=False, debug_mode=False, command_path=os.path.dirname(w.script),
                                    executed_from_ui=True, first_load=False)
     spaces = {space: space_module(space) for space in w.api.spaces if space.startswith("Autodesk")}
     versions = types.SimpleNamespace(get_pyrevit_version=lambda: types.SimpleNamespace(get_formatted=lambda *a: "6.5.4 (rehearsal)"))
@@ -2411,6 +2479,12 @@ def play(this_world, path, rounds=1):
                     exec(code, space)
                 except SystemExit:
                     pass
+                except BaseException:
+                    guarded = None
+                    raise
+                try:
+                    while world.staying:
+                        stay(world.staying.pop(0))
                 finally:
                     guarded = None
                 sys.stdout, sys.stderr = kept_out

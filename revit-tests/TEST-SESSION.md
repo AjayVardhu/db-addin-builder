@@ -19,7 +19,7 @@ Time: about 60 minutes in total. The tests are independent; stop after any of th
 5. Unzip the download so that `D:\pyRevit-Extensions\MyTools.extension` exists again.
 6. Start Revit 2024 and open the copy of the model.
 
-Expected: a **MyTools** tab with a **Tests** panel and 10 buttons: Doors Without Mark, Set Comments, Set With Window, Move Up, Pick Esc Test, Doors To CSV, Doors From CSV, Modeless A, Modeless B, Open Panel. No error window appears while pyRevit loads (the extension's startup.py registers the docked panel for T4p).
+Expected: a **MyTools** tab with a **Tests** panel and 11 buttons: Doors Without Mark, Set Comments, Set With Window, Move Up, Pick Esc Test, Compare With Rehearsal, Doors To CSV, Doors From CSV, Modeless A, Modeless B, Open Panel. No error window appears while pyRevit loads (the extension's startup.py registers the docked panel for T4p).
 
 If the tab is missing: pyRevit tab, Settings, Custom Extension Directories must list `D:\pyRevit-Extensions` (the parent folder), then Reload.
 
@@ -44,6 +44,14 @@ To remove the add-in later: delete the folder `DbTestAddin` and the file `DbTest
 ---
 
 ## Part 1 - pyRevit (MyTools tab)
+
+### T0. Compare with the rehearsal (2 minutes, the most useful one)
+
+`db_rehearse.py` plays tools on a stand-in for Revit. This button asks the real Revit the same 27 questions.
+
+1. Open a copy of a project that has doors, rooms, sheets with views, and is not workshared. Click **Compare With Rehearsal**, answer Yes.
+   Expected: a report with `same: ... DIFFERENT: ... not tested: ...` and one line for each question. The model is not changed and there is nothing new in the Undo list.
+2. Copy the whole report and send it. Every line that says DIFFERENT is a mistake in the stand-in, and worth more than all the others.
 
 ### T1. Starters again (3 minutes)
 

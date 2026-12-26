@@ -2343,7 +2343,9 @@ public class CommentsPanel : System.Windows.Controls.Page, IDockablePaneProvider
         {
             Parameter p = doc.GetElement(id)?.get_Parameter(BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS);
             if (p == null || p.IsReadOnly || p.StorageType != StorageType.String) { skipped++; continue; }
-            if (doc.IsWorkshared && WorksharingUtils.GetCheckoutStatus(doc, id) == CheckoutStatus.OwnedByOtherUser) { skipped++; continue; }
+            if (doc.IsWorkshared && (WorksharingUtils.GetCheckoutStatus(doc, id) == CheckoutStatus.OwnedByOtherUser ||
+                    WorksharingUtils.GetModelUpdatesStatus(doc, id) == ModelUpdatesStatus.UpdatedInCentral ||
+                    WorksharingUtils.GetModelUpdatesStatus(doc, id) == ModelUpdatesStatus.DeletedInCentral)) { skipped++; continue; }
             if ((p.AsString() ?? "") != value) targets.Add(p);
         }
         if (targets.Count == 0) return doc.Title + ": no selected element needs this change. Nothing was changed.";
@@ -4996,7 +4998,7 @@ A clean result means none of these known faults were found. It does not prove th
 
 # references/rehearsal.md - Rehearsal: run the whole tool before Revit does
 
-**Status:** The stand-in follows the real API of each year for names, arguments and properties. What the members do is written by hand from Autodesk's documentation, pyRevit's source and these cards. It is not Revit: the check in Revit still comes last.
+**Status:** The stand-in follows the real API of each year for names, arguments and properties. What the members do is written by hand from Autodesk's documentation, pyRevit's source and these cards. It is not Revit: the check in Revit still comes last. `revit-tests/compare_script.py` in the repository tests these assumptions in a real Revit.
 
 `python scripts/db_rehearse.py <script.py or .pushbutton folder>`
 
@@ -5030,7 +5032,8 @@ The model has 12 doors (empty, duplicate and "None" Marks; one each in a group, 
 
 ## Limits
 
-- pyRevit scripts only, and no windows that stay open (modeless), geometry operations, families or exports.
+- pyRevit scripts only, and no geometry operations, families or exports.
+- A window that stays open is played too: its clicks come outside Revit's turn, so a transaction started there fails as in Revit, and an `ExternalEvent` runs after the click. One click on the main button, then the window is closed.
 - Windows from XAML: names, texts, ticks, lists and handlers work; the drawing does not. The main button needs `IsDefault="True"`.
 - A small model says nothing about speed.
 - It runs the script on this computer. It stops the script when it starts a program, uses the network or changes a file outside a temporary folder, but it is not a sandbox: do not rehearse code from strangers.

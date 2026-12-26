@@ -171,7 +171,9 @@ public class CommentsPanel : System.Windows.Controls.Page, IDockablePaneProvider
         {
             Parameter p = doc.GetElement(id)?.get_Parameter(BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS);
             if (p == null || p.IsReadOnly || p.StorageType != StorageType.String) { skipped++; continue; }
-            if (doc.IsWorkshared && WorksharingUtils.GetCheckoutStatus(doc, id) == CheckoutStatus.OwnedByOtherUser) { skipped++; continue; }
+            if (doc.IsWorkshared && (WorksharingUtils.GetCheckoutStatus(doc, id) == CheckoutStatus.OwnedByOtherUser ||
+                    WorksharingUtils.GetModelUpdatesStatus(doc, id) == ModelUpdatesStatus.UpdatedInCentral ||
+                    WorksharingUtils.GetModelUpdatesStatus(doc, id) == ModelUpdatesStatus.DeletedInCentral)) { skipped++; continue; }
             if ((p.AsString() ?? "") != value) targets.Add(p);
         }
         if (targets.Count == 0) return doc.Title + ": no selected element needs this change. Nothing was changed.";
