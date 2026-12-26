@@ -345,6 +345,15 @@ class ErrorDecoder(unittest.TestCase):
                  "external application running outside of API context is not allowed.")
         self.assertEqual(self.d.decode(trace)[0][1]["id"], "outside-api-context")
 
+    def test_error_text_as_argument(self):
+        import contextlib
+        import io
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = self.d.main(["Starting a transaction from an external application running outside of API context is not allowed"])
+        self.assertEqual(code, 0)
+        self.assertIn("outside-api-context", out.getvalue())
+
     def test_markdown_is_current(self):
         current = (SKILL / "references" / "errors.md").read_text(encoding="utf-8")
         self.assertEqual(current, self.d.errors_markdown(), "run: python scripts/db_decode.py --md > references/errors.md")
