@@ -239,7 +239,7 @@ class OutsideReview(unittest.TestCase):
 
     def test_scope_of_two_categories_and_room_name(self):
         said = self.clean("import dbui, dbcompat\nfound, words = dbui.choose_scope('T', category=[DB.BuiltInCategory.OST_Doors, DB.BuiltInCategory.OST_Windows])\n"
-                          "print(len(found), words)\nr = DB.FilteredElementCollector(doc).OfCategory(DB.BuiltInCategory.OST_Rooms).FirstElement()\n"
+                          "if found is not None:\n    print(len(found), words)\nr = DB.FilteredElementCollector(doc).OfCategory(DB.BuiltInCategory.OST_Rooms).FirstElement()\n"
                           "if r:\n    print(dbcompat.room_name(r))\n", head="from __future__ import print_function\n" + HEAD)
         self.assertEqual(said, ["14 whole model", "Office"])
 

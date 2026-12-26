@@ -163,14 +163,14 @@ def choose_scope(title, category=None, noun="element"):
         words = "selection" if not ignored else "selection ({} ignored)".format(count_text(ignored, "other element"))
         return kept, words
 
+    def collect_one(one, view_id):
+        collector = DB.FilteredElementCollector(doc, view_id) if view_id else DB.FilteredElementCollector(doc)
+        if one is not None:
+            collector = collector.OfCategory(one)
+        return list(collector.WhereElementIsNotElementType())
+
     def collect(view_id=None):
-        found = []
-        for one in categories or [None]:                # one collector for each category
-            collector = DB.FilteredElementCollector(doc, view_id) if view_id else DB.FilteredElementCollector(doc)
-            if one is not None:
-                collector = collector.OfCategory(one)
-            found.extend(collector.WhereElementIsNotElementType())
-        return found
+        return [el for one in categories or [None] for el in collect_one(one, view_id)]
 
     in_view = collect(doc.ActiveView.Id)
     in_model = collect() if categories else None
