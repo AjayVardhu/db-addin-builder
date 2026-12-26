@@ -24,6 +24,7 @@ Common tools in minutes: the assistant starts from a complete tool and changes o
 - **Less to read:** SKILL.md is about a quarter shorter and starts with the fast path. What to do beyond the skill's scope is in `references/scope.md`.
 - Adding a button to an older extension now updates the shared files in `lib/` and keeps the old ones as `.bak`.
 - Card 6 starts with the ready call and names a limit of pyRevit's own progress bar: Revit's window stays open to clicks while it runs.
+- The dialog starter and the read starter no longer stop with `AttributeError: Name` when a room is among the elements.
 - Tests: the windows are used as a person would use them, in real WPF, in IronPython 2.7.12 and in C# on .NET Framework 4.8 and .NET 8. Every starter runs as generated against a stand-in for Revit that rolls back.
 
 ## 0.8.1 - 25 December 2026

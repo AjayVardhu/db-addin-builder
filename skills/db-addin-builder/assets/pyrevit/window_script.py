@@ -98,7 +98,7 @@ class OptionsWindow(forms.WPFWindow):
             reasons.append("The list shows the first {}.".format(PREVIEW_ROWS))
         self.reasons_tb.Text = "\n".join(reasons)
         self.preview_lb.ItemsSource = [
-            dbui.PreviewRow("{} [{}]".format(el.Name, dbcompat.id_value(el.Id)), current, new_value)
+            dbui.PreviewRow("{} [{}]".format(dbcompat.name_of(el), dbcompat.id_value(el.Id)), current, new_value)
             for el, _param, current in editable[:PREVIEW_ROWS]]
         # The button says what it will do. Nothing to change: it is off, Cancel still works.
         self.ok_btn.Content = "Set on {}".format(dbui.count_text(len(editable), "element")) if editable else "Set"
