@@ -28,7 +28,7 @@ db.Addin Builder is an open-source skill that teaches an AI assistant how Autode
 
 - **16 rule cards** for what breaks inside Revit, from one-step Undo and project units to docked panels, workshared models, families, IFC and views on sheets.
 - **It asks before it builds**, one question at a time, and suggests an answer when you do not know.
-- **Complete tools to start from**, in pyRevit and C#: rename, number, set a parameter, sheets from Excel, views on a sheet, a model report. The assistant changes only what you asked for, so there is less to write and less to go wrong.
+- **It does not start from an empty file.** For common jobs the assistant starts from code that is tested on every push, in pyRevit and C#, and changes only what you asked for, so there is less to write and less to go wrong.
 - **A preview before anything changes**, Cancel, one Undo, and a reason for every element that was skipped, in windows that follow Revit's light and dark theme.
 - **Ready for AI in the live model**: when to use Autodesk's or pyRevit's MCP server to check a fact in your open model, and how to do it safely.
 - **Scripts that check the work**: a safety check for Revit code, an error decoder and a Dynamo graph inventory.
@@ -64,37 +64,28 @@ Each one is a rule card: the symptom, the code an assistant usually writes, the 
 
 ## Install
 
-**Claude Code**, in one step (2.1.275 or newer):
-
-```
-/plugin install db-addin-builder --marketplace AjayVardhu/db-addin-builder
-```
-
-Older versions: `/plugin marketplace add AjayVardhu/db-addin-builder`, then `/plugin install db-addin-builder@db-addin-builder`.
+It is a skill: a folder of rules, starters and checks that your assistant reads. Nothing is installed in Revit.
 
 **Claude.ai and the Claude app:** download [`db-addin-builder-skill.zip`](https://github.com/AjayVardhu/db-addin-builder/raw/main/dist/db-addin-builder-skill.zip) and upload it as a skill in the settings. Do not unzip it.
 
-**Codex, Cursor and others:** copy the **whole folder** [`skills/db-addin-builder`](skills/db-addin-builder/), not only `SKILL.md`.
+**Claude Code:** put the skill in your skills folder. Run the same lines again to update it.
 
-```sh
-git clone https://github.com/AjayVardhu/db-addin-builder
-# Claude Code, by hand
-mkdir -p "$HOME/.claude/skills" && cp -R db-addin-builder/skills/db-addin-builder "$HOME/.claude/skills/"
-# Codex
-mkdir -p "$HOME/.agents/skills" && cp -R db-addin-builder/skills/db-addin-builder "$HOME/.agents/skills/"
-```
-
-For one project only, use `<project>/.claude/skills/` or `<project>/.agents/skills/`. In Codex, `/skills` confirms it is found ([OpenAI's guide](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills)). Cursor: `~/.cursor/skills/`.
-
-<details>
-<summary>Windows PowerShell (Codex)</summary>
+Windows (PowerShell):
 
 ```powershell
-$skills = Join-Path $HOME '.agents\skills'
-New-Item -ItemType Directory -Force -Path $skills | Out-Null
-Copy-Item -Recurse '.\db-addin-builder\skills\db-addin-builder' -Destination $skills
+$zip = Join-Path $env:TEMP 'db-addin-builder-skill.zip'
+Invoke-WebRequest https://github.com/AjayVardhu/db-addin-builder/raw/main/dist/db-addin-builder-skill.zip -OutFile $zip
+Expand-Archive $zip (Join-Path $HOME '.claude\skills') -Force
 ```
-</details>
+
+Mac or Linux:
+
+```sh
+curl -L -o /tmp/db-skill.zip https://github.com/AjayVardhu/db-addin-builder/raw/main/dist/db-addin-builder-skill.zip
+mkdir -p ~/.claude/skills && unzip -o /tmp/db-skill.zip -d ~/.claude/skills
+```
+
+**Codex, Cursor and others:** the same lines with another folder: `.agents/skills` for Codex, `.cursor/skills` for Cursor. In Codex, `/skills` confirms it is found ([OpenAI's guide](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills)). By hand: copy the **whole folder** [`skills/db-addin-builder`](skills/db-addin-builder/), not only `SKILL.md`. For one project only, use the same folder inside the project.
 
 **Chat only (Copilot, ChatGPT, Gemini):** attach [`dist/db-addin-builder-all-in-one.md`](dist/db-addin-builder-all-in-one.md) to a new chat and say "Follow the attached db.Addin Builder guide for this Revit task." No uploads? Paste the body of [`PROMPT.md`](PROMPT.md). For a Microsoft 365 Copilot agent or a no-install Dynamo route, see [COPILOT.md](COPILOT.md).
 
