@@ -18,8 +18,8 @@ Rule cards for the faults that general coding knowledge misses in Revit, and rea
 | Place or arrange views on a sheet | `place` |
 | A report, a model health check, a list of what is wrong | `report` |
 
-1. `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind <kind>` creates a complete tool and prints its script, what to tell the user, and the check for Revit.
-2. Change only what the request needs in that `script.py`. If the script does not show how, read references/quick-build.md, nothing else.
+1. `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind <kind> --tooltip "<one sentence>"` creates a complete tool and prints its script, what to tell the user, and the check for Revit.
+2. Change only what the request needs in that `script.py`. The printed texts describe the starter: when the tool makes something else (levels, not sheets), change them too. If the script does not show how, read references/quick-build.md, nothing else.
 3. `python scripts/db_finish.py <folder>` runs the safety check, makes the zip and prints the install steps for the user.
 4. Send a short message: the zip, those steps, the choices you made, the check for Revit, and that it has not been run in Revit yet.
 

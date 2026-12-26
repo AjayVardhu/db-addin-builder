@@ -1,7 +1,7 @@
 {
   "name": "db-addin-builder",
   "description": "Plan, build, check and fix Autodesk Revit tools in C#, pyRevit and Dynamo so they are safe inside Revit: one-step Undo, project units, workshared models, themed windows, Revit 2021 to 2027.",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "author": {
     "name": "AjayVardhu",
     "url": "https://github.com/AjayVardhu"

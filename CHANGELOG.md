@@ -2,21 +2,26 @@
 
 All notable changes to db.Addin Builder. Dates are when the change reached `main`. Evidence levels for every card are in [TESTING.md](TESTING.md); this file lists what changed, not what is proven.
 
-## Unreleased
+## 0.9.0 - 26 December 2026
 
-- **Fast path for the common pyRevit tools:** `--kind rename`, `number`, `sheets`, `set` and `report` each create a complete tool, and the assistant changes only what the request needs. The new engine `lib/dbjob.py` does the tick list, inputs, live preview, borrowing, progress, one Undo step, warnings and result; `references/quick-build.md` describes it.
+Common tools in minutes: the assistant starts from a complete tool and changes only what the request needs.
+
+- **Fast path for pyRevit:** `db_new_pyrevit.py --kind rename`, `number`, `sheets`, `set`, `place` or `report` creates a complete tool: rename views, number doors, sheets from an Excel list, set a parameter, place views on a sheet, a model report. It prints the script, what to tell the user and the check for Revit.
+- **One engine behind them** (`lib/dbjob.py`): inputs that remember the last value, a preview that follows every key press, borrowing in workshared models, progress with Cancel, one Undo step, Revit's warnings, and a result with a reason for every skipped element. `together=True` changes everything or nothing.
+- **The same in C#** (`Job.cs`): `db_new_csharp.py --kind rename` or `number` gives a project with that one button. `report`, `write`, `pick` and `window` work the same way.
+- **Views on a sheet** (`lib/dbsheet.py`): the real size of a view on paper with its title, the free area the user drags once per title block, rows without overlaps, what is already on the sheet is avoided.
+- **Three ready windows** for pyRevit and C#: a searchable tick list, progress with Cancel that keeps Revit's window closed to clicks, and a result list that copies into Excel and selects the elements in Revit.
 - **Excel lists** (`lib/dbxl.py`): reads .xlsx, .xls and .csv by column heading, without Excel, and says when Excel turned a value into a date.
-- **Reports** (`lib/dbreport.py`): several checks in one window, with links; a check that fails says so instead of showing "none found".
-- **`scripts/db_finish.py`:** one command for the safety check, the zip and the install steps for the user.
-- **Less to read:** SKILL.md is about a quarter shorter; what to do beyond the skill's scope moved to `references/scope.md`.
-- **A searchable tick list** (`lib/dbpick.py`, `dbpick.xaml`): one call for the screen most tools need, choosing sheets, views, types or families. Search in any word order, Check all and Check none for the rows shown, Space ticks several rows, rows that cannot be chosen say why, hidden ticks are reported, and the button counts ("Place 12 views"). Light and dark.
-- **A progress window with Cancel** (`lib/dbprogress.py`): one call runs the work on every element. No window for a job under a second; after that the window is modal, so nothing can be clicked in Revit while the transaction is open. Cancel, Esc and the X stop after the current element, and errors in the work come out so the transaction rolls back.
-- **A result window** (`lib/dbresult.py`): what changed, the reasons for what did not, a list that copies into Excel, and a button that selects all or some of the elements in Revit.
-- **The same three windows in the C# starter** (`Screens.cs`: `PickList.Choose`, `Progress.Run`, `Results.Show`), from the same layout files.
-- Card 6 starts with the ready call, and names a limit of pyRevit's own progress bar: Revit's window stays open to clicks while it runs.
-- The dialog and the three windows are used on every push as a person would use them: real WPF with invented model data, in IronPython 2.7.12 (`tests/ipy_flows.py`) and in C# on .NET Framework 4.8 and .NET 8 (`tests/csharp/ScreensTest.cs`).
+- **Reports** (`lib/dbreport.py`): several checks in one window, with links. A check that fails says so instead of showing "none found".
+- **`scripts/db_finish.py`:** the safety check, the zip and the install steps for the user in one command.
+- **Less to read:** SKILL.md is about a quarter shorter and starts with the fast path. What to do beyond the skill's scope is in `references/scope.md`.
+- Adding a button to an older extension now updates the shared files in `lib/` and keeps the old ones as `.bak`.
+- Card 6 starts with the ready call and names a limit of pyRevit's own progress bar: Revit's window stays open to clicks while it runs.
+- Tests: the windows are used as a person would use them, in real WPF, in IronPython 2.7.12 and in C# on .NET Framework 4.8 and .NET 8. Every starter runs as generated against a stand-in for Revit that rolls back.
 
 ## 0.8.1 - 25 December 2026
+
+On `main` only; released as part of 0.9.0.
 
 Views on sheets and a stronger plan review, from a review of a view-placement tool (db.ViewPlacer) that found these points outside the skill's pages:
 

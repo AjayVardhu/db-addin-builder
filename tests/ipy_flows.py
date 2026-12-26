@@ -344,7 +344,7 @@ def result_flow():
     check(result(small, []) == [], "result: nothing skipped returned something")
 
 
-def job_window(what_the_person_does):
+def job_window(what_the_person_does, inputs=None):
     """The window of dbjob.run with a rename: the plan is real, the names are invented."""
     names = ["Level %d - Working" % i for i in range(1, 25)] + ["{3D}"]
 
@@ -367,7 +367,7 @@ def job_window(what_the_person_does):
             self.saved[key] = value
 
     person[0] = what_the_person_does
-    inputs = [dbjob.Text("find", "Find"), dbjob.Text("replace", "Replace with"),
+    inputs = inputs or [dbjob.Text("find", "Find"), dbjob.Text("replace", "Replace with"),
               dbjob.Choice("kind", "View type", [("Floor plans", 1), ("Sections", 2)]), dbjob.Check("case", "Match case", True)]
     window = dbjob.make_window("Rename Views", names, names, check_plan, inputs, "view", None, "Rename", Memory())
     window.show_dialog()
@@ -407,7 +407,9 @@ def pictures():
         for i in (0, 2, 3):
             rows[i].ticked = True
         pick(lambda window: picture(window, "picklist-" + theme), rows)
-        job_window(lambda window: picture(window, "job-" + theme))
+        job_window(lambda window: picture(window, "job-" + theme), [        # the inputs of job_rename.py
+            dbjob.Text("find", "Find"), dbjob.Text("replace", "Replace with"),
+            dbjob.Text("prefix", "Prefix (optional)"), dbjob.Check("case", "Match case", True)])
         result(lambda window: picture(window, "result-" + theme), skipped_doors())
         result(lambda window: picture(window, "result-nothing-skipped-" + theme), [])
         person[0] = None

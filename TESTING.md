@@ -263,22 +263,27 @@ Checked with the C# compiler and stand-in classes shaped like the documented Rev
 - `tests/ipy_flows.py`, IronPython 2.7.12 with real WPF on GitHub (Windows), outside Revit, with invented model data: `window_script.py` from start to end (typing, the main button, Cancel) and `dbpick.choose` (search, Check all, a click on a box, Space on several rows, a row that cannot be chosen, closing the window). pyRevit's `WPFWindow` is replaced by a class that loads the XAML with `wpf.LoadComponent`, as pyRevit does.
 - Not covered: Revit itself and pyRevit's own window class.
 
-### 26 Dec 2026 - can an assistant build a common tool faster with the skill?
+### 26 Dec 2026 - 0.9.0: complete starters, measured with and without the skill
 
 One assistant (Claude Sonnet 5.6), one run per task and version, in the same workspace; the tokens are the total the workspace reported, including its own start-up text. Nothing was run in Revit, and the result was judged by reading and the safety check. Too small for a public number.
 
-| Request | No skill | Skill before | Skill with the fast path |
+| Request | No skill | 0.8.1 | 0.9.0 |
 |---|---|---|---|
 | Rename views | 75k, 75 s | 120k, 88 s | 83k, 33 s |
 | Doors without a Mark | 77k, 79 s | 116k, 87 s | 84k, 36 s |
 | Sheets from Excel | 80k, 98 s | 146k, 148 s | 75k, 22 s |
-| Health report | 76k, 73 s | - (108k, 109 s with an earlier fast path) | 80k, 38 s |
-| Room number into doors (no starter for it) | 71k, 54 s | - | 95k, 53 s |
-| Views on a sheet (no starter for it) | 76k, 79 s | - (119k, 103 s with an earlier fast path) | not run |
+| Health report | 76k, 73 s | 108k, 109 s (early 0.9) | 80k, 38 s |
+| Views on a sheet | 76k, 79 s | 119k, 103 s (early 0.9) | 81k, 31 s |
+| Renumber sheets, C# | 76k, 77 s | 118k, 76 s (early 0.9) | 86k, 34 s |
+| Levels and plans from Excel (no starter) | 80k, 99 s | 95k, 73 s (early 0.9) | 85k, 62 s |
+| Room number into doors (no starter) | 71k, 54 s | 95k, 53 s (early 0.9) | 93k, 59 s |
 
-- The starters were written after the first three requests had been seen, so only the last two rows show an unseen request. The skill still costs more tokens there.
-- After these runs the generator also prints what to tell the user and the check for Revit, which the assistants had opened extra pages for. Not measured again.
-- `tests/test_job.py` runs every job starter as generated against a stand-in for Revit that rolls back. The window of `dbjob` is used in real WPF with IronPython 2.7.12 (`tests/ipy_flows.py`). `dbxl` reads a real .xlsx in IronPython 2.7.12 with xlrd 1.1.0 and the one-line change pyRevit makes to it (`tests/ipy_excel.py`); the published xlrd 1.1.0 without that change fails in IronPython. Not run inside pyRevit itself.
+- The starters and pages were improved after seeing these requests, so the last column is not a test on unseen work, except where a row had no starter.
+- Every starter runs as generated against a stand-in for Revit that rolls back (`tests/test_job.py`): refused names, swapped names, blocked and borrowed elements, a refused commit, Cancel, all or nothing, the sheet layout on 4,000 random cases.
+- `dbjob`'s window: real WPF in IronPython 2.7.12 (`tests/ipy_flows.py`). `Job.cs`'s window: .NET Framework 4.8 and .NET 8 (`tests/csharp/ScreensTest.cs`). `Job.cs` compiles for 2021 to 2027; its run inside Revit has no test.
+- `dbxl` reads a real .xlsx in IronPython 2.7.12 with xlrd 1.1.0 and the one-line change pyRevit makes to it (`tests/ipy_excel.py`). The same version is in pyRevit 4.8.16, 6.5.5, 7.1.0 and 7.2.0 (read in the source).
+- An outside review of the new code (a model that had not seen it) gave ten findings. All ten are fixed: older `lib/` files, names of types and rooms in IronPython, elements that changed in central after the first check, an empty box that emptied a parameter, C# errors that undid the whole run, row numbers of a CSV, and four smaller ones.
+- Not covered: Revit itself, the drag box, placing on a real sheet, worksharing with two users.
 
 ### 25 Dec 2026 - progress and result windows, and the three windows in C#
 

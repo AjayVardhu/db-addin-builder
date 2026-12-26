@@ -40,6 +40,15 @@ from db_new_pyrevit import icon_png  # noqa: E402
 
 COMMANDS = {"rename": "RenameCommand", "number": "NumberCommand", "report": "ReportCommand",
             "write": "WriteCommand", "pick": "PickCommand", "window": "ModelessCommand"}
+SAFE = ("Shows every new value before anything changes. Left out, with a reason: elements a colleague owns or has changed in "
+        "central. Progress with Cancel, one Ctrl+Z undoes the run, the inputs are remembered.")
+TELL = {            # what the user should hear, and the check to run in Revit
+    "rename": [SAFE, "A name that is taken or has a character Revit forbids is skipped and the others are renamed. Ticked views "
+               "can take over each other's names. A prefix is not added twice.",
+               "Check: tick two views, add the prefix TEST_, run, then one Ctrl+Z brings both names back."],
+    "number": [SAFE, "Sheets keep the order of their present numbers (A-2 before A-10). All or nothing: a number that an unticked "
+               "sheet has is named in the window and the button stays off. Ticked sheets can take over each other's numbers.",
+               "Check: tick A-101 and A-102 and start at 102: they become A-102 and A-103, and one Ctrl+Z brings them back."]}
 STARTER = Path(__file__).resolve().parents[1] / "assets" / "csharp" / "starter"
 KEYWORDS = set("""abstract as base bool break byte case catch char checked class const continue decimal default
 delegate do double else enum event explicit extern false finally fixed float for foreach goto if implicit in int
@@ -177,6 +186,8 @@ def main(argv=None):
     if args.kind != "all":
         print("The command, %s.cs. Change only what the request needs; the other files need no change and no reading.\n" % COMMANDS[args.kind])
         print((project / (COMMANDS[args.kind] + ".cs")).read_text(encoding="utf-8"))
+        for line in TELL.get(args.kind, []):
+            print("Tell the user: " + line)
         print("Then: python %s \"%s\"" % (Path(__file__).with_name("db_check.py"), project))
     print("Build and install for Revit 2024 (close Revit first; needs the .NET SDK and Revit 2024):")
     print('  dotnet build "%s" -c R24 -p:DeployToRevit=true' % (project / (ident + ".csproj")))
