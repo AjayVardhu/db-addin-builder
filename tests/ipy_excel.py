@@ -11,6 +11,11 @@ import xlrd
 import dbxl
 
 assert xlrd.__VERSION__ == "1.1.0", xlrd.__VERSION__
+try:
+    xlrd.open_workbook(sys.argv[2])
+except Exception:
+    import traceback
+    traceback.print_exc()
 rows = dbxl.read_table(sys.argv[2], {"number": ["Sheet Number"], "name": ["Sheet Name"]})
 found = [(r["number"], r["name"], r.line, bool(r.problem)) for r in rows]
 wanted = [(u"001", u"T\u00fcr", 4, False), (u"1", u"Roof", 5, False), (u"1.1", u"Plan", 6, False),
