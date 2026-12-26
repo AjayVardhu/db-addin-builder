@@ -94,6 +94,15 @@ jobs:
       - run: python skills/db-addin-builder/scripts/db_new_csharp.py --out out --name "Db Test Addin"
       - run: dotnet run --project tests/csharp/ScreensTest.csproj -f net48 -- ui-screenshots
       - run: dotnet run --project tests/csharp/ScreensTest.csproj -f net8.0-windows
+      # The Excel reader with the xlrd version pyRevit ships, in pyRevit's default engine.
+      - name: Read a real workbook in IronPython 2.7
+        shell: pwsh
+        run: |
+          pip install openpyxl
+          pip install --no-deps --target xlrd-1.1.0 xlrd==1.1.0
+          python tests/make_workbook.py list.xlsx
+          ./ipy/net45/ipy.exe tests/ipy_excel.py xlrd-1.1.0 list.xlsx
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Print the pictures as text (only when the commit message says [pictures])
         if: contains(github.event.head_commit.message, '[pictures]')
         shell: pwsh

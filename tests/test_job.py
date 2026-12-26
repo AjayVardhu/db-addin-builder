@@ -455,7 +455,8 @@ class Run(unittest.TestCase):
         self.assertEqual(self.results[0][0], "Created 2 sheets. Skipped 4.")
         self.assertEqual(len(self.selected), 2)
         self.path = __file__ + ".missing.xlsx"
-        self.go(SHEETS)
+        with patch.dict(sys.modules, {"xlrd": N(open_workbook=lambda path: open(path))}):
+            self.go(SHEETS)
         self.assertIn("could not be read", self.alerts[-1])
 
     def job(self, **options):
