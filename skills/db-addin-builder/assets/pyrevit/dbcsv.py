@@ -54,11 +54,12 @@ def _read_text(path):
         raise ValueError(NOT_UTF8)
 
 
-def read_csv(path):
+def read_csv(path, keep_empty=False):
     """Read a CSV file saved by write_csv or by Excel ('CSV UTF-8'). Returns a list of rows of text.
 
     Accepts a comma, a semicolon or a tab between columns: Excel uses a semicolon where the
-    decimal sign is a comma. Rows that are completely empty are left out.
+    decimal sign is a comma. Rows that are completely empty are left out,
+    unless keep_empty is True (then the position in the list is the row number in Excel).
     Raises ValueError with a message for the user when the file is not UTF-8.
     """
     text = _read_text(path)
@@ -75,7 +76,7 @@ def read_csv(path):
         delimiter = max(u",;\t", key=outside_quotes.count)
     lines = re.findall(u"[^\n]*\n|[^\n]+", text)             # keep line ends: cells may hold line breaks
     rows = list(csv.reader(lines, delimiter=str(delimiter)))
-    return [row for row in rows if any(cell.strip() for cell in row)]
+    return [row for row in rows if keep_empty or any(cell.strip() for cell in row)]
 
 
 def cell(row, index):

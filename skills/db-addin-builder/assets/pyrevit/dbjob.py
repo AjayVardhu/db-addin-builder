@@ -160,9 +160,17 @@ def locked_reason(element, traps=True, in_groups=False):
     if doc.IsWorkshared:
         if DB.WorksharingUtils.GetCheckoutStatus(doc, element.Id) == DB.CheckoutStatus.OwnedByOtherUser:
             return u"Owned by {}".format(DB.WorksharingUtils.GetWorksharingTooltipInfo(doc, element.Id).Owner)
-        updates = DB.WorksharingUtils.GetModelUpdatesStatus(doc, element.Id)
-        if updates in (DB.ModelUpdatesStatus.UpdatedInCentral, DB.ModelUpdatesStatus.DeletedInCentral):
-            return "Changed in central - Reload Latest first"
+        return stale_reason(element)
+    return None
+
+
+def stale_reason(element):
+    """Why a workshared element is out of date, or None. Ask again after borrowing: only then has Revit
+    fetched the state from central, and writing to a stale element makes it refuse the whole commit."""
+    from pyrevit import DB
+    updates = DB.WorksharingUtils.GetModelUpdatesStatus(element.Document, element.Id)
+    if updates in (DB.ModelUpdatesStatus.UpdatedInCentral, DB.ModelUpdatesStatus.DeletedInCentral):
+        return "Changed in central - Reload Latest first"
     return None
 
 
@@ -330,7 +338,7 @@ def run(title, items, plan, write, old=None, name=None, noun="element", plural=N
     if not items:
         stop(u"There are no {} to work on.".format(plural or noun + "s"))
     old = old or (lambda item: u"")
-    name = name or (lambda item: u"{} [{}]".format(item.Name, dbcompat.id_value(item.Id)))
+    name = name or (lambda item: u"{} [{}]".format(dbcompat.name_of(item), dbcompat.id_value(item.Id)))
     blocked = dict((id(item), locked_reason(item, traps, in_groups) if is_element(item) else None) for item in items)
 
     if choose:
@@ -364,6 +372,7 @@ def run(title, items, plan, write, old=None, name=None, noun="element", plural=N
     todo = [(i, entry) for i, entry in enumerate(window.accepted) if is_change(entry)]
     skipped = [(i, entry.reason) for i, entry in enumerate(window.accepted) if isinstance(entry, Skip)]
 
+    borrowed = False
     if doc.IsWorkshared and not doc.IsDetached:
         elements = [items[i] for i, _new in todo if is_element(items[i])]
         if elements:
@@ -373,13 +382,22 @@ def run(title, items, plan, write, old=None, name=None, noun="element", plural=N
                 script.get_logger().debug(u"{}".format(error))
                 stop("Nothing was changed. The elements could not be borrowed from the central model. "
                      "Reload Latest and run again.")
-            free = [(i, new) for i, new in todo if not is_element(items[i]) or dbcompat.id_value(items[i].Id) in owned]
-            kept_back = set(i for i, _new in todo) - set(i for i, _new in free)
-            skipped += [(i, "Could not be borrowed") for i in sorted(kept_back)]
+            free = []
+            for i, new in todo:
+                reason = None
+                if is_element(items[i]):
+                    borrowed = borrowed or dbcompat.id_value(items[i].Id) in owned
+                    reason = stale_reason(items[i]) if dbcompat.id_value(items[i].Id) in owned else "Could not be borrowed"
+                if reason:
+                    skipped.append((i, reason))
+                else:
+                    free.append((i, new))
             todo = free
 
+    still = " The elements stay borrowed until you synchronize or relinquish them." if borrowed else ""
+
     def first_reason():
-        return u"Nothing was changed. {}: {}.".format(names[skipped[0][0]], skipped[0][1])
+        return u"Nothing was changed. {}: {}.{}".format(names[skipped[0][0]], skipped[0][1], still)
 
     if together and skipped:
         stop(first_reason())
@@ -431,7 +449,7 @@ def run(title, items, plan, write, old=None, name=None, noun="element", plural=N
         if transaction.HasStarted() and not transaction.HasEnded():
             transaction.RollBack()
         stop(first_reason() if together and skipped else
-             "Nothing was changed. The run stopped before it finished, and everything was undone.")
+             "Nothing was changed. The run stopped before it finished, and everything was undone." + still)
 
     words = plural or noun + "s"
     if not finished:
@@ -442,10 +460,14 @@ def run(title, items, plan, write, old=None, name=None, noun="element", plural=N
         text = dbresult.headline(len(changed), len(skipped), noun, plural, verb=done)
     lines = []
     if kept:
-        lines += [u"Revit warning ({}x): {}".format(collector.warnings.count(w), w)
-                  for w in sorted(set(collector.warnings))[:3]]
+        kinds = sorted(set(collector.warnings), key=lambda w: (-collector.warnings.count(w), w))
+        lines += [u"Revit warning ({}x): {}".format(collector.warnings.count(w), w) for w in kinds[:3]]
+        if len(kinds) > 3:
+            lines.append(u"and {} of Revit warning".format(dbui.count_text(len(kinds) - 3, "more kind")))
         lines += [note] if note else []
         lines.append("One Ctrl+Z undoes this whole change.")
+    elif still:
+        lines.append(still.strip())
     if dbcompat.environment_note():
         lines.append(dbcompat.environment_note())
     rows = [dbresult.Row(names[i], reason, value=items[i].Id if is_element(items[i]) else None)

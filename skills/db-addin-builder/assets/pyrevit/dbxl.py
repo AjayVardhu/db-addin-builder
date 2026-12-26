@@ -42,8 +42,11 @@ def read_cells(path):
     """Every row as a list of (text, problem)."""
     if os.path.splitext(path)[1].lower() == ".csv":
         import dbcsv
-        return [[(u"{}".format(value).strip(), None) for value in row] for row in dbcsv.read_csv(path)]
-    import xlrd
+        return [[(u"{}".format(value).strip(), None) for value in row] for row in dbcsv.read_csv(path, keep_empty=True)]
+    try:
+        import xlrd
+    except ImportError:
+        raise ValueError("This pyRevit cannot read Excel files. Save the list as CSV UTF-8 and choose that file.")
     try:
         sheet = xlrd.open_workbook(path).sheet_by_index(0)
     except Exception:

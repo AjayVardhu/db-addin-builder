@@ -58,7 +58,8 @@ TELL = {            # what the user should hear about the tool, and the check to
                "or .csv; Excel is not needed. Format the number column as Text: Excel stores 001 as 1 and 1.10 as 1.1. "
                "Hidden rows are read too. Sheets that exist are never changed. One Ctrl+Z removes the new sheets.",
                "Check: a list with one new number, one that exists and one without a name gives 1 sheet and 2 skipped."],
-    "set": [COMMON, "With nothing selected it asks: pick, active view or whole model.",
+    "set": [COMMON, "With nothing selected it asks: pick or active view (whole model only when the tool has one category). An empty "
+            "box changes nothing; to empty the parameter, tick the box for it.",
             "Check: run it on two elements, the result says 2, then one Ctrl+Z brings the old values back."],
     "place": ["Open the sheet first. The user ticks the views, then drags a box over the free part of the sheet, without "
               "the title strip; the box is cut at the title block's edge and remembered for that title block. Views keep their scale, titles count "
@@ -132,7 +133,7 @@ def main(argv=None):
 
     source = "job_%s.py" % args.kind if args.kind in JOBS else args.kind + "_script.py"
     template = (ASSETS / source).read_text(encoding="utf-8")
-    script_text = template.replace("__TITLE__", quoted(button)).replace("__TOOLTIP__", tooltip.replace('"""', "'''"))
+    script_text = template.replace("__TITLE__", quoted(button)).replace("__TOOLTIP__", quoted(tooltip))
     (button_dir / "script.py").write_text(script_text, encoding="utf-8")
 
     if args.kind == "window":
@@ -150,9 +151,12 @@ def main(argv=None):
     lib.mkdir(exist_ok=True)
     for helper in ("dbcompat.py", "dbui.py", "dbcsv.py", "dbtheme.py", "dbtheme.xaml",
                    "dbpick.py", "dbpick.xaml", "dbprogress.py", "dbprogress.xaml",
-                   "dbresult.py", "dbresult.xaml", "dbjob.py", "dbjob.xaml", "dbxl.py", "dbreport.py", "dbsheet.py"):      # shared helpers; an existing copy is kept
-        if not (lib / helper).exists():
-            (lib / helper).write_text((ASSETS / helper).read_text(encoding="utf-8"), encoding="utf-8")
+                   "dbresult.py", "dbresult.xaml", "dbjob.py", "dbjob.xaml", "dbxl.py", "dbreport.py", "dbsheet.py"):      # shared helpers, always the same set
+        new, target = (ASSETS / helper).read_text(encoding="utf-8"), lib / helper
+        if target.exists() and target.read_text(encoding="utf-8") != new:      # an older one lacks what new tools call
+            (lib / (helper + ".bak")).write_text(target.read_text(encoding="utf-8"), encoding="utf-8")
+            print("Updated lib/%s (the old one is %s.bak)" % (helper, helper))
+        target.write_text(new, encoding="utf-8")
 
     print("Created %s" % (button_dir / "script.py"))
     if args.kind in JOBS:

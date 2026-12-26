@@ -99,6 +99,13 @@ namespace DbStarter
             if (WorksharingUtils.GetCheckoutStatus(doc, id, out owner) == CheckoutStatus.OwnedByOtherUser)
                 return "Owned by " + owner;
 
+            return StaleReason(doc, id);
+        }
+
+        /// <summary>Why a workshared element is out of date, or null. Ask again after borrowing: only then has
+        /// Revit fetched the state from central, and writing to a stale element makes it refuse the whole commit.</summary>
+        public static string StaleReason(Document doc, ElementId id)
+        {
             ModelUpdatesStatus updates = WorksharingUtils.GetModelUpdatesStatus(doc, id);
             if (updates == ModelUpdatesStatus.UpdatedInCentral || updates == ModelUpdatesStatus.DeletedInCentral)
                 return "Changed in central - Reload Latest first";

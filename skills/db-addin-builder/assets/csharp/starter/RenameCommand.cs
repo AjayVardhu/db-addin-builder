@@ -1,6 +1,6 @@
 // Find and replace in view names, with an optional prefix. A complete tool in one call to Job (Job.cs).
 // To number, set or copy a value instead: change the items, Old, Plan and Write. For a parameter:
-//   Old = e => e.get_Parameter(Mark).AsString() ?? "",   Write = (e, text) => e.get_Parameter(Mark).Set(text)
+//   Old = e => e.get_Parameter(Mark)?.AsString() ?? "",   Write = (e, text) => e.get_Parameter(Mark)?.Set(text) == true
 using System;
 using System.Collections.Generic;
 using System.Linq;

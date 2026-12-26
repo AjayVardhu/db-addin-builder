@@ -207,7 +207,7 @@ def borrow(title, sheet):
     reason = dbjob.locked_reason(sheet, traps=False)
     if reason is None:
         try:
-            reason = None if dbjob.borrow(doc, [sheet]) else "It could not be borrowed"
+            reason = dbjob.stale_reason(sheet) if dbjob.borrow(doc, [sheet]) else "It could not be borrowed"
         except Exception:
             reason = "The central model could not be reached"
     if reason:

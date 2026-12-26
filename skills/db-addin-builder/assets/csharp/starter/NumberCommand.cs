@@ -1,7 +1,7 @@
 // Renumbers the ticked sheets with a prefix and a start number, in the order of their present numbers.
 // All or nothing: a half renumbered set would lose its order. For doors, rooms or grids change the items,
-// Old and Write, for example  Old = e => e.get_Parameter(Mark).AsString() ?? "",
-//                             Write = (e, text) => e.get_Parameter(Mark).Set(text)
+// Old and Write, for example  Old = e => e.get_Parameter(Mark)?.AsString() ?? "",
+//                             Write = (e, text) => e.get_Parameter(Mark)?.Set(text) == true
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;

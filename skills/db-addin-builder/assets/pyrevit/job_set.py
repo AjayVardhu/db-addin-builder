@@ -19,7 +19,9 @@ def old(element):
 
 def plan(elements, values):
     """One entry per element: the new text, None (no change) or dbjob.Skip(reason). Only read here."""
-    return [values["value"] if e.get_Parameter(COMMENTS) else dbjob.Skip("Has no Comments") for e in elements]
+    if not values["value"] and not values["clear"]:
+        raise dbjob.Problem("Type the new text.")          # an empty box must not empty every element
+    return [(u"" if values["clear"] else values["value"]) if e.get_Parameter(COMMENTS) else dbjob.Skip("Has no Comments") for e in elements]
 
 
 def write(element, new):
@@ -32,4 +34,5 @@ if elements is None:
     script.exit()
 if not elements:
     forms.alert("There is nothing in the {}.".format(scope), title=TITLE, exitscript=True)
-dbjob.run(TITLE, elements, plan, write, old=old, verb="Change", inputs=[dbjob.Text("value", "New Comments")])
+dbjob.run(TITLE, elements, plan, write, old=old, verb="Change", 
+          inputs=[dbjob.Text("value", "New Comments"), dbjob.Check("clear", "Empty the parameter instead")])

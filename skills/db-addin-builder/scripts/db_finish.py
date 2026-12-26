@@ -30,7 +30,7 @@ def main(argv=None):
         target = folder / (extension.stem + ".zip")
         with zipfile.ZipFile(str(target), "w", zipfile.ZIP_DEFLATED) as packed:
             for path in sorted(extension.rglob("*")):
-                if path.is_file() and "__pycache__" not in path.parts:
+                if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".bak":
                     packed.write(str(path), path.relative_to(folder).as_posix())
         print("Packed %s" % target)
         tabs = [tab.stem for tab in extension.glob("*.tab")]
@@ -40,8 +40,8 @@ def main(argv=None):
         print("  2. In Revit: pyRevit tab > Settings > Custom Extension Directories > add C:\\RevitTools.")
         print("  3. Save Settings and Reload. The tab '%s' appears. Try it on a copy of a model first."
               % "', '".join(tabs or [extension.stem]))
-        print("  If %s is already there: keep a copy, then add only the new .pushbutton folder and the lib files "
-              "that are missing." % extension.name)
+        print("  If %s is already there: keep a copy, then add the new .pushbutton folder and replace the "
+              "files in lib with the new ones (they work with the older buttons too)." % extension.name)
     return 0
 
 

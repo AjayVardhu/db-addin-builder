@@ -68,9 +68,10 @@ class Excel(unittest.TestCase):
     def test_csv(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "list.csv"
-            path.write_text("Number;Name\n001;T\u00fcr\n", encoding="utf-8-sig")
-            row, = dbxl.read_table(str(path), {"n": ["Number"], "t": ["Name"]})
-            self.assertEqual((row["n"], row["t"]), ("001", "T\u00fcr"))
+            path.write_text('Number;Name\n001;T\u00fcr\n;\n\n5;"a\nb"\n6;c\n', encoding="utf-8-sig")
+            rows = dbxl.read_table(str(path), {"n": ["Number"], "t": ["Name"]})
+            self.assertEqual((rows[0]["n"], rows[0]["t"]), ("001", "T\u00fcr"))
+            self.assertEqual([r.line for r in rows], [2, 5, 6])                 # the row numbers Excel shows
 
 
 # --- a stand-in for Revit -----------------------------------------------------------------------
@@ -142,6 +143,13 @@ class Element(object):
 
 class Door(Element):
     pass
+
+
+class Room(Element):
+    """In IronPython .Name cannot be read on rooms and types."""
+    @property
+    def Name(self):
+        raise AttributeError("Name")
 
 
 class View(Element):
@@ -244,6 +252,23 @@ class Collector(object):
         return iter(self.found)
 
 
+class Generate(unittest.TestCase):
+    def test_older_helpers_are_updated_and_any_tooltip_runs(self):
+        import contextlib
+        import io
+        import db_new_pyrevit
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()) as out:
+            lib = Path(tmp) / "MyTools.extension" / "lib"
+            lib.mkdir(parents=True)
+            (lib / "dbui.py").write_text("OLD = 1\n", encoding="utf-8")
+            db_new_pyrevit.main(["--out", tmp, "--button", "A", "--kind", "rename", "--tooltip", 'Sets "Checked"'])
+            self.assertIn("class PreviewRow", (lib / "dbui.py").read_text(encoding="utf-8"))
+            self.assertEqual((lib / "dbui.py.bak").read_text(encoding="utf-8"), "OLD = 1\n")
+            self.assertIn("Updated lib/dbui.py", out.getvalue())
+            script = next(Path(tmp).rglob("script.py")).read_text(encoding="utf-8")
+            compile(script, "script.py", "exec")
+
+
 class Report(unittest.TestCase):
     def test_tables_links_and_a_check_that_fails(self):
         import dbreport
@@ -335,10 +360,13 @@ class Run(unittest.TestCase):
 
         class Schedule(View):
             pass
+        def take(_doc, ids):
+            test.borrowed = True
+            return [i for i in ids if i.Value not in test.taken]
         checkout = N(GetCheckoutStatus=lambda d, i: "Other" if i.Value in test.other else "Free",
-                     GetModelUpdatesStatus=lambda d, i: "Current",
+                     GetModelUpdatesStatus=lambda d, i: "U" if i.Value in test.stale and test.borrowed else "Current",
                      GetWorksharingTooltipInfo=lambda d, i: N(Owner="Ana"),
-                     CheckoutElements=lambda d, ids: [i for i in ids if i.Value not in test.taken])
+                     CheckoutElements=take)
         DB = N(Element=Element, View=View, ViewSchedule=Schedule, ViewSheet=Sheet, ElementId=Id, FamilyInstance=Door,
                Transaction=Transaction, SubTransaction=SubTransaction, TransactionStatus=N(Committed="Committed"),
                FilteredElementCollector=Collector, WorksharingUtils=checkout, CheckoutStatus=N(OwnedByOtherUser="Other"),
@@ -374,6 +402,7 @@ class Run(unittest.TestCase):
         fake["System.Collections.Generic"].List = ListOf()
         fake["dbcompat"].id_value = lambda i: i.Value
         fake["dbcompat"].environment_note = lambda: ""
+        fake["dbcompat"].name_of = lambda e: e.data["name"]
         self.selected = []
         fake["pyrevit"].__dict__.update(
             DB=DB, HOST_APP=None, script=N(exit=leave, get_logger=lambda: N(debug=lambda t: None)),
@@ -388,7 +417,8 @@ class Run(unittest.TestCase):
                 patch("dbresult.show", result), patch.object(dbui, "choose_scope", lambda *a, **k: (scope, "selection")),
                 patch("dbpick.choose", lambda question, rows, **k: [r.value for r in rows if r.can_tick])]
 
-    other = taken = ()
+    other = taken = stale = ()
+    borrowed = False
     path = ""
 
     def go(self, code, values=None, scope=None):
@@ -450,6 +480,29 @@ class Run(unittest.TestCase):
         self.go(SET, {"value": "Done"}, scope=doors)
         self.assertEqual([d.data["comments"] for d in doors], ["Done", "Done"])
         self.assertEqual(self.results[0][0], "Changed 1 door. Skipped 0.".replace("door", "element"))
+
+    def test_an_empty_box_does_not_empty_the_parameter(self):
+        doors = [Door(self.doc, 1, "Door", comments="Keep")]
+        with self.assertRaises(dbjob.Problem):
+            self.go(SET, scope=doors)
+        self.assertEqual(doors[0].data["comments"], "Keep")
+        self.go(SET, {"clear": True}, scope=doors)
+        self.assertEqual(doors[0].data["comments"], "")
+
+    def test_rooms_have_a_name_too(self):
+        rooms = [Room(self.doc, 1, "Lobby", comments="")]
+        self.go(SET, {"value": "x"}, scope=rooms)
+        self.assertEqual(rooms[0].data["comments"], "x")
+
+    def test_changed_in_central_is_seen_after_borrowing(self):
+        self.doc.IsWorkshared, self.stale = True, (2,)
+        doors = [Door(self.doc, i, "Door", comments="") for i in (1, 2)]
+        self.go(SET, {"value": "x"}, scope=doors)
+        self.assertEqual([d.data["comments"] for d in doors], ["x", ""])
+        self.assertIn("Reload Latest", self.results[0][1][0][1])
+        with patch.object(Transaction, "answer", "RolledBack"), patch.object(SubTransaction, "answer", "Committed", create=True):
+            self.go(SET, {"value": "y"}, scope=doors)
+        self.assertIn("stay borrowed", self.results[-1][2])
 
     def test_a_name_with_braces_survives_a_refusal(self):
         """{3D} cannot be typed again, so an item only gets a temporary name when another one needs its name."""

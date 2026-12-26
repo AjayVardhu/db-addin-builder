@@ -5,6 +5,7 @@
 # For levels, views or rooms: change the headings, the values in use, and write().
 from pyrevit import revit, DB, forms, script
 
+import dbcompat
 import dbjob
 import dbxl
 
@@ -14,7 +15,7 @@ doc = revit.doc
 sheets = DB.FilteredElementCollector(doc).OfClass(DB.ViewSheet)
 used = set(s.SheetNumber.lower() for s in sheets)       # placeholder sheets hold a number too
 blocks = DB.FilteredElementCollector(doc).OfCategory(DB.BuiltInCategory.OST_TitleBlocks).WhereElementIsElementType()
-title_blocks = sorted([(u"{}: {}".format(b.FamilyName, DB.Element.Name.GetValue(b)), b.Id) for b in blocks],
+title_blocks = sorted([(u"{}: {}".format(b.FamilyName, dbcompat.name_of(b)), b.Id) for b in blocks],
                       key=lambda pair: pair[0])
 if not title_blocks:
     forms.alert("Load a title block family first.", title=TITLE, exitscript=True)

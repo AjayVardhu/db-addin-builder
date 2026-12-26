@@ -92,6 +92,7 @@ namespace DbStarter
             for (int i = 0; i < entries.Count; i++) if (entries[i].IsSkip) skip(i, entries[i].Reason);
             List<int> todo = Enumerable.Range(0, entries.Count).Where(i => entries[i].IsChange).ToList();
 
+            bool borrowed = false;
             if (doc.IsWorkshared && !doc.IsDetached && todo.Any(i => items[i] is Element))
             {
                 ICollection<ElementId> owned;
@@ -105,16 +106,21 @@ namespace DbStarter
                     return Stop("Nothing was changed. The elements could not be borrowed from the central model. " +
                                 "Reload Latest and run again.");
                 }
-                foreach (int i in todo.Where(i => items[i] is Element && !owned.Contains((items[i] as Element).Id)).ToList())
+                borrowed = owned.Count > 0;
+                foreach (int i in todo.Where(i => items[i] is Element).ToList())
                 {
-                    skip(i, "Could not be borrowed");
+                    ElementId id = (items[i] as Element).Id;        // the state from central is known only now
+                    string reason = owned.Contains(id) ? Tools.StaleReason(doc, id) : "Could not be borrowed";
+                    if (reason == null) continue;
+                    skip(i, reason);
                     todo.Remove(i);
                     entries[i] = Entry.Same;
                 }
             }
 
+            string still = borrowed ? " The elements stay borrowed until you synchronize or relinquish them." : "";
             if (AllOrNothing && skipped.Count > 0)
-                return Stop("Nothing was changed. " + skipped[0].Name + ": " + skipped[0].Reason + ".");
+                return Stop("Nothing was changed. " + skipped[0].Name + ": " + skipped[0].Reason + "." + still);
 
             ISet<int> waiting = groups == null ? new HashSet<int>() : JobPlan.NamesInTheWay(old, entries, groups);
             int changed = 0;
@@ -144,8 +150,8 @@ namespace DbStarter
                 {
                     if (t.HasStarted() && !t.HasEnded()) t.RollBack();
                     if (AllOrNothing && skipped.Count > 0)
-                        return Stop("Nothing was changed. " + skipped[0].Name + ": " + skipped[0].Reason + ".");
-                    return Stop("Nothing was changed. The run stopped before it finished, and everything was undone.");
+                        return Stop("Nothing was changed. " + skipped[0].Name + ": " + skipped[0].Reason + "." + still);
+                    return Stop("Nothing was changed. The run stopped before it finished, and everything was undone." + still);
                 }
             }
 
@@ -155,10 +161,13 @@ namespace DbStarter
             var notes = new List<string>();
             if (kept)
             {
-                notes.AddRange(collector.Warnings.GroupBy(w => w).Take(3).Select(g => "Revit warning (" + g.Count() + "x): " + g.Key));
+                var kinds = collector.Warnings.GroupBy(w => w).OrderByDescending(g => g.Count()).ToList();
+                notes.AddRange(kinds.Take(3).Select(g => "Revit warning (" + g.Count() + "x): " + g.Key));
+                if (kinds.Count > 3) notes.Add("and " + Screens.Count(kinds.Count - 3, "more kind") + " of Revit warning");
                 if (Note != null) notes.Add(Note);
                 notes.Add("One Ctrl+Z undoes this whole change.");
             }
+            else if (borrowed) notes.Add(still.Trim());
             IList<ResultRow> select = Results.Show(owner, Title, headline, finished ? skipped : new List<ResultRow>(),
                                                    Noun, Plural, string.Join("\n", notes));
             if (select.Count > 0) uidoc.Selection.SetElementIds(select.Select(row => (ElementId)row.Value).ToList());
@@ -171,13 +180,11 @@ namespace DbStarter
             using (var part = new SubTransaction(doc))
             {
                 part.Start();
-                try
-                {
-                    if (Write(item, text) && part.Commit() == TransactionStatus.Committed) return true;
-                }
-                catch (Autodesk.Revit.Exceptions.ApplicationException) { }      // this item only; it is listed as skipped
-                if (part.HasStarted() && !part.HasEnded()) part.RollBack();
-                return false;
+                bool done;
+                try { done = Write(item, text) && part.Commit() == TransactionStatus.Committed; }
+                catch (Exception) { done = false; }         // this item only; it is listed as skipped
+                if (!done && part.HasStarted() && !part.HasEnded()) part.RollBack();
+                return done;
             }
         }
 
