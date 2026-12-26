@@ -41,6 +41,10 @@ namespace DbStarter
         public IEnumerable<T> Everyone = new List<T>();
         /// <summary>False: also change elements in groups, secondary options, demolished or nested ones.</summary>
         public bool Traps = true;
+        /// <summary>True: elements in groups are changed too. Only for a parameter that varies by group instance.</summary>
+        public bool InGroups;
+        /// <summary>True: when one item cannot be changed, none is. For a sequence of numbers.</summary>
+        public bool AllOrNothing;
         /// <summary>A line for the end of the result.</summary>
         public string Note;
 
@@ -54,7 +58,7 @@ namespace DbStarter
 
             IList<T> items = Items;
             var blocked = new Dictionary<T, string>();
-            foreach (T item in items) blocked[item] = item is Element ? JobRules.LockedReason(item as Element, Traps) : null;
+            foreach (T item in items) blocked[item] = item is Element ? JobRules.LockedReason(item as Element, Traps, InGroups) : null;
             if (Choose != null)
             {
                 ICollection<ElementId> selected = uidoc.Selection.GetElementIds();
@@ -74,7 +78,11 @@ namespace DbStarter
                 .Where(e => !(e is Element) || !inside.Contains((e as Element).Id))
                 .Select(e => new KeyValuePair<string, string>(Unique(e), Old(e))).ToList();
             IList<Entry> entries = JobWindow.Ask(owner, Title, names, old,
-                values => JobPlan.Settle(old, reasons, Plan(free, values).ToList(), groups, others),
+                values =>
+                {
+                    IList<Entry> settled = JobPlan.Settle(old, reasons, Plan(free, values).ToList(), groups, others);
+                    return AllOrNothing ? JobPlan.AllOrNothing(settled, names) : settled;
+                },
                 Inputs, Verb, Noun, Plural, new Remembered(Title));
             if (entries == null) return Result.Cancelled;
 
@@ -105,6 +113,9 @@ namespace DbStarter
                 }
             }
 
+            if (AllOrNothing && skipped.Count > 0)
+                return Stop("Nothing was changed. " + skipped[0].Name + ": " + skipped[0].Reason + ".");
+
             ISet<int> waiting = groups == null ? new HashSet<int>() : JobPlan.NamesInTheWay(old, entries, groups);
             int changed = 0;
             bool finished, kept = false;
@@ -124,6 +135,7 @@ namespace DbStarter
                         if (One(doc, items[i], entries[i].New)) { changed++; return; }
                         if (waiting.Contains(i)) Write(items[i], old[i]);       // an error here undoes the whole run
                         skip(i, "Revit refused '" + entries[i].New + "'");
+                        if (AllOrNothing) throw new InvalidOperationException(names[i]);
                     }, Noun, Plural);
                     if (finished && changed > 0) kept = t.Commit() == TransactionStatus.Committed;
                     else t.RollBack();
@@ -131,6 +143,8 @@ namespace DbStarter
                 catch (Exception)                                   // never the raw exception (always-on rule 7)
                 {
                     if (t.HasStarted() && !t.HasEnded()) t.RollBack();
+                    if (AllOrNothing && skipped.Count > 0)
+                        return Stop("Nothing was changed. " + skipped[0].Name + ": " + skipped[0].Reason + ".");
                     return Stop("Nothing was changed. The run stopped before it finished, and everything was undone.");
                 }
             }
@@ -183,11 +197,11 @@ namespace DbStarter
     public static class JobRules
     {
         /// <summary>Why this element cannot or should not be edited now, or null (cards 5 and 11).</summary>
-        public static string LockedReason(Element element, bool traps = true)
+        public static string LockedReason(Element element, bool traps = true, bool inGroups = false)
         {
             if (traps)
             {
-                if (element.GroupId != ElementId.InvalidElementId) return "In a group - edit the group";
+                if (!inGroups && element.GroupId != ElementId.InvalidElementId) return "In a group - edit the group";
                 DesignOption option = element.DesignOption;
                 if (option != null && !option.IsPrimary) return "In design option '" + option.Name + "' (not primary)";
                 if (element.HasPhases() && element.DemolishedPhaseId != ElementId.InvalidElementId) return "Demolished";

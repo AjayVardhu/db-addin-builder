@@ -171,6 +171,15 @@ namespace DbTestAddin
             Check(JobPlan.NamesInTheWay(new[] { "a", "b", "c" }, new[] { Entry.Change("b"), Entry.Change("x"), Entry.Change("C") },
                 new[] { "1", "1", "1" }).SequenceEqual(new[] { 1 }), "job: the wrong items get a temporary name");
 
+            Check(string.Join(" ", new[] { "A-10", "B-1", "a-2", "A-002b", "A" }.OrderBy(s => s, NaturalOrder.Instance)) == "A a-2 A-002b A-10 B-1",
+                  "job: A-10 is sorted before A-2");
+            try
+            {
+                JobPlan.AllOrNothing(new[] { Entry.Change("x"), Entry.Skip("taken") }, new[] { "One", "Two" });
+                Failures.Add("job: a skipped item passes an all or nothing run");
+            }
+            catch (ProblemException problem) { Check(problem.Message.StartsWith("Two: taken."), "job: says " + problem.Message); }
+
             string folder = Path.Combine(Path.GetTempPath(), "db-job-test-" + Guid.NewGuid().ToString("N"));
             string[] names = Enumerable.Range(1, 24).Select(i => "Level " + i + " - Working").Concat(new[] { "{3D}" }).ToArray();
             JobInput[] inputs =

@@ -61,7 +61,7 @@ TELL = {            # what the user should hear about the tool, and the check to
     "set": [COMMON, "With nothing selected it asks: pick, active view or whole model.",
             "Check: run it on two elements, the result says 2, then one Ctrl+Z brings the old values back."],
     "place": ["Open the sheet first. The user ticks the views, then drags a box over the free part of the sheet, without "
-              "the title strip; that area is remembered for the title block. Views keep their scale, titles count "
+              "the title strip; the box is cut at the title block's edge and remembered for that title block. Views keep their scale, titles count "
               "in the size, and what is on the sheet stays and is avoided.",
               "Not placed, with the reason: views on another sheet, views with Crop View off, and views with no room. "
               "Legends and schedules can be on many sheets. A sheet with issued revisions asks first. One Ctrl+Z.",

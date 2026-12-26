@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -104,6 +105,14 @@ namespace DbStarter
             }
         }
 
+        /// <summary>For a run that changes everything or nothing: one skipped item keeps the button off.</summary>
+        public static IList<Entry> AllOrNothing(IList<Entry> entries, IList<string> names)
+        {
+            for (int i = 0; i < entries.Count; i++)
+                if (entries[i].IsSkip) throw new ProblemException(names[i] + ": " + entries[i].Reason + ". Nothing can be changed until this is solved.");
+            return entries;
+        }
+
         /// <summary>The items whose present name another item is about to take: they need a temporary name first.</summary>
         public static ISet<int> NamesInTheWay(IList<string> old, IList<Entry> entries, IList<string> groups)
         {
@@ -129,6 +138,25 @@ namespace DbStarter
         }
 
         private static string Fold(string group, string name) { return group + "\n" + (name ?? "").Trim().ToLowerInvariant(); }
+    }
+
+    /// <summary>Sorts A-2 before A-10: runs of digits are compared as numbers, the rest as text.</summary>
+    public class NaturalOrder : IComparer<string>
+    {
+        public static readonly NaturalOrder Instance = new NaturalOrder();
+
+        public int Compare(string a, string b)
+        {
+            string[] x = Regex.Split(a ?? "", "([0-9]+)"), y = Regex.Split(b ?? "", "([0-9]+)");
+            for (int i = 0; i < Math.Min(x.Length, y.Length); i++)          // the odd parts are the digit runs
+            {
+                string m = i % 2 == 1 ? x[i].TrimStart('0') : x[i], n = i % 2 == 1 ? y[i].TrimStart('0') : y[i];
+                int result = i % 2 == 1 && m.Length != n.Length ? m.Length.CompareTo(n.Length)
+                    : string.Compare(m, n, StringComparison.OrdinalIgnoreCase);
+                if (result != 0) return result;
+            }
+            return x.Length != y.Length ? x.Length.CompareTo(y.Length) : string.CompareOrdinal(a, b);
+        }
     }
 
     /// <summary>One line of the preview.</summary>
@@ -161,6 +189,7 @@ namespace DbStarter
             var summary = Screens.Part<TextBlock>(window, "summary_tb");
             var preview = Screens.Part<ListBox>(window, "preview_lb");
             var ok = Screens.Part<Button>(window, "ok_btn");
+            Screens.Part<TextBlock>(window, "name_head_tb").Text = noun.Substring(0, 1).ToUpper() + noun.Substring(1);
             Screens.Part<TextBlock>(window, "title_tb").Text = title + ": " + Screens.Count(names.Count, noun, plural);
             var read = new Dictionary<string, Func<object>>();       // the value of each input
             var save = new Dictionary<string, Func<string>>();       // the same as text, for next time

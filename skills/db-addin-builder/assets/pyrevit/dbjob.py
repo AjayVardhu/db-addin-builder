@@ -101,6 +101,14 @@ def settle(old, new, groups=None, others=()):
             result[i] = Skip(u"'{}' is already used".format(result[i]))
 
 
+def all_or_nothing(entries, names):
+    """For a run that changes everything or nothing: one skipped item keeps the button off."""
+    for entry, name in zip(entries, names):
+        if isinstance(entry, Skip):
+            raise Problem(u"{}: {}. Nothing can be changed until this is solved.".format(name, entry.reason))
+    return entries
+
+
 def names_in_the_way(todo, old, groups):
     """The items whose present name another item is about to take. todo: [(index, new name), ...]"""
     wanted = {}
@@ -135,12 +143,12 @@ def preview_rows(names, old, entries):
 
 # --- the model --------------------------------------------------------------------------------
 
-def locked_reason(element, traps=True):
+def locked_reason(element, traps=True, in_groups=False):
     """Why this element cannot or should not be edited now, or None (cards 5 and 11)."""
     from pyrevit import DB
     doc = element.Document
     if traps:
-        if element.GroupId != DB.ElementId.InvalidElementId:
+        if not in_groups and element.GroupId != DB.ElementId.InvalidElementId:
             return "In a group - edit the group"
         option = element.DesignOption
         if option is not None and not option.IsPrimary:
@@ -211,6 +219,7 @@ def make_window(title, names, old, check, inputs, noun, plural, verb, settings):
             forms.WPFWindow.__init__(self, XAML_FILE)
             dbtheme.apply(self)
             self.Title = title
+            self.name_head_tb.Text = noun[:1].upper() + noun[1:]
             self.title_tb.Text = u"{}: {}".format(title, dbui.count_text(len(names), noun, plural))
             self.accepted = None
             self.boxes = [(field, self.add_input(field)) for field in inputs]
@@ -286,7 +295,7 @@ def make_window(title, names, old, check, inputs, noun, plural, verb, settings):
 # --- the run ----------------------------------------------------------------------------------
 
 def run(title, items, plan, write, old=None, name=None, noun="element", plural=None, verb="Change",
-        inputs=(), choose=None, detail=None, unique=None, everyone=(), traps=True, done="Changed", note=""):
+        inputs=(), choose=None, detail=None, unique=None, everyone=(), traps=True, done="Changed", note="", in_groups=False, together=False):
     """The whole tool. Returns the number of items changed (0 when the user cancelled).
 
     items     elements, or rows of a list when write creates something
@@ -297,6 +306,8 @@ def run(title, items, plan, write, old=None, name=None, noun="element", plural=N
     unique    unique(item): where values must be unique, for example the view type. Set it for a rename.
               everyone: all elements that share the rule, also those not in the job. old is needed
     traps     False: also change elements in groups, secondary options, demolished or nested ones
+    in_groups True: elements in groups too. Only for a parameter that varies by group instance
+    together  True: when one item cannot be changed, none is. For a sequence of numbers
     done      the word in the result: "Renamed 12 views."
     note      a line for the end of the result
     """
@@ -320,7 +331,7 @@ def run(title, items, plan, write, old=None, name=None, noun="element", plural=N
         stop(u"There are no {} to work on.".format(plural or noun + "s"))
     old = old or (lambda item: u"")
     name = name or (lambda item: u"{} [{}]".format(item.Name, dbcompat.id_value(item.Id)))
-    blocked = dict((id(item), locked_reason(item, traps) if is_element(item) else None) for item in items)
+    blocked = dict((id(item), locked_reason(item, traps, in_groups) if is_element(item) else None) for item in items)
 
     if choose:
         import dbpick
@@ -342,7 +353,8 @@ def run(title, items, plan, write, old=None, name=None, noun="element", plural=N
     def check(values):
         reasons = [blocked[id(item)] for item in items]
         free = [item for item, reason in zip(items, reasons) if not reason]
-        return settle(before, merge(reasons, plan(free, values)), groups, others or ())
+        entries = settle(before, merge(reasons, plan(free, values)), groups, others or ())
+        return all_or_nothing(entries, names) if together else entries
 
     window = make_window(title, names, before, check, inputs, noun, plural, verb, dbui.Settings(title))
     window.show_dialog()
@@ -366,6 +378,12 @@ def run(title, items, plan, write, old=None, name=None, noun="element", plural=N
             skipped += [(i, "Could not be borrowed") for i in sorted(kept_back)]
             todo = free
 
+    def first_reason():
+        return u"Nothing was changed. {}: {}.".format(names[skipped[0][0]], skipped[0][1])
+
+    if together and skipped:
+        stop(first_reason())
+
     changed, made = [], []
     waiting = names_in_the_way(todo, before, groups) if unique else set()
 
@@ -386,6 +404,8 @@ def run(title, items, plan, write, old=None, name=None, noun="element", plural=N
             if i in waiting:                    # still has its temporary name: give the old one back
                 write(items[i], before[i])      # an error here undoes the whole run
             skipped.append((i, u"Revit refused '{}'".format(new)))
+            if together:
+                raise ValueError(names[i])          # undoes the whole run
             return
         changed.append(i)
         if is_element(answer):
@@ -410,7 +430,8 @@ def run(title, items, plan, write, old=None, name=None, noun="element", plural=N
         script.get_logger().debug(u"{}".format(error))
         if transaction.HasStarted() and not transaction.HasEnded():
             transaction.RollBack()
-        stop("Nothing was changed. The run stopped before it finished, and everything was undone.")
+        stop(first_reason() if together and skipped else
+             "Nothing was changed. The run stopped before it finished, and everything was undone.")
 
     words = plural or noun + "s"
     if not finished:

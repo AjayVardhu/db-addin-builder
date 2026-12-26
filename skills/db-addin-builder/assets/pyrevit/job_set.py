@@ -26,6 +26,7 @@ def write(element, new):
     return element.get_Parameter(COMMENTS).Set(new)
 
 
+# One category only: dbui.choose_scope(TITLE, category=DB.BuiltInCategory.OST_Doors, noun="door")
 elements, scope = dbui.choose_scope(TITLE)          # the selection, or the user chooses
 if elements is None:
     script.exit()

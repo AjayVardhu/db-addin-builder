@@ -10,7 +10,7 @@ Do not write a C# add-in project from scratch. When you can run code:
 
 `python scripts/db_new_csharp.py --out <folder> --name "<Name>"`
 
-It creates one project that builds for every Revit year from 2021 to 2027, with a new `AddInId`, four commands that already follow the cards (read only, write with one undo step and a skip report, a pick with Esc handled, a window that stays open with an external event), light and dark icons, and the settings below. When you cannot run code, copy the files from `assets/csharp/starter/` (and `assets/pyrevit/dbtheme.xaml` as `Theme.xaml`) and replace `DbStarter` with the add-in's name everywhere, including file names; then put a new GUID in the `.addin` file.
+It creates one project that builds for every Revit year from 2021 to 2027, with a new `AddInId`, commands that already follow the cards (read only, write with one undo step and a skip report, a pick with Esc handled, a window that stays open with an external event), light and dark icons, and the settings below. When you cannot run code, copy the files from `assets/csharp/starter/` (and `assets/pyrevit/dbtheme.xaml` as `Theme.xaml`) and replace `DbStarter` with the add-in's name everywhere, including file names; then put a new GUID in the `.addin` file.
 
 | File | What to change |
 |---|---|
@@ -97,7 +97,7 @@ A pyRevit script runs as it is; there is nothing to compile or attach to. Print 
 
 ## Verify (10 minutes)
 
-1. Generate a project, run the second build command above with Revit closed, start Revit. The tab and its four buttons appear.
+1. Generate a project, run the second build command above with Revit closed, start Revit. The tab and its buttons appear.
 2. Doors Without Mark reports without changing anything. Set Comments on three elements adds one entry to the Undo list, and one Ctrl+Z reverts all three.
 3. Pick Wall: press Esc at the prompt. No error dialog.
 4. Comment Editor: the window stays open while you select other elements; Apply changes them; closing a project with the window open and clicking Apply does not crash Revit.

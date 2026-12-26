@@ -4,7 +4,7 @@
         ResizeMode="CanResizeWithGrip" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner">
     <!-- Read from top to bottom: what will change, the inputs, what they do to each element, then the
-         action. Buttons are at the bottom right as in Revit. No colour is written here: dbtheme.py sets
+         action. Buttons are at the bottom right as in Revit. No colour is written here: the theme sets
          the light or dark look, and without it Windows decides. No fixed heights around text, so 125%
          and 150% scaling fit. -->
     <Grid Margin="16">
@@ -18,7 +18,7 @@
 
         <TextBlock x:Name="title_tb" Grid.Row="0" Style="{DynamicResource Db.Title}" TextWrapping="Wrap" Margin="0,0,0,16"/>
 
-        <!-- dbjob.py puts one label and one control here for each input. Long lists of inputs scroll. -->
+        <!-- The code puts one label and one control here for each input. Long lists of inputs scroll. -->
         <ScrollViewer Grid.Row="1" MaxHeight="260" VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel x:Name="inputs_sp" Margin="0,0,0,4"/>
         </ScrollViewer>
@@ -39,7 +39,7 @@
                     <ColumnDefinition Width="3*"/>
                     <ColumnDefinition Width="3*"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="Element" Style="{DynamicResource Db.Support}"/>
+                <TextBlock x:Name="name_head_tb" Grid.Column="0" Text="Element" Style="{DynamicResource Db.Support}"/>
                 <TextBlock Grid.Column="1" Text="Now" Style="{DynamicResource Db.Support}"/>
                 <TextBlock Grid.Column="2" Text="After" Style="{DynamicResource Db.Support}"/>
             </Grid>

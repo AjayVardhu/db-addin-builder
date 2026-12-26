@@ -140,9 +140,9 @@ Kinds: the six of the fast path, `read` (one list), `write` (one fixed change), 
 
 For a C# add-in:
 
-`python scripts/db_new_csharp.py --out <folder> --name "<Name>"`
+`python scripts/db_new_csharp.py --out <folder> --name "<Name>" --kind rename|number|report|write|pick|window|all`
 
-It creates one project that builds for Revit 2021 to 2027, with a new AddInId, ribbon buttons with light and dark icons, five commands (rename views, report, one fixed write, pick, a window that stays open), the light and dark theme, ready windows (`Screens.cs`: `PickList.Choose`, `Progress.Run`, `Results.Show`), an installer and Visual Studio debug settings. For many items with one new value each (rename, number, set, copy), change `RenameCommand.cs`: it is a complete tool in one call to `Job.cs`, the C# twin of the fast path (references/quick-build.md, last part). Otherwise start from `WriteCommand.cs` or `ReportCommand.cs`. Remove the commands the user did not ask for, with their `AddButton` lines in `App.cs`. Build, install and debug steps: references/debugging.md.
+It creates one project that builds for Revit 2021 to 2027, with a new AddInId, ribbon buttons with light and dark icons, the command you chose (`all`: every one), the light and dark theme, ready windows (`Screens.cs`: `PickList.Choose`, `Progress.Run`, `Results.Show`), an installer and Visual Studio debug settings. `rename` (views) and `number` (sheets) are complete tools in one call to `Job.cs`, the C# twin of the fast path: use them for any job with many items and one new value each, and change only the printed command (its properties: references/quick-build.md, the C# part). `Job.cs`, `JobWindow.cs` and `Screens.cs` need no reading. Build, install and debug steps: references/debugging.md.
 
 ## 6. Finish honestly
 
@@ -179,6 +179,8 @@ Tick list, inputs that remember the last value, a preview on every key press, a 
 | `unique`, `everyone` | For a rename: the group in which names must differ (a view's type), and all elements that share the rule |
 | `noun`, `plural`, `verb`, `done` | The words: "door", "families", "Rename", "Renamed" |
 | `traps=False` | Also change elements in groups, options, demolished or nested ones |
+| `in_groups=True` | Also change elements in groups, with the other traps kept. For a parameter that is set to vary by group instance |
+| `together=True` | When one item cannot be changed, none is. For a sequence of numbers |
 | `note` | A line for the end of the result |
 
 `dbui.choose_scope(TITLE, category=DB.BuiltInCategory.OST_Doors, noun="door")` returns `(elements, words)`: the selection, or what the user chooses (picked, active view, whole model). `None` means the user backed out; an empty list means nothing of that kind is there.
@@ -190,6 +192,8 @@ Tick list, inputs that remember the last value, a preview on every key press, a 
 - **A number or length target:** `write` returns `param.SetValueString(new)`, which reads the text in the project's units (card 3, `references/units.md`).
 - **The room of a door or window:** `door.get_ToRoom(phase)` and `door.get_FromRoom(phase)`, one of the phases in `doc.Phases`; `door.ToRoom` uses the last phase, where there may be no rooms. Both are `None` outside, and the call raises when the door does not exist in that phase. Revit sets To and From from how the family was built, and a user can swap them in a schedule. Rooms in a linked model are not found.
 - **Names:** `dbjob.valid_name(new)` returns a Skip for an empty name or a character Revit forbids (`{3D}` has two), otherwise `None`. Two views of the same type cannot share a name.
+- **Levels from a list:** `level = DB.Level.Create(doc, feet)`, then `level.Name` and `level.Elevation = feet`: `Elevation` is the height shown on the level head, counted from the project or the shared origin as the level type's Elevation Base says, so setting it makes the head read what the list says. Ask whether the list holds heights from zero or floor to floor. A new level has no plan: `DB.ViewPlan.Create(doc, floor_plan_type_id, level.Id)`, with a `DB.ViewFamilyType` whose `ViewFamily` is `DB.ViewFamily.FloorPlan`. Its name must be free too.
+- **A number in a stated unit:** `DB.UnitUtils.ConvertToInternalUnits(float(text), DB.UnitTypeId.Millimeters)`; `raise dbjob.Problem` or Skip when `float` fails.
 - **Lists:** `dbxl.read_table(path, {"key": ["Heading", "Other heading"]})`. `row["key"]` is text, `row.line` the row in Excel, `row.problem` why it cannot be trusted. Tell the user: format number columns as Text, because Excel stores `001` as 1 and `1.10` as 1.1; hidden rows are read too. pyRevit 4.8 to 7.1 ships xlrd 1.1.0, which reads .xlsx.
 - **Numbers in workshared models:** a number a colleague has not synchronized cannot be seen. Tell the user to run Reload Latest first and to synchronize after. A gap can be the number of a deleted door on an issued drawing, so gaps stay open unless the user ticks the box.
 
@@ -203,7 +207,7 @@ A check is `(title, column names, function)`. The function returns rows of text 
 
 ## The same in C#: `new Job<T>(title, items) { ... }.Run(commandData)`
 
-`RenameCommand.cs` in the C# starter is a complete example. The properties are the arguments above: `Plan`, `Write`, `Old`, `Name`, `Inputs`, `Choose`, `Detail`, `Unique`, `Everyone`, `Noun`, `Plural`, `Verb`, `Done`, `Traps`, `Note`. `Plan = (items, values) => ...` returns `Entry.Change(text)`, `Entry.Same` or `Entry.Skip(reason)` for each item; `values.Text(key)`, `values.On(key)`, `values.Choice(key)`; `throw new ProblemException("Type a whole number.")` for a bad input. `Write` returns false when Revit refused. `JobRules.BadName(text)` is the name check, `Tools.Targets(...)` the scope question. Inputs are `TextInput`, `CheckInput` and `ChoiceInput`.
+`RenameCommand.cs` in the C# starter is a complete example. The properties are the arguments above: `Plan`, `Write`, `Old`, `Name`, `Inputs`, `Choose`, `Detail`, `Unique`, `Everyone`, `Noun`, `Plural`, `Verb`, `Done`, `Traps`, `InGroups`, `AllOrNothing`, `Note`. `NumberCommand.cs` is the second example (renumber sheets, all or nothing). `OrderBy(s => s.SheetNumber, NaturalOrder.Instance)` puts A-2 before A-10. `Plan = (items, values) => ...` returns `Entry.Change(text)`, `Entry.Same` or `Entry.Skip(reason)` for each item; `values.Text(key)`, `values.On(key)`, `values.Choice(key)`; `throw new ProblemException("Type a whole number.")` for a bad input. `Write` returns false when Revit refused. `JobRules.BadName(text)` is the name check, `Tools.Targets(...)` the scope question. Inputs are `TextInput`, `CheckInput` and `ChoiceInput`.
 
 ## Verify (3 minutes, on a copy of a model)
 
@@ -4661,7 +4665,7 @@ Do not write a C# add-in project from scratch. When you can run code:
 
 `python scripts/db_new_csharp.py --out <folder> --name "<Name>"`
 
-It creates one project that builds for every Revit year from 2021 to 2027, with a new `AddInId`, four commands that already follow the cards (read only, write with one undo step and a skip report, a pick with Esc handled, a window that stays open with an external event), light and dark icons, and the settings below. When you cannot run code, copy the files from `assets/csharp/starter/` (and `assets/pyrevit/dbtheme.xaml` as `Theme.xaml`) and replace `DbStarter` with the add-in's name everywhere, including file names; then put a new GUID in the `.addin` file.
+It creates one project that builds for every Revit year from 2021 to 2027, with a new `AddInId`, commands that already follow the cards (read only, write with one undo step and a skip report, a pick with Esc handled, a window that stays open with an external event), light and dark icons, and the settings below. When you cannot run code, copy the files from `assets/csharp/starter/` (and `assets/pyrevit/dbtheme.xaml` as `Theme.xaml`) and replace `DbStarter` with the add-in's name everywhere, including file names; then put a new GUID in the `.addin` file.
 
 | File | What to change |
 |---|---|
@@ -4748,7 +4752,7 @@ A pyRevit script runs as it is; there is nothing to compile or attach to. Print 
 
 ## Verify (10 minutes)
 
-1. Generate a project, run the second build command above with Revit closed, start Revit. The tab and its four buttons appear.
+1. Generate a project, run the second build command above with Revit closed, start Revit. The tab and its buttons appear.
 2. Doors Without Mark reports without changing anything. Set Comments on three elements adds one entry to the Undo list, and one Ctrl+Z reverts all three.
 3. Pick Wall: press Esc at the prompt. No error dialog.
 4. Comment Editor: the window stays open while you select other elements; Apply changes them; closing a project with the window open and clicking Apply does not crash Revit.

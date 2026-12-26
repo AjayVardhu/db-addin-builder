@@ -622,6 +622,19 @@ class Run(unittest.TestCase):
         self.job()
         self.assertEqual([d.data["mark"] for d in doors], ["new", "old"])            # Set returned False
         doors[0].data["mark"] = "old"
+        module.OPTIONS["together"] = True                                            # all or nothing
+        self.job()
+        self.assertEqual([d.data["mark"] for d in doors], ["old", "old"])
+        self.assertEqual(self.alerts[-1], "Nothing was changed. Door [2]: Revit refused 'refuse'.")
+        with self.assertRaisesRegex(dbjob.Problem, "Door: taken"):
+            dbjob.all_or_nothing(["x", dbjob.Skip("taken")], ["Door 1", "Door"])
+        del module.OPTIONS["together"]
+        doors[1].GroupId = Id(5)
+        module.OPTIONS.update(in_groups=True)
+        self.job()
+        self.assertEqual(self.results[-1][1], [("Door [2]", "Revit refused 'refuse'")])       # tried, not left out
+        doors[1].GroupId = Id.InvalidElementId
+        doors[0].data["mark"] = "old"
         with patch.object(Transaction, "answer", "RolledBack"), patch.object(SubTransaction, "answer", "Committed", create=True):
             self.job()
         self.assertEqual([d.data["mark"] for d in doors], ["old", "old"])
