@@ -2,7 +2,8 @@
 //   T  full name  kind  base  interfaces  flags
 //   C|M  name  s|i  return  parameters  flags      (C = constructor)
 //   P  name  s|i  type  r|w|rw  parameters  flags
-//   F|E  name  s|i  type  flags                    (E = event; an enum value is F)
+//   F  name  s|i  type  value  flags               (an enum value is F)
+//   E  name  s|i  type  flags                      (event)
 // Flags: o = obsolete, a = abstract. A parameter is "type name", with "ref ", "out ", "params " in front
 // and "?" at the end when it is optional.
 using System;
@@ -76,6 +77,15 @@ static class Program
     }
 
     static string Old(MetadataReader r, CustomAttributeHandleCollection a) => Has(r, a, "System.ObsoleteAttribute") ? "o" : "";
+
+    static string Value(MetadataReader r, FieldDefinition f)
+    {
+        var h = f.GetDefaultValue();
+        if (h.IsNil) return "";
+        var c = r.GetConstant(h);
+        var v = r.GetBlobReader(c.Value).ReadConstant(c.TypeCode);
+        return v is string || v == null ? "" : Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture);
+    }
 
     static bool Visible(MetadataReader r, TypeDefinition t)
     {
@@ -151,7 +161,7 @@ static class Program
                     if ((f.Attributes & FieldAttributes.FieldAccessMask) != FieldAttributes.Public) continue;
                     if ((f.Attributes & FieldAttributes.SpecialName) != 0) continue;
                     block.Add(string.Join("\t", "F", r.GetString(f.Name), (f.Attributes & FieldAttributes.Static) != 0 ? "s" : "i",
-                        f.DecodeSignature(names, null), Old(r, f.GetCustomAttributes())));
+                        f.DecodeSignature(names, null), Value(r, f), Old(r, f.GetCustomAttributes())));
                 }
                 foreach (var eh in t.GetEvents())
                 {
