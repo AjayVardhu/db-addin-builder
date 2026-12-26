@@ -278,7 +278,7 @@ One assistant (Claude Sonnet 5.6), one run per task and version, in the same wor
 
 - The starters were written after the first three requests had been seen, so only the last two rows show an unseen request. The skill still costs more tokens there.
 - After these runs the generator also prints what to tell the user and the check for Revit, which the assistants had opened extra pages for. Not measured again.
-- `tests/test_job.py` runs every job starter as generated against a stand-in for Revit that rolls back. The window of `dbjob` is used in real WPF with IronPython 2.7.12 (`tests/ipy_flows.py`). `dbxl` was tested with CSV files and cell values; reading a real .xlsx inside pyRevit was not run.
+- `tests/test_job.py` runs every job starter as generated against a stand-in for Revit that rolls back. The window of `dbjob` is used in real WPF with IronPython 2.7.12 (`tests/ipy_flows.py`). `dbxl` reads a real .xlsx in IronPython 2.7.12 with xlrd 1.1.0 and the one-line change pyRevit makes to it (`tests/ipy_excel.py`); the published xlrd 1.1.0 without that change fails in IronPython. Not run inside pyRevit itself.
 
 ### 25 Dec 2026 - progress and result windows, and the three windows in C#
 
