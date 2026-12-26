@@ -58,6 +58,6 @@ empty = sorted((d for d in doors if d.get_Parameter(MARK) and not old(d).strip()
 if not empty:
     forms.alert("Every door here already has a Mark.", title=TITLE, exitscript=True)
 dbjob.run(TITLE, empty, plan, write, old=old, noun="door", verb="Number", done="Numbered",
-          note="In a workshared model, Synchronize now so that others see these numbers." if doc.IsWorkshared else "",
+          note="In a workshared model, Synchronize now. Numbers that others have not synchronized yet cannot be seen." if doc.IsWorkshared else "",
           inputs=[dbjob.Text("prefix", "Prefix", "D-"), dbjob.Text("start", "Start at", "101"),
                   dbjob.Check("gaps", "Fill gaps in the numbers", False)])

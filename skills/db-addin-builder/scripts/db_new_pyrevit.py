@@ -39,6 +39,28 @@ TOOLTIPS = {
     "number": "Gives every door without a Mark the next free number.",
     "sheets": "Creates sheets from an Excel or CSV list with the title block you choose.",
     "report": "Checks the model and lists what it finds. Reads only; the model is not changed."}
+COMMON = ("It skips, with a reason: elements in groups, secondary design options, demolished or nested ones, and "
+          "elements a colleague owns or has changed in central. One Ctrl+Z undoes the run. The inputs remember "
+          "the last values.")
+TELL = {            # what the user should hear about the tool, and the check to run in Revit
+    "rename": [COMMON, "Views selected in Revit start ticked. A prefix is not added twice. A name that is taken or has a "
+               "character Revit forbids ({3D} has two) is skipped. Sheets and templates are not listed.",
+               "Check: tick two views, add the prefix TEST_, run, then one Ctrl+Z brings both names back."],
+    "number": [COMMON, "With nothing selected it asks: pick, active view or whole model. Numbers continue after the highest one "
+               "in the whole model; gaps are filled only when the box is ticked, because a gap can be a deleted door on an "
+               "issued drawing. Linked models are not numbered.",
+               "Workshared: Reload Latest before and Synchronize after, because a number a colleague has not "
+               "synchronized cannot be seen. One person numbers at a time.",
+               "Check: empty two Marks, run, the result says 2, then one Ctrl+Z empties them again."],
+    "sheets": ["First worksheet, headings Sheet Number and Sheet Name (Number and Name work too); .xlsx, .xlsm, .xls "
+               "or .csv; Excel is not needed. Format the number column as Text: Excel stores 001 as 1 and 1.10 as 1.1. "
+               "Hidden rows are read too. Sheets that exist are never changed. One Ctrl+Z removes the new sheets.",
+               "Check: a list with one new number, one that exists and one without a name gives 1 sheet and 2 skipped."],
+    "set": [COMMON, "With nothing selected it asks: pick, active view or whole model.",
+            "Check: run it on two elements, the result says 2, then one Ctrl+Z brings the old values back."],
+    "report": ["It only reads. Linked models are not checked, closed worksets can hide elements, a link selects at most 50 "
+               "elements and a table shows 500 rows. A view that is not on a sheet is not always unused.",
+               "Check: compare the number of warnings with Manage > Review Warnings, and click one link in each table."]}
 ASSETS = Path(__file__).resolve().parents[1] / "assets" / "pyrevit"
 
 
@@ -127,6 +149,10 @@ def main(argv=None):
     if args.kind in JOBS:
         print("It is a complete tool: change only what the request needs. lib/ needs no change and no reading.")
         print("\n" + script_text)
+        print("Tell the user what applies:")
+        for line in TELL[args.kind]:
+            print("  - " + line)
+        print("The tooltip is in bundle.yaml (--tooltip); --extension and --tab name the ribbon tab.")
     print("When the script is ready:  python %s \"%s\"" % (Path(__file__).with_name("db_finish.py"), args.out))
     return 0
 

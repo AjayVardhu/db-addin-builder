@@ -9,7 +9,8 @@
     dbreport.show("Health Report", [("Doors without a Mark", ["Category", "Level"], empty_marks)])
 
 Each check is (title, column names, function). The function returns rows; the last entry of a row is one
-ElementId, a list of them, or None, and becomes a link that selects them. A check that fails says so and the
+ElementId, a list of them, or None, and becomes a link that selects them. When the number found is not the number
+of rows, return (number, rows). A check that fails says so and the
 others go on, so an error never looks like "none found".
 """
 import dbui
@@ -44,18 +45,18 @@ def show(title, checks, note=""):
     output, results = script.get_output(), []
     for name, columns, check in checks:
         try:
-            rows = list(check())
+            found = check()
+            count, rows = found if isinstance(found, tuple) else (len(found), found)
         except Exception as error:
             script.get_logger().debug(u"{}: {}".format(name, error))
-            rows = None
-        results.append((name, columns, rows))
+            count, rows = "Could not check", None
+        results.append((name, columns, count, rows))
     output.set_title(title)
     output.print_md(u"# {}: {}".format(title, plain(doc.Title)))
-    output.print_table([[plain(name), "Could not check" if rows is None else len(rows)]
-                        for name, _columns, rows in results], columns=["Check", "Found"])
+    output.print_table([[plain(name), count] for name, _columns, count, _rows in results], columns=["Check", "Found"])
     output.print_md("Nothing was changed. Linked models are not checked." + (
         " Elements on closed worksets can be missing." if doc.IsWorkshared else ""))
-    for name, columns, rows in results:
+    for name, columns, _count, rows in results:
         output.print_md(u"## {}".format(name))
         if not rows:
             output.print_md("None found." if rows is not None else

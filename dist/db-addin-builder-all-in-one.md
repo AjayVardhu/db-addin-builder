@@ -13,13 +13,13 @@ Rule cards for the faults that general coding knowledge misses in Revit, and rea
 | Rename views, sheets, types | `rename` |
 | Number doors, rooms, grids; fill empty Marks | `number` |
 | Create sheets, levels or views from Excel or CSV | `sheets` |
-| Set or copy a parameter on many elements | `set` |
+| Set, copy or work out a parameter on many elements | `set` |
 | A report, a model health check, a list of what is wrong | `report` |
 
-1. `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind <kind>` creates a complete tool and prints its script.
+1. `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind <kind>` creates a complete tool and prints its script, what to tell the user, and the check for Revit.
 2. Change only what the request needs in that `script.py`. If the script does not show how, read references/quick-build.md, nothing else.
 3. `python scripts/db_finish.py <folder>` runs the safety check, makes the zip and prints the install steps for the user.
-4. Send a short message: the zip, those steps, the choices you made, one check for Revit, and that it has not been run in Revit yet.
+4. Send a short message: the zip, those steps, the choices you made, the check for Revit, and that it has not been run in Revit yet.
 
 If one open point changes the result (the order of numbering, for example), ask that one question first. When nobody can answer, keep the starter's default and say so. For these jobs skip everything below.
 
@@ -173,7 +173,7 @@ Tick list, inputs that remember the last value, a preview on every key press, a 
 | `write(item, new)` | Changes or creates one thing. Return what `Parameter.Set` returns, or the new element. An exception skips this item only |
 | `old(item)` | The value now, as text. Leave out when creating |
 | `name(item)` | What the preview calls it. Default: name and id |
-| `inputs` | `dbjob.Text(key, label, default)`, `dbjob.Check(key, label, default)`, `dbjob.Choice(key, label, [(text, value), ...])`; read as `values[key]` in `plan` |
+| `inputs` | `dbjob.Text(key, label, default)`, `dbjob.Check(key, label, default)`, `dbjob.Choice(key, label, [(text, value), ...])`; read as `values[key]` in `plan`. A `Choice` starts on its first option, later on the last one used |
 | `choose`, `detail` | `choose` is a question: it opens the tick list first. `detail(item)` is the second column. What is selected in Revit starts ticked |
 | `unique`, `everyone` | For a rename: the group in which names must differ (a view's type), and all elements that share the rule |
 | `noun`, `plural`, `verb`, `done` | The words: "door", "families", "Rename", "Renamed" |
@@ -187,13 +187,14 @@ Tick list, inputs that remember the last value, a preview on every key press, a 
 - **Copy a parameter into another:** in `plan`, return `source.AsString()` for text or `source.AsValueString()` for a value as the project shows it.
 - **Project parameters:** `dbcompat.find_param(element, "Fire Rating")`. Return `dbjob.Skip("Has no 'Fire Rating'")` when it is missing, `dbjob.Skip("Read-only")` when `param.IsReadOnly`.
 - **A number or length target:** `write` returns `param.SetValueString(new)`, which reads the text in the project's units (card 3, `references/units.md`).
+- **The room of a door or window:** `door.get_ToRoom(phase)` and `door.get_FromRoom(phase)`, one of the phases in `doc.Phases`; `door.ToRoom` uses the last phase, where there may be no rooms. Both are `None` outside, and the call raises when the door does not exist in that phase. Revit sets To and From from how the family was built, and a user can swap them in a schedule. Rooms in a linked model are not found.
 - **Names:** `dbjob.valid_name(new)` returns a Skip for an empty name or a character Revit forbids (`{3D}` has two), otherwise `None`. Two views of the same type cannot share a name.
 - **Lists:** `dbxl.read_table(path, {"key": ["Heading", "Other heading"]})`. `row["key"]` is text, `row.line` the row in Excel, `row.problem` why it cannot be trusted. Tell the user: format number columns as Text, because Excel stores `001` as 1 and `1.10` as 1.1; hidden rows are read too. pyRevit 4.8 to 7.1 ships xlrd 1.1.0, which reads .xlsx.
 - **Numbers in workshared models:** a number a colleague has not synchronized cannot be seen. Tell the user to run Reload Latest first and to synchronize after. A gap can be the number of a deleted door on an issued drawing, so gaps stay open unless the user ticks the box.
 
 ## Reports: `dbreport.show(title, checks)`
 
-A check is `(title, column names, function)`. The function returns rows of text or numbers, with an `ElementId`, a list of them or `None` last. Common ones: in-place families are `DB.Family` with `IsInPlace`; CAD files are `DB.ImportInstance`, imported when not `IsLinked`; empty parameters come from a category collector with `WhereElementIsNotElementType()`. A view that is not on a sheet is not always unused: say so.
+A check is `(title, column names, function)`. The function returns rows of text or numbers, with an `ElementId`, a list of them or `None` last; `(number, rows)` when the number found is not the number of rows. Common ones: in-place families are `DB.Family` with `IsInPlace` (link the placed `DB.FamilyInstance` ids: a family itself cannot be shown); CAD files are `DB.ImportInstance`, imported when not `IsLinked`; empty parameters come from a category collector with `WhereElementIsNotElementType()`. A view that is not on a sheet is not always unused: say so.
 
 ## Verify (3 minutes, on a copy of a model)
 

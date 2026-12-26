@@ -263,6 +263,23 @@ Checked with the C# compiler and stand-in classes shaped like the documented Rev
 - `tests/ipy_flows.py`, IronPython 2.7.12 with real WPF on GitHub (Windows), outside Revit, with invented model data: `window_script.py` from start to end (typing, the main button, Cancel) and `dbpick.choose` (search, Check all, a click on a box, Space on several rows, a row that cannot be chosen, closing the window). pyRevit's `WPFWindow` is replaced by a class that loads the XAML with `wpf.LoadComponent`, as pyRevit does.
 - Not covered: Revit itself and pyRevit's own window class.
 
+### 26 Dec 2026 - can an assistant build a common tool faster with the skill?
+
+One assistant (Claude Sonnet 5.6), one run per task and version, in the same workspace; the tokens are the total the workspace reported, including its own start-up text. Nothing was run in Revit, and the result was judged by reading and the safety check. Too small for a public number.
+
+| Request | No skill | Skill before | Skill with the fast path |
+|---|---|---|---|
+| Rename views | 75k, 75 s | 120k, 88 s | 83k, 33 s |
+| Doors without a Mark | 77k, 79 s | 116k, 87 s | 84k, 36 s |
+| Sheets from Excel | 80k, 98 s | 146k, 148 s | 75k, 22 s |
+| Health report | 76k, 73 s | - (108k, 109 s with an earlier fast path) | 80k, 38 s |
+| Room number into doors (no starter for it) | 71k, 54 s | - | 95k, 53 s |
+| Views on a sheet (no starter for it) | 76k, 79 s | - (119k, 103 s with an earlier fast path) | not run |
+
+- The starters were written after the first three requests had been seen, so only the last two rows show an unseen request. The skill still costs more tokens there.
+- After these runs the generator also prints what to tell the user and the check for Revit, which the assistants had opened extra pages for. Not measured again.
+- `tests/test_job.py` runs every job starter as generated against a stand-in for Revit that rolls back. The window of `dbjob` is used in real WPF with IronPython 2.7.12 (`tests/ipy_flows.py`). `dbxl` was tested with CSV files and cell values; reading a real .xlsx inside pyRevit was not run.
+
 ### 25 Dec 2026 - progress and result windows, and the three windows in C#
 
 - `dbprogress.run` and `dbresult.show` in `tests/ipy_flows.py` (IronPython 2.7.12, real WPF on GitHub, outside Revit): a short job opens no window; the count follows the work; Cancel and the X stop after the current item; an error in the work closes the window and comes out; reasons are grouped; all or only the marked rows are returned; an empty list gives a small window. The progress window was really modal in these runs.

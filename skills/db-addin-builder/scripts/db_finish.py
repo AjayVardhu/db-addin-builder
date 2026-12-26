@@ -40,6 +40,8 @@ def main(argv=None):
         print("  2. In Revit: pyRevit tab > Settings > Custom Extension Directories > add C:\\RevitTools.")
         print("  3. Save Settings and Reload. The tab '%s' appears. Try it on a copy of a model first."
               % "', '".join(tabs or [extension.stem]))
+        print("  If %s is already there: keep a copy, then add only the new .pushbutton folder and the lib files "
+              "that are missing." % extension.name)
     return 0
 
 

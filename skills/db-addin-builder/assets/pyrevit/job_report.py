@@ -19,8 +19,9 @@ def warnings():
     groups = {}
     for warning in doc.GetWarnings():
         groups.setdefault(warning.GetDescriptionText(), []).append(warning)
-    return [(text, len(found), [i for w in found for i in w.GetFailingElements()])
+    rows = [(text, len(found), list(set(i for w in found for i in w.GetFailingElements())))
             for text, found in sorted(groups.items(), key=lambda pair: -len(pair[1]))]
+    return sum(len(found) for found in groups.values()), rows           # (number found, rows)
 
 
 def views_not_on_sheets():

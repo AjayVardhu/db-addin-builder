@@ -14,13 +14,13 @@ Rule cards for the faults that general coding knowledge misses in Revit, and rea
 | Rename views, sheets, types | `rename` |
 | Number doors, rooms, grids; fill empty Marks | `number` |
 | Create sheets, levels or views from Excel or CSV | `sheets` |
-| Set or copy a parameter on many elements | `set` |
+| Set, copy or work out a parameter on many elements | `set` |
 | A report, a model health check, a list of what is wrong | `report` |
 
-1. `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind <kind>` creates a complete tool and prints its script.
+1. `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind <kind>` creates a complete tool and prints its script, what to tell the user, and the check for Revit.
 2. Change only what the request needs in that `script.py`. If the script does not show how, read references/quick-build.md, nothing else.
 3. `python scripts/db_finish.py <folder>` runs the safety check, makes the zip and prints the install steps for the user.
-4. Send a short message: the zip, those steps, the choices you made, one check for Revit, and that it has not been run in Revit yet.
+4. Send a short message: the zip, those steps, the choices you made, the check for Revit, and that it has not been run in Revit yet.
 
 If one open point changes the result (the order of numbering, for example), ask that one question first. When nobody can answer, keep the starter's default and say so. For these jobs skip everything below.
 
