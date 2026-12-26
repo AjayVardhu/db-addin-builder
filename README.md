@@ -32,6 +32,7 @@ db.Addin Builder is an open-source skill that teaches an AI assistant how Autode
 - **A preview before anything changes**, Cancel, one Undo, and a reason for every element that was skipped, in windows that follow Revit's light and dark theme.
 - **Ready for AI in the live model**: when to use Autodesk's or pyRevit's MCP server to check a fact in your open model, and how to do it safely.
 - **It proves the Revit calls.** pyRevit code is never compiled, so an invented member shows up only when you click. The skill follows each variable through the script and compares every call with the real Revit API of seven years. On 689 public pyRevit files it proved about 15,600 uses and found 12 faulty calls, each confirmed by reading the code.
+- **It rehearses the tool before you open Revit.** The whole script runs on a small stand-in model full of traps: a colleague's elements, doors in groups, a refused change, an error halfway, Cancel in every dialog. A tool that says "12 doors numbered" when Revit kept none is caught here, not in your project.
 - **Scripts that check the work**: a safety check for Revit code, an error decoder and a Dynamo graph inventory.
 - **Evidence card by card**: what ran in Revit, what compiles, what comes from Autodesk's documentation.
 
@@ -133,6 +134,7 @@ Plus pages for common jobs, architecture, UI/UX patterns, look, defaults and rev
 | Tool | What it does |
 |---|---|
 | `db_api.py` | Proves every Revit call in a script against the real Revit API of 2021 to 2027, and looks up any member with its years |
+| `db_rehearse.py` | Runs a whole pyRevit tool on a stand-in for Revit, in up to 13 situations, and compares what it did with what it told the user |
 | `db_check.py` | Finds the card faults in `.py`, `.cs`, `.csproj` and `.dyn` files |
 | `db_decode.py` | Explains 34 Revit, pyRevit and Visual Studio errors: cause, fix, card, source |
 | `db_dyn.py` | Lists what is inside a Dynamo graph before it is moved |
@@ -152,7 +154,7 @@ Evidence is kept per card and per Revit year, and never rounded up: **Ran in Rev
 |---|---|
 | **Ran in Revit** | Revit 2024.3 with pyRevit 6.5.4 (28 Nov 2026): the read-only starter, card 2 (13 doors, one Undo entry), card 3 (metric and imperial). |
 | **Compiles** | The C# of cards 1 to 7 and 9 to 16, and the C# starter, for every year 2021 to 2027, on every push. |
-| **Tested outside Revit** | pyRevit starters and helpers in IronPython 2.7 and 3.4 and CPython 3; every window used in real WPF, in pyRevit's engine and in C#; all seven scripts. |
+| **Tested outside Revit** | pyRevit starters and helpers in IronPython 2.7 and 3.4 and CPython 3; every window used in real WPF, in pyRevit's engine and in C#; all eight scripts. |
 
 The next Revit 2024 session is written step by step in [revit-tests/TEST-SESSION.md](revit-tests/TEST-SESSION.md); the full record is [TESTING.md](TESTING.md).
 

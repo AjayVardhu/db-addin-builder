@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # db-check: skip-file -- a Python 3 tool of this skill, not Revit code
-"""Finish a pyRevit tool: run the safety check, prove the Revit calls, zip the extension, print the install steps for the user.
+"""Finish a pyRevit tool: run the safety check, prove the Revit calls, rehearse the newest button, zip the extension, print the install steps for the user.
 
-  python db_finish.py <folder that holds the .extension folder>
+  python db_finish.py <folder that holds the .extension folder> [--no-rehearsal]
 
 Stops before the zip when a check finds an ERROR. Standard library only.
 """
@@ -12,10 +12,13 @@ from pathlib import Path
 
 import db_api
 import db_check
+import db_rehearse
 
 
 def main(argv=None):
     args = sys.argv[1:] if argv is None else argv
+    rehearsal = "--no-rehearsal" not in args
+    args = [a for a in args if a != "--no-rehearsal"]
     if len(args) != 1 or args[0].startswith("-"):
         raise SystemExit(__doc__)
     folder = Path(args[0])
@@ -30,6 +33,12 @@ def main(argv=None):
     if db_api.check(db_api.Api(), [str(path) for path in found]):
         print("Not packed: these calls stop the tool in Revit. Look up the right one: db_api.py <Type.Member>")
         return 1
+    buttons = [p for extension in found for p in extension.rglob("*.pushbutton/*script.py")]
+    if rehearsal and buttons:
+        newest = max(buttons, key=lambda p: p.stat().st_mtime)
+        if db_rehearse.quick(db_api.Api(), newest):
+            print("Not packed. The whole report: db_rehearse.py \"%s\". If a finding is wrong here: --no-rehearsal, and say why." % newest)
+            return 1
     for extension in found:
         target = folder / (extension.stem + ".zip")
         with zipfile.ZipFile(str(target), "w", zipfile.ZIP_DEFLATED) as packed:

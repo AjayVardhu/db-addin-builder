@@ -19,7 +19,7 @@ Rule cards for the faults that general coding knowledge misses in Revit, and rea
 
 1. `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind <kind> --tooltip "<one sentence>"` creates a complete tool and prints its script, what to tell the user, and the check for Revit.
 2. Change only what the request needs in that `script.py`. The printed texts describe the starter: when the tool makes something else (levels, not sheets), change them too. If the script does not show how, read references/quick-build.md, nothing else.
-3. `python scripts/db_finish.py <folder>` runs the safety check, proves every Revit call against the real API, makes the zip and prints the install steps for the user.
+3. `python scripts/db_finish.py <folder>` runs the safety check, proves every Revit call against the real API, rehearses the tool on a stand-in model, makes the zip and prints the install steps for the user.
 4. Send a short message: the zip, those steps, the choices you made, the check for Revit, and that it has not been run in Revit yet.
 
 If one open point changes the result (the order of numbering, for example), ask that one question first. When nobody can answer, keep the starter's default and say so. For these jobs skip everything below.
@@ -101,6 +101,7 @@ Then write the target line from references/ask-first.md, every assumption marked
 | A window that should look modern or professional, looks old, or is unreadable in Revit's dark theme; colours, spacing, states | references/ux-look.md |
 | Judging or improving the UI/UX of a dialog, window, message or ribbon button | references/ux-review.md |
 | Deciding whether and how to build a tool, or checking a plan | references/plan-review.md |
+| What a finding of the rehearsal means, or a tool the rehearsal cannot finish | references/rehearsal.md |
 | A fact that depends on the user's model or Revit year, an assistant connected to Revit (MCP), or running a script in the open model | references/live-model.md |
 | Being stuck, a second opinion, or handing the work to someone else | references/verify-and-resume.md |
 
@@ -125,6 +126,7 @@ Every piece of Revit code you write or review goes through the safety check firs
 
 - **You can run code:** `python scripts/db_check.py <file or folder>`. It reads `.py`, `.cs`, `.csproj` and Dynamo `.dyn` files. For code that exists only in the chat (pasted, or shown from an online repository), save it to a file first, or pipe it: `python scripts/db_check.py - --lang pyrevit`. Languages: `pyrevit`, `pyrevit-cpython`, `dynamo`, `cs`.
 - **Then prove the Revit calls:** `python scripts/db_api.py check <file or folder> --years 2024-2026`. pyRevit code is never compiled, so an invented member shows up only when the user clicks. This follows the type of each variable and compares every call with the real `RevitAPI.dll` of 2021 to 2027: members, arguments, read-only and write-only properties, imports, years. What it could not trace it counts; check those by reading. For C# it checks the names only; the build does the rest.
+- **Then rehearse a pyRevit tool that writes:** `python scripts/db_rehearse.py <script.py>`. It runs the whole script on a small stand-in model with doors in groups, demolished ones, a colleague's elements, an issued sheet and more, and again when Revit refuses the change, when an error comes halfway and when the user backs out of each dialog. It reports what changed, how many Undo entries, and whether the tool told the user the truth. Give the inputs it needs with `--type "Prefix=A-"`, `--param "Fire Zone=1"`, `--view A103`, `--file list.xlsx`. "NOT REHEARSED" means the stand-in lacks that member: read that part yourself. It runs the script, so use it on code you wrote or have read. See references/rehearsal.md when a finding needs explaining.
 - **You cannot run code:** read the code against references/safety-check.md yourself, and say the check was done by reading.
 
 Fix every ERROR before the user sees the code; if you are sure one is a false positive, say why in one line. Fix each WARN or say why it is acceptable here. In one line, tell the user what ran. A clean check means none of the known faults was found; it does not mean the tool was run in Revit.
@@ -4988,6 +4990,50 @@ These are the faults the safety check script looks for. When you can run code, r
 ERROR: fix before the user runs it. WARN: fix or explain why it is acceptable here. NOTE: mention if it applies.
 
 A clean result means none of these known faults were found. It does not prove the tool works in Revit.
+
+
+---
+
+# references/rehearsal.md - Rehearsal: run the whole tool before Revit does
+
+**Status:** The stand-in follows the real API of each year for names, arguments and properties. What the members do is written by hand from Autodesk's documentation, pyRevit's source and these cards. It is not Revit: the check in Revit still comes last.
+
+`python scripts/db_rehearse.py <script.py or .pushbutton folder>`
+
+## The situations
+
+| Situation | What it answers |
+|---|---|
+| Normal model | Does it run to the end, what does it change, how many Undo entries |
+| With a selection (3 doors, 1 wall) | Does it respect the selection |
+| Shared with colleagues | Does it leave alone what Ana owns or has changed in central |
+| Revit refuses the change | Does it still say "12 doors numbered" when Revit kept none |
+| An error halfway | Is the model half changed, or everything undone |
+| The user backs out of dialog 1, 2, 3 ... | Does Cancel or Esc really stop it |
+| Empty model | Does it stop with a clear sentence |
+| Run twice | Does the second run change things again |
+
+The model has 12 doors (empty, duplicate and "None" Marks; one each in a group, in a secondary option, demolished, nested, pinned), 4 walls, 2 windows, 4 rooms (one not placed, two with the same number), 9 views with a template, a dependent view and `{3D}`, and 4 sheets (one issued, one placeholder).
+
+## What a finding means
+
+| Finding | Fix |
+|---|---|
+| Revit kept nothing, and the tool still says ... | Check that `Commit()` returned `Committed` before the result (references/transactions.md) |
+| It writes to elements a colleague owns or has changed | Check and borrow first, skip with a reason (references/worksharing.md) |
+| The user backed out, and the tool changed the model all the same | Test the answer of the dialog for `None` or `False` before the transaction (references/picking.md) |
+| One click makes several entries in the Undo list | One transaction, or a group with `Assimilate()` (references/transactions.md) |
+| It changes an element that is in a group, demolished, nested ... | Skip it with a reason, or say in the result that this is wanted (references/model-traps.md) |
+| After the error the model stays half changed | One transaction around the loop, rolled back on an error |
+| The script stops with an error | The line is named. If the error is one Revit would not give, the stand-in is wrong: say so and check in Revit |
+| Not rehearsed from line N | The stand-in lacks that member. Everything before it was rehearsed; read the rest yourself |
+
+## Limits
+
+- pyRevit scripts only, and no windows that stay open (modeless), geometry operations, families or exports.
+- Windows from XAML: names, texts, ticks, lists and handlers work; the drawing does not. The main button needs `IsDefault="True"`.
+- A small model says nothing about speed.
+- It runs the script on this computer. It stops the script when it starts a program, uses the network or changes a file outside a temporary folder, but it is not a sandbox: do not rehearse code from strangers.
 
 
 ---
