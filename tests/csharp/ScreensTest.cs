@@ -32,6 +32,7 @@ namespace DbTestAddin
             Pick();
             Run();
             Result();
+            JobRun();
             foreach (string line in Failures) Console.WriteLine("FAILED: " + line);
             if (Failures.Count == 0) Console.WriteLine("all C# windows passed on .NET " + Environment.Version);
             return Failures.Count == 0 ? 0 : 1;
@@ -155,6 +156,62 @@ namespace DbTestAddin
                 Click(w, "close_btn");
             });
             Show("Changed 39 doors. Skipped 0.", new List<ResultRow>());
+        }
+
+        private static void JobRun()
+        {
+            Func<IEnumerable<Entry>, string> words = all => string.Join(" | ", all.Select(e => e.New ?? e.Reason ?? "same"));
+            Func<string[], string[], string> settle = (old, made) => words(JobPlan.Settle(old, new string[old.Length],
+                made.Select(Entry.Change).ToList(), old.Select(o => "plan").ToList(), new[] { new KeyValuePair<string, string>("plan", "Used") }));
+            Check(settle(new[] { "a", "b" }, new[] { "b", "a" }) == "b | a", "job: a swap of names is refused");
+            Check(settle(new[] { "a", "b" }, new[] { "x", "X" }) == "'x' is already used | 'X' is already used", "job: two equal names pass");
+            Check(settle(new[] { "a", "b" }, new[] { "used", "b" }) == "'used' is already used | same", "job: a used name passes");
+            Check(words(JobPlan.Settle(new[] { "1", "2", "3" }, new[] { null, "Owned by Ana", null },
+                new[] { Entry.Change("D-1"), Entry.Change("D-2") })) == "D-1 | Owned by Ana | D-2", "job: a blocked item takes a number");
+            Check(JobPlan.NamesInTheWay(new[] { "a", "b", "c" }, new[] { Entry.Change("b"), Entry.Change("x"), Entry.Change("C") },
+                new[] { "1", "1", "1" }).SequenceEqual(new[] { 1 }), "job: the wrong items get a temporary name");
+
+            string folder = Path.Combine(Path.GetTempPath(), "db-job-test-" + Guid.NewGuid().ToString("N"));
+            string[] names = Enumerable.Range(1, 24).Select(i => "Level " + i + " - Working").Concat(new[] { "{3D}" }).ToArray();
+            JobInput[] inputs =
+            {
+                new TextInput("find", "Find", "Working"), new TextInput("replace", "Replace with", "Issued"),
+                new ChoiceInput("kind", "View type", new[] { new KeyValuePair<string, object>("Floor plans", 1), new KeyValuePair<string, object>("Sections", 2) }),
+                new CheckInput("case", "Match case", true)
+            };
+            object kind = null;
+            Func<IList<Entry>> ask = () => JobWindow.Ask(IntPtr.Zero, "Rename Views", names, names, values =>
+            {
+                kind = values.Choice("kind");
+                if (values.Text("find") == "?") throw new ProblemException("Type another text.");
+                return JobPlan.Settle(names, new string[25], names.Select(n => n == "{3D}" ? Entry.Skip("has a bad character") :
+                    values.Text("find") == "" ? Entry.Same : Entry.Change(n.Replace(values.Text("find"), values.Text("replace")))).ToList());
+            }, inputs, "Rename", "view", null, new Remembered("Rename / Views", folder));
+
+            Compat.Dark = false;
+            During(w =>
+            {
+                Picture(w, "csharp-job-light");
+                Check((string)Part<Button>(w, "ok_btn").Content == "Rename 24 views", "job: the button does not count");
+                Check(((PreviewRow)Part<ListBox>(w, "preview_lb").Items[24]).After.StartsWith("Skipped"), "job: the skipped view is not last");
+                TextBox find = Inside<TextBox>(w).First(b => b.Name == "input_find");
+                find.Text = "?";
+                Check(!Part<Button>(w, "ok_btn").IsEnabled && Part<TextBlock>(w, "summary_tb").Text == "Type another text.", "job: a bad input is not shown");
+                find.Text = "Level 1 ";
+                Check(Part<TextBlock>(w, "summary_tb").Text == "1 view will change. 1 skipped. 23 stay the same.", "job: wrong summary");
+                Inside<ComboBox>(w).First().SelectedIndex = 1;
+                Click(w, "ok_btn");
+            });
+            IList<Entry> accepted = ask();
+            Check(accepted != null && accepted[0].New == "Issued- Working" && 2.Equals(kind), "job: OK did not return the plan");
+            During(w =>
+            {
+                Check(Inside<TextBox>(w).First(b => b.Name == "input_find").Text == "Level 1 " && Inside<ComboBox>(w).First().SelectedIndex == 1,
+                      "job: the inputs were not remembered");
+                Click(w, "cancel_btn");
+            });
+            Check(ask() == null, "job: Cancel returned a plan");
+            Directory.Delete(folder, true);
         }
 
         private static string Show(string headline, List<ResultRow> rows)

@@ -142,7 +142,7 @@ For a C# add-in:
 
 `python scripts/db_new_csharp.py --out <folder> --name "<Name>"`
 
-It creates one project that builds for Revit 2021 to 2027, with a new AddInId, ribbon buttons with light and dark icons, four commands that follow the cards (read only, write, pick, a window that stays open), a light and dark window theme, the same three ready windows (`Screens.cs`: `PickList.Choose`, `Progress.Run`, `Results.Show`), an installer and Visual Studio debug settings. Then edit `WriteCommand.cs` or `ReportCommand.cs` for the user's job. Build, install and debug steps: references/debugging.md.
+It creates one project that builds for Revit 2021 to 2027, with a new AddInId, ribbon buttons with light and dark icons, five commands (rename views, report, one fixed write, pick, a window that stays open), the light and dark theme, ready windows (`Screens.cs`: `PickList.Choose`, `Progress.Run`, `Results.Show`), an installer and Visual Studio debug settings. For many items with one new value each (rename, number, set, copy), change `RenameCommand.cs`: it is a complete tool in one call to `Job.cs`, the C# twin of the fast path (references/quick-build.md, last part). Otherwise start from `WriteCommand.cs` or `ReportCommand.cs`. Remove the commands the user did not ask for, with their `AddButton` lines in `App.cs`. Build, install and debug steps: references/debugging.md.
 
 ## 6. Finish honestly
 
@@ -193,9 +193,17 @@ Tick list, inputs that remember the last value, a preview on every key press, a 
 - **Lists:** `dbxl.read_table(path, {"key": ["Heading", "Other heading"]})`. `row["key"]` is text, `row.line` the row in Excel, `row.problem` why it cannot be trusted. Tell the user: format number columns as Text, because Excel stores `001` as 1 and `1.10` as 1.1; hidden rows are read too. pyRevit 4.8 to 7.1 ships xlrd 1.1.0, which reads .xlsx.
 - **Numbers in workshared models:** a number a colleague has not synchronized cannot be seen. Tell the user to run Reload Latest first and to synchronize after. A gap can be the number of a deleted door on an issued drawing, so gaps stay open unless the user ticks the box.
 
+## Views on a sheet: `--kind place`
+
+The script holds the choices: which kinds, the order, the gap and the layout. A layout is a function `(sizes, area, obstacles, gap)` that returns `(left, bottom)` or `None` for each size, in feet of sheet space; `dbsheet.arrange` makes rows. The user drags the free area because a title block's outline includes its title strip. For a tool that changes scales or works on many sheets, open `references/views-and-sheets.md`.
+
 ## Reports: `dbreport.show(title, checks)`
 
 A check is `(title, column names, function)`. The function returns rows of text or numbers, with an `ElementId`, a list of them or `None` last; `(number, rows)` when the number found is not the number of rows. Common ones: in-place families are `DB.Family` with `IsInPlace` (link the placed `DB.FamilyInstance` ids: a family itself cannot be shown); CAD files are `DB.ImportInstance`, imported when not `IsLinked`; empty parameters come from a category collector with `WhereElementIsNotElementType()`. A view that is not on a sheet is not always unused: say so.
+
+## The same in C#: `new Job<T>(title, items) { ... }.Run(commandData)`
+
+`RenameCommand.cs` in the C# starter is a complete example. The properties are the arguments above: `Plan`, `Write`, `Old`, `Name`, `Inputs`, `Choose`, `Detail`, `Unique`, `Everyone`, `Noun`, `Plural`, `Verb`, `Done`, `Traps`, `Note`. `Plan = (items, values) => ...` returns `Entry.Change(text)`, `Entry.Same` or `Entry.Skip(reason)` for each item; `values.Text(key)`, `values.On(key)`, `values.Choice(key)`; `throw new ProblemException("Type a whole number.")` for a bad input. `Write` returns false when Revit refused. `JobRules.BadName(text)` is the name check, `Tools.Targets(...)` the scope question. Inputs are `TextInput`, `CheckInput` and `ChoiceInput`.
 
 ## Verify (3 minutes, on a copy of a model)
 

@@ -141,8 +141,11 @@ class CSharpScreens(unittest.TestCase):
         import re
         import db_new_csharp
         code = (ASSETS.parent / "csharp" / "starter" / "Screens.cs").read_text(encoding="utf-8")
+        starter = ASSETS.parent / "csharp" / "starter"
+        job = (starter / "JobWindow.cs").read_text(encoding="utf-8")
         parts = dict(zip(("PickList", "Progress", "Results"), re.split(r"public static class (?:Progress|Results)\b", code)))
-        for name, source in (("PickList", "dbpick"), ("Progress", "dbprogress"), ("Results", "dbresult")):
+        parts["Job"], code = job, code + job
+        for name, source in (("PickList", "dbpick"), ("Progress", "dbprogress"), ("Results", "dbresult"), ("Job", "dbjob")):
             layout = db_new_csharp.csharp_layout((ASSETS / (source + ".xaml")).read_text(encoding="utf-8"))
             self.assertNotIn("Click=", layout)
             self.assertIn('"%s.xaml"' % name, parts[name])

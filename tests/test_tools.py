@@ -683,6 +683,7 @@ class CSharpStarter(unittest.TestCase):
             for name in ("DoorTools.csproj", "DoorTools.addin", "App.cs", "Compat.cs", "Tools.cs", "ReportCommand.cs",
                          "WriteCommand.cs", "PickCommand.cs", "ModelessCommand.cs", "Install.cmd",
                          "Theme.cs", "Theme.xaml", "Screens.cs", "Screens/PickList.xaml", "Screens/Progress.xaml", "Screens/Results.xaml",
+                         "Screens/Job.xaml", "Job.cs", "JobWindow.cs", "RenameCommand.cs",
                          "Properties/launchSettings.json", "Resources/icon32.png", "Resources/icon16.dark.png"):
                 self.assertTrue((project / name).is_file(), name)
             for path in project.rglob("*"):

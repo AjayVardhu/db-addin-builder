@@ -33,6 +33,8 @@ namespace DbStarter
                 "Lists doors with an empty Mark. Reads only; the model is not changed.");
             AddButton(panel, dll, "Write", "Set\nComments", typeof(WriteCommand),
                 "Sets Comments on the selected elements. One undo step. Reports what was skipped.");
+            AddButton(panel, dll, "Rename", "Rename\nViews", typeof(RenameCommand),
+                "Find and replace in the names of the views you tick, with a preview. One undo step.");
             AddButton(panel, dll, "Pick", "Pick\nWall", typeof(PickCommand),
                 "Asks you to pick a wall and reports its length in project units. Esc cancels.");
             AddButton(panel, dll, "Editor", "Comment\nEditor", typeof(ModelessCommand),

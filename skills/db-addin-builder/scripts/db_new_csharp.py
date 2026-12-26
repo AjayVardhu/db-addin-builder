@@ -15,6 +15,8 @@ Creates <out>/<Name>/ with one project that builds for Revit 2021 to 2027:
   PickCommand.cs         Esc handled           ModelessCommand.cs  window that stays open, external event
   Compat.cs, Tools.cs    year differences in one place; scope, worksharing, result report
   Theme.cs, Theme.xaml   light and dark look of the add-in's windows, following Revit
+  RenameCommand.cs       many items, one new value each: a complete tool in one call to Job.cs
+  Job.cs, JobWindow.cs   that engine: inputs, live preview, borrowing, progress, one undo step, result
   Screens.cs, Screens/   three ready windows: a searchable tick list, progress with Cancel, results
   Properties/launchSettings.json   F5 in Visual Studio starts Revit under the debugger
   Install.cmd            installs a packaged build for the current user (see the Package target)
@@ -131,7 +133,7 @@ def main(argv=None):
     shared = STARTER.parents[1] / "pyrevit"
     (project / "Theme.xaml").write_text((shared / "dbtheme.xaml").read_text(encoding="utf-8"), encoding="utf-8")
     (project / "Screens").mkdir()
-    for name, source in (("PickList", "dbpick"), ("Progress", "dbprogress"), ("Results", "dbresult")):
+    for name, source in (("PickList", "dbpick"), ("Progress", "dbprogress"), ("Results", "dbresult"), ("Job", "dbjob")):
         layout = csharp_layout((shared / (source + ".xaml")).read_text(encoding="utf-8"))
         (project / "Screens" / (name + ".xaml")).write_text(layout, encoding="utf-8")
 

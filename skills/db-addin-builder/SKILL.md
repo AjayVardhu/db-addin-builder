@@ -143,7 +143,7 @@ For a C# add-in:
 
 `python scripts/db_new_csharp.py --out <folder> --name "<Name>"`
 
-It creates one project that builds for Revit 2021 to 2027, with a new AddInId, ribbon buttons with light and dark icons, four commands that follow the cards (read only, write, pick, a window that stays open), a light and dark window theme, the same three ready windows (`Screens.cs`: `PickList.Choose`, `Progress.Run`, `Results.Show`), an installer and Visual Studio debug settings. Then edit `WriteCommand.cs` or `ReportCommand.cs` for the user's job. Build, install and debug steps: references/debugging.md.
+It creates one project that builds for Revit 2021 to 2027, with a new AddInId, ribbon buttons with light and dark icons, five commands (rename views, report, one fixed write, pick, a window that stays open), the light and dark theme, ready windows (`Screens.cs`: `PickList.Choose`, `Progress.Run`, `Results.Show`), an installer and Visual Studio debug settings. For many items with one new value each (rename, number, set, copy), change `RenameCommand.cs`: it is a complete tool in one call to `Job.cs`, the C# twin of the fast path (references/quick-build.md, last part). Otherwise start from `WriteCommand.cs` or `ReportCommand.cs`. Remove the commands the user did not ask for, with their `AddButton` lines in `App.cs`. Build, install and debug steps: references/debugging.md.
 
 ## 6. Finish honestly
 
