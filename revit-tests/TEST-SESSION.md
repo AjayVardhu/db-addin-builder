@@ -220,7 +220,7 @@ Expected: the 4 button icons change between dark rings and light rings without r
 
 ---
 
-## Part 3 - tools made with the skill (pyRevit, 0.9.0)
+## Part 3 - tools made with the skill (pyRevit, 0.10.0)
 
 Not run in Revit by anyone yet. Use a copy of a model. Each test stands alone, about 5 minutes; one is enough to help.
 

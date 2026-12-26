@@ -249,7 +249,7 @@ Checked with the C# compiler and stand-in classes shaped like the documented Rev
 - RevitUnit, the Nice3point templates and the MSI and bundle routes: from those projects' own documentation; not run or built here.
 - Safety check: `swallowed-error`, `viewport-unchecked` and `cropbox-size` each have tests for the fault and for correct code (`tests/test_tools.py`).
 
-### 26 Dec 2026 - rehearsal (not released yet)
+### 26 Dec 2026 - 0.10.0: rehearsal
 
 - `tests/test_rehearse.py`: each fault with the correct code beside it, and every pyRevit starter through every situation without an error. Outside Revit; nothing here was compared with a real Revit run yet.
 - It found a fault in this skill's own dialog and read starters: `.Name` on a room (fixed in 0.9.0).
@@ -259,7 +259,7 @@ Checked with the C# compiler and stand-in classes shaped like the documented Rev
 - Checked against Autodesk's documentation on 26 Dec 2026: a change outside a transaction raises, and so does a transaction started from a modeless dialog (Developer's Guide, Transactions); moving a pinned element raises `InvalidOperationException` (`ElementTransformUtils.MoveElement`); deleting one gives a warning (`Element.Pinned`); setting a read-only parameter raises (`Parameter.Set`). From users' reports on Autodesk's forum only: elements a colleague owns roll back the whole transaction without an error the script can catch; the scale is read-only under a view template. Not documented: what `Set` with the wrong type returns (the stand-in says False and notes it).
 - By hand, from documentation and pyRevit's source: `Commit()` refusing on others' elements, `forms.alert(exitscript=True)`, pyRevit's silent refused commit.
 
-### 26 Dec 2026 - API proof (not released yet)
+### 26 Dec 2026 - 0.10.0: API proof
 
 - `scripts/revit_api.xz`: read from the NuGet packages of RevitAPI.dll and RevitAPIUI.dll (2021.1.100, 2022.1.80, 2023.1.90, 2024.3.60, 2025.4.60, 2026.4.10, 2027.4.0). 2,783 types.
 - `db_api.py check` on pyRevit's `extensions` folder (commit e6d0114, 25 Dec 2026): 520 files, 9,446 uses proved, 4,504 not traced, 5 errors. All 5 are faults on reading the code: `LabelUtils.GetLabelForBuiltInParameter` given a BuiltInParameter, `DB.MEPHiddenLineSettings` (it is in `DB.Mechanical`), `ParameterElement.GetDataType`, and `.Name` read from a TextNoteType and from a Room. None was reproduced in Revit. A fault it misses would not show here.

@@ -89,7 +89,7 @@ def judge(run, normal, add):
     if run.problem is not None:
         clean = w.fail_at and not run.changed and not run.left_open
         add("WARN" if clean else "ERROR", "the script stops with an error at %s: %s: %s%s" % (
-            run.where, type(run.problem).__name__, run.problem, ". Everything is undone, and the user sees only a Python error" if clean else ""))
+            run.where, type(run.problem).__name__, str(run.problem).rstrip("."), ". Everything is undone, and the user sees only a Python error" if clean else ""))
     if run.left_open:
         add("ERROR", "the transaction '%s' is left open. Revit undoes it and shows the user a warning." % run.left_open[0])
     if run.problem is not None and run.changed and w.fail_at:
