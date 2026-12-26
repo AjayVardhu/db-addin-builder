@@ -77,8 +77,9 @@ class Faults(unittest.TestCase):
         self.clean("o = DB.Options(ComputeReferences=True)\n")
 
     def test_hidden_by_a_try(self):
-        trace = db_api.check_python(API, HEAD + "try:\n    DB.MEPHiddenLineSettings\nexcept Exception:\n    pass\n")
-        self.assertEqual([level for level, _l, _t in trace.found.values()], ["WARN"])
+        for how, level in (("Exception", "ERROR"), ("AttributeError", "WARN")):
+            trace = db_api.check_python(API, HEAD + "try:\n    DB.MEPHiddenLineSettings\nexcept %s:\n    pass\n" % how)
+            self.assertEqual([found[0] for found in trace.found.values()], [level])
 
     def test_selection_gives_elements(self):
         self.one("for e in revit.get_selection():\n    e.GetHostedDoorCount()\n", "GetHostedDoorCount")

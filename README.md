@@ -133,7 +133,7 @@ Plus pages for common jobs, architecture, UI/UX patterns, look, defaults and rev
 
 | Tool | What it does |
 |---|---|
-| `db_api.py` | Proves every Revit call in a script against the real Revit API of 2021 to 2027, and looks up any member with its years |
+| `db_api.py` | Compares the Revit calls in a script with the real Revit API of 2021 to 2027, counts what it cannot follow, and looks up any member with its years |
 | `db_rehearse.py` | Runs a whole pyRevit tool on a stand-in for Revit, in up to 13 situations, and compares what it did with what it told the user |
 | `db_check.py` | Finds the card faults in `.py`, `.cs`, `.csproj` and `.dyn` files |
 | `db_decode.py` | Explains 34 Revit, pyRevit and Visual Studio errors: cause, fix, card, source |
@@ -164,11 +164,11 @@ The next Revit 2024 session is written step by step in [revit-tests/TEST-SESSION
 
 **Revit testers are wanted for 2025, 2026 and 2027**, and for 2021 to 2023. Pick one card, run its Verify step on a copy of a model (most take 5 minutes) and send the [card test form](https://github.com/AjayVardhu/db-addin-builder/issues/new?template=card_test.yml). Each result goes into [TESTING.md](TESTING.md) under your name. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-**Roadmap:** 0.10 (this release) proves every Revit call against the real API and rehearses whole pyRevit tools outside Revit, with complete starters for the common tools; next, the rehearsal is compared with a real Revit by testers, and grows from what they find; 1.0 has every card run in Revit by at least one person, with each tester named. See the [changelog](CHANGELOG.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
+**Roadmap:** 0.10 (this release) compares a script's Revit calls with the real API and rehearses whole pyRevit tools outside Revit, with complete starters for the common tools; next, the rehearsal is compared with a real Revit by testers, and grows from what they find; 1.0 has every card run in Revit by at least one person, with each tester named. See the [changelog](CHANGELOG.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Security, license and scope
 
-The scripts read the files you name, and the generators write only to the folder you give them: no network calls, no telemetry. One script runs code: `db_rehearse.py` executes the pyRevit script you give it, on your computer, so use it on code you wrote or have read. The skill runs nothing inside Revit. Do not paste client names, models or contract details into an AI; see [SECURITY.md](SECURITY.md).
+The scripts read the files you name, and the generators write only to the folder you give them: no network calls, no telemetry. One script runs code: `db_rehearse.py` executes the pyRevit script you give it, on your computer (`db_finish.py` starts it before it packs), so use it on code you wrote or have read. The skill runs nothing inside Revit. Do not paste client names, models or contract details into an AI; see [SECURITY.md](SECURITY.md).
 
 [MIT](LICENSE). Built from public Autodesk and pyRevit documentation and the author's own experience, with no employer or client material.
 

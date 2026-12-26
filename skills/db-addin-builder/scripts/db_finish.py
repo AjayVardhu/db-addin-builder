@@ -32,7 +32,8 @@ def main(argv=None):
         print("Not packed: fix the errors above first.")
         return 1
     if db_api.check(db_api.Api(), [str(path) for path in found]):
-        print("Not packed: these calls stop the tool in Revit. Look up the right one: db_api.py <Type.Member>")
+        print("Not packed. ERROR: the call stops the tool in Revit; look up the right one with db_api.py <Type.Member>. "
+              "NOT CHECKED: write the named line in the form Python 2 and 3 share.")
         return 1
     buttons = [p for extension in found for p in extension.rglob("*.pushbutton/*script.py")]
     if rehearsal and buttons:

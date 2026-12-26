@@ -92,6 +92,9 @@ def judge(run, normal, add):
         bare = w.empty and not run.changed and not run.left_open
         add("WARN" if clean or bare else "ERROR", "the script stops with an error at %s: %s: %s%s" % (
             run.where, type(run.problem).__name__, str(run.problem).rstrip("."), ". Everything is undone, and the user sees only a Python error" if clean else ". Say in a sentence what the model lacks" if bare else ""))
+    python = [t for _k, t, _w in w.told if re.search(r"object has no attribute '\w+'|is not defined\b|unexpected keyword argument", t)]
+    if python and run.problem is None:
+        add("ERROR", "the script hides an error and shows it to the user: \"%s\"" % python[0][:140])
     for line, name, storage, given in w.ignored[:1]:
         add("ERROR", "line %d: Set(%s) on '%s', which stores %s. Set is for a value of the parameter's own type; Revit returns False, "
             "nothing changes, and the script does not look%s" % (line, given, name, storage, ". It then says: \"%s\"" % w.told[-1][1][:80] if w.told else ""))
@@ -286,7 +289,7 @@ def main(argv=None):
     errors = 0
     for path in found:
         if readable(path):
-            print("%s: ERROR this script could not be read, so nothing was rehearsed (%s)\n" % (path, readable(path)))
+            print("%s: NOT REHEARSED. It could not be read: Python 2 forms this tool does not know, or a syntax fault (%s)\n" % (path, readable(path)))
             errors += 1
             continue
         runs, stopped = rehearse(api, str(path), options)

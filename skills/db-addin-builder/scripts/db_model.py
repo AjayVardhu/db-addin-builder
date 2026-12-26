@@ -16,14 +16,17 @@ import importlib
 import importlib.abc
 import importlib.util
 import io
+import itertools
 import math
 import os
 import re
+import string
 import sys
 import tempfile
 import threading
 import types
 import uuid
+import warnings
 import xml.etree.ElementTree as xml
 
 import db_api
@@ -2392,6 +2395,33 @@ def old_order(value):
     return (0, 0) if value is None else (1, value) if isinstance(value, (int, float)) else (2, value) if isinstance(value, str) else (3, value)
 
 
+LOOP_NAMES = set()
+
+
+def old_message(one):
+    """error.message, which every exception has in Python 2."""
+    if isinstance(one, BaseException) and not hasattr(one, "message"):
+        return str(one)
+    return one.message
+
+
+# names that modules lost in Python 3; they are there while a script runs
+OLD_PARTS = {"itertools": dict(izip=zip, imap=map, ifilter=filter, izip_longest=itertools.zip_longest),
+             "sys": dict(maxint=2 ** 31 - 1),
+             "string": dict(zfill=lambda s, n: str(s).zfill(n), uppercase=string.ascii_uppercase, lowercase=string.ascii_lowercase, letters=string.ascii_letters,
+                            join=lambda items, sep=" ": sep.join(items), split=lambda s, *a: s.split(*a), replace=lambda s, *a: s.replace(*a),
+                            strip=lambda s: s.strip(), upper=lambda s: s.upper(), lower=lambda s: s.lower())}
+
+
+def old_parts(add):
+    for name, parts in OLD_PARTS.items():
+        for part, value in parts.items():
+            if add:
+                setattr(sys.modules[name], part, value)
+            elif hasattr(sys.modules[name], part):
+                delattr(sys.modules[name], part)
+
+
 def old_cmp(a, b):
     try:
         return (a > b) - (a < b)
@@ -2417,6 +2447,7 @@ def old_call(one, name, *args, **words):
             return args[0] in one
         return iter(getattr(one, name[4:])()) if name.startswith("iter") else list(getattr(one, name)())
     if name == "sort" and isinstance(one, list):
+        words.update(zip(("cmp", "key", "reverse"), args))
         one[:] = ordered(sorted, one, **words)
         return None
     if name == "next" and not hasattr(one, "next"):
@@ -2437,6 +2468,17 @@ class Old(ast.NodeTransformer):
         if not isinstance(node.op, ast.Div) or not self.divide:
             return node
         return ast.copy_location(ast.Call(ast.Name("db_division", ast.Load()), [node.left, node.right], []), node)
+
+    def visit_Attribute(self, node):
+        self.generic_visit(node)
+        if node.attr == "message" and isinstance(node.ctx, ast.Load):
+            return ast.copy_location(ast.Call(ast.Name("db_message", ast.Load()), [node.value], []), node)
+        return node
+
+    def visit_ListComp(self, node):                     # Python 2 keeps the variable of a list comprehension
+        self.generic_visit(node)
+        LOOP_NAMES.update(n.id for one in node.generators for n in ast.walk(one.target) if isinstance(n, ast.Name))
+        return node
 
     def visit_AugAssign(self, node):
         self.generic_visit(node)
@@ -2474,7 +2516,10 @@ def compiled(text, path):
     if not new:
         tree = Old(not re.search(r"(?m)^from __future__ import .*division", text)).visit(tree)
     tree = ast.fix_missing_locations(Ignored().visit(tree))
-    return compile(tree, path, "exec", dont_inherit=True), dict({} if new else OLD_NAMES, db_ignored=ignored)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        code = compile(tree, path, "exec", dont_inherit=True)
+    return code, dict({} if new else OLD_NAMES, db_ignored=ignored)
 
 
 def old_open(path, mode="r", *_more, **words):
@@ -2490,7 +2535,7 @@ def old_print(target, *values):
     print(*values, file=target)
 
 
-OLD_NAMES = {"db_division": division, "db_call": old_call, "db_print": old_print, "unicode": str, "basestring": str, "long": int, "xrange": range, "unichr": chr,
+OLD_NAMES = {"db_division": division, "db_call": old_call, "db_print": old_print, "db_message": old_message, "unicode": str, "basestring": str, "long": int, "xrange": range, "unichr": chr,
              "map": lambda *a: list(builtins.map(*a)), "filter": lambda *a: list(builtins.filter(*a)), "zip": lambda *a: list(builtins.zip(*a)),
              "range": lambda *a: list(builtins.range(*a)), "reduce": functools.reduce, "raw_input": lambda *a: "", "open": old_open, "file": old_open,
              "cmp": old_cmp, "sorted": lambda items, cmp=None, **k: ordered(sorted, items, **(dict(k, cmp=cmp) if cmp else k)),
@@ -2500,7 +2545,7 @@ OLD_MODULES = {"StringIO": "io", "cStringIO": "io", "ConfigParser": "configparse
                "urlparse": "urllib.parse", "httplib": "http.client", "HTMLParser": "html.parser", "__builtin__": "builtins"}
 # errors that come from Python 3 or from a missing module, not from the script
 NOT_ITS_FAULT = re.compile(r"No module named|cannot import name|'(dict|str|list|bytes|set|tuple|int|float|dict_\w+|generator|module)' object has no attribute"
-                           r"|not supported between instances|bytes-like object|not bytes|to str|not str\b|is not an iterator|dictionary changed size"
+                           r"|not supported between instances|bytes-like object|not bytes|not \"bytes\"|is not an iterator|dictionary changed size"
                            r"|Soft\b|codec can't|SimpleNamespace|NetEnum|NetList|NetSet|'pyRevit |module '(?!pyrevit|Autodesk)[\w.]+' has no")
 
 
@@ -2633,6 +2678,7 @@ def play(this_world, path, rounds=1):
         clock.daemon = True
         clock.start()
         kept_cache, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+        old_parts(True)
         try:
             for _round in range(rounds):
                 for name in list(sys.modules):
@@ -2665,12 +2711,14 @@ def play(this_world, path, rounds=1):
             problem = NotRehearsed("an end: it was still running after %d seconds" % LIMIT).with_traceback(error.__traceback__)
         except Exception as error:
             problem = error
-            if NOT_ITS_FAULT.search(str(error)):
-                problem = NotRehearsed("a Python 2, .NET or module feature: %s" % error).with_traceback(error.__traceback__)
+            lost = re.match(r"name '(\w+)' is not defined", str(error))
+            if NOT_ITS_FAULT.search(str(error)) or lost and lost.group(1) in LOOP_NAMES:
+                problem = NotRehearsed("something that is Python 2, .NET or a module here, or a fault in the script: %s" % error).with_traceback(error.__traceback__)
         finally:
             clock.cancel()
             guarded = None
             tempfile.tempdir, sys.dont_write_bytecode = kept_temp, kept_cache
+            old_parts(False)
             sys.stdout, sys.stderr = kept_out
             sys.meta_path.remove(finder)
             for name in list(sys.modules):

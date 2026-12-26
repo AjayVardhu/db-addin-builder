@@ -222,6 +222,21 @@ class OutsideReview(unittest.TestCase):
         runs, _stopped = rehearse(DOORS + FREE + "p = forms.ask_for_string(prompt='Prefix')\nwith revit.Transaction('x'):\n    doors[0].get_Parameter(MARK).Set('{}1'.format(p))\n")
         self.assertTrue([t for t in errors(runs) if "wrote 'None1'" in t], errors(runs))
 
+    def test_second_look(self):
+        said = self.clean("import itertools, string, sys\nfrom itertools import izip\nd = {'a': 2, 'b': 3}\nprint sorted(d.items(), key=lambda (k, v): (-v, k))[0][0]\n"
+                          "print `1`, string.zfill('7', 3), sys.maxint > 0, list(izip([1], [2]))\nexec 'z = 3'\nprint z\n"
+                          "try:\n    raise ValueError('bad')\nexcept Exception as ex:\n    print ex.message\nm = [3, 1]\nm.sort(lambda a, b: cmp(a, b))\nprint m\n"
+                          "print map(lambda (a, b), c=1: a + b + c, [(1, 2)])\n")
+        self.assertEqual(said, ["b", "1 007 True [(1, 2)]", "3", "bad", "[1, 3]", "[4]"])
+        self.assertFalse(hasattr(sys, "maxint"))
+        self.assertIsNotNone(rehearse("n = [i for i in range(3)]\nprint i\n")[1])
+        self.assertTrue(errors(rehearse("print 'Door ' + 5\n")[0]))
+
+    def test_an_error_the_script_hides(self):
+        runs, _stopped = rehearse("w = DB.FilteredElementCollector(doc).OfClass(DB.Wall).FirstElement()\ntry:\n    w.GetFinishFaces()\n"
+                                  "except Exception as ex:\n    forms.alert('Could not finish: {}'.format(ex))\n")
+        self.assertIn("hides an error", errors(runs)[0])
+
     def test_real_numbers(self):
         said = self.clean("print(len([e for e in DB.FilteredElementCollector(doc).WhereElementIsNotElementType() if e.Category and e.Category.Id.IntegerValue == -2000023]))\n")
         self.assertEqual(said, ["12"])

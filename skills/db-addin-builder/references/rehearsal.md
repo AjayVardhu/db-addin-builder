@@ -35,8 +35,8 @@ The model has 12 doors (empty, duplicate and "None" Marks; one each in a group, 
 
 ## Limits
 
-- pyRevit scripts only. It knows parameters, names, types, views, sheets, viewports, selection, deleting and moving best. Tags, dimensions, filters, schedules, floors, geometry, families and exports end in "not rehearsed".
-- It runs on Python 3 and translates the usual Python 2 forms. What it cannot translate is "not rehearsed", never an error of your script.
+- pyRevit scripts only. It knows parameters, names, types, views, sheets, viewports, selection, deleting and moving best. Tags, dimensions, colour overrides, changing the type of a wall, `SetValueString`, revisions, filters, schedules, floors, geometry, families and exports end in "not rehearsed".
+- It runs on Python 3 and translates the usual Python 2 forms. What it cannot translate ends in "not rehearsed", with the line.
 - A window that stays open is played too: its clicks come outside Revit's turn, so a transaction started there fails as in Revit, and an `ExternalEvent` runs after the click. One click on the main button, then the window is closed.
 - Windows from XAML: names, texts, ticks, lists and handlers work; the drawing does not. The main button needs `IsDefault="True"`.
 - A small model says nothing about speed.

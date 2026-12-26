@@ -19,7 +19,7 @@ Rule cards for the faults that general coding knowledge misses in Revit, and rea
 
 1. `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind <kind> --tooltip "<one sentence>"` creates a complete tool and prints its script, what to tell the user, and the check for Revit.
 2. Change only what the request needs in that `script.py`. The printed texts describe the starter: when the tool makes something else (levels, not sheets), change them too. If the script does not show how, read references/quick-build.md, nothing else.
-3. `python scripts/db_finish.py <folder>` runs the safety check, proves every Revit call against the real API, rehearses the tool on a stand-in model, makes the zip and prints the install steps for the user.
+3. `python scripts/db_finish.py <folder>` runs the safety check, compares the Revit calls with the real API, rehearses the tool on a stand-in model, makes the zip and prints the install steps for the user.
 4. Send a short message: the zip, those steps, the choices you made, the check for Revit, and that it has not been run in Revit yet.
 
 If one open point changes the result (the order of numbering, for example), ask that one question first. When nobody can answer, keep the starter's default and say so. For these jobs skip everything below.
@@ -125,7 +125,7 @@ Then write the target line from references/ask-first.md, every assumption marked
 Every piece of Revit code you write or review goes through the safety check first. It finds the card faults in a second and does not forget a rule.
 
 - **You can run code:** `python scripts/db_check.py <file or folder>`. It reads `.py`, `.cs`, `.csproj` and Dynamo `.dyn` files. For code that exists only in the chat (pasted, or shown from an online repository), save it to a file first, or pipe it: `python scripts/db_check.py - --lang pyrevit`. Languages: `pyrevit`, `pyrevit-cpython`, `dynamo`, `cs`.
-- **Then prove the Revit calls:** `python scripts/db_api.py check <file or folder> --years 2024-2026`. pyRevit code is never compiled, so an invented member shows up only when the user clicks. This follows the type of each variable and compares every call with the real `RevitAPI.dll` of 2021 to 2027: members, arguments, read-only and write-only properties, imports, years. What it could not trace it counts; check those by reading. For C# it checks the names only; the build does the rest.
+- **Then prove the Revit calls:** `python scripts/db_api.py check <file or folder> --years 2024-2026`. pyRevit code is never compiled, so an invented member shows up only when the user clicks. This follows the type of each variable and compares every call it can follow with the real `RevitAPI.dll` of 2021 to 2027: members, arguments, read-only and write-only properties, imports, years. What it could not trace it counts; check those by reading. For C# it checks the names only; the build does the rest.
 - **Then rehearse a pyRevit tool that writes:** `python scripts/db_rehearse.py <script.py>`. It runs the whole script on a small stand-in model with doors in groups, demolished ones, a colleague's elements, an issued sheet and more, and again when Revit refuses the change, when an error comes halfway and when the user backs out of each dialog. It reports what changed, how many Undo entries, and whether the tool told the user the truth. Give the inputs it needs with `--type "Prefix=A-"`, `--param "Fire Zone=1"`, `--view A103`, `--file list.xlsx`. "NOT REHEARSED" means the stand-in lacks that member: read that part yourself. It runs the script, so use it on code you wrote or have read. See references/rehearsal.md when a finding needs explaining.
 - **You cannot run code:** read the code against references/safety-check.md yourself, and say the check was done by reading.
 
@@ -5033,8 +5033,8 @@ The model has 12 doors (empty, duplicate and "None" Marks; one each in a group, 
 
 ## Limits
 
-- pyRevit scripts only. It knows parameters, names, types, views, sheets, viewports, selection, deleting and moving best. Tags, dimensions, filters, schedules, floors, geometry, families and exports end in "not rehearsed".
-- It runs on Python 3 and translates the usual Python 2 forms. What it cannot translate is "not rehearsed", never an error of your script.
+- pyRevit scripts only. It knows parameters, names, types, views, sheets, viewports, selection, deleting and moving best. Tags, dimensions, colour overrides, changing the type of a wall, `SetValueString`, revisions, filters, schedules, floors, geometry, families and exports end in "not rehearsed".
+- It runs on Python 3 and translates the usual Python 2 forms. What it cannot translate ends in "not rehearsed", with the line.
 - A window that stays open is played too: its clicks come outside Revit's turn, so a transaction started there fails as in Revit, and an `ExternalEvent` runs after the click. One click on the main button, then the window is closed.
 - Windows from XAML: names, texts, ticks, lists and handlers work; the drawing does not. The main button needs `IsDefault="True"`.
 - A small model says nothing about speed.

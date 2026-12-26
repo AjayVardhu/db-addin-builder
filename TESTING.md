@@ -251,7 +251,7 @@ Checked with the C# compiler and stand-in classes shaped like the documented Rev
 
 ### 26 Dec 2026 - 0.10.0: outside review
 
-A fresh reviewer (Claude Opus, no earlier context) wrote about 60 scripts and tried to break both tools. Verdict: do not publish as it was. 25 findings, among them: `from Autodesk.Revit.DB import *` failed in 2024 to 2027, "pick until Esc" never ended, ordinary Python 2 forms were called errors, and a number set into a text parameter was missed. All were fixed the same day; `OutsideReview` in `tests/test_rehearse.py` and new cases in `tests/test_api.py` keep them fixed. The reviewer's scripts were run again afterwards: no false error of the kinds it listed.
+A fresh reviewer (Claude Opus, no earlier context) wrote about 60 scripts and tried to break both tools. Verdict: do not publish as it was. 25 findings, among them: `from Autodesk.Revit.DB import *` failed in 2024 to 2027, "pick until Esc" never ended, ordinary Python 2 forms were called errors, and a number set into a text parameter was missed. A second look at the fixes found twelve more points, the most serious an invented member under `except Exception` that was packed as proved. All were worked on the same day; `OutsideReview` in `tests/test_rehearse.py` and new cases in `tests/test_api.py` keep them fixed. The reviewer's 130 scripts were run again after the last change. New Python 2 forms can still turn up; they end in "not checked" or "not rehearsed".
 
 ### 26 Dec 2026 - 0.10.0: rehearsal
 
@@ -266,8 +266,8 @@ A fresh reviewer (Claude Opus, no earlier context) wrote about 60 scripts and tr
 ### 26 Dec 2026 - 0.10.0: API proof
 
 - `scripts/revit_api.xz`: read from the NuGet packages of RevitAPI.dll and RevitAPIUI.dll (2021.1.100, 2022.1.80, 2023.1.90, 2024.3.60, 2025.4.60, 2026.4.10, 2027.4.0). 2,783 types.
-- `db_api.py check` on pyRevit's `extensions` folder (commit e6d0114, 25 Dec 2026): 520 files, 9,620 uses proved, 8,211 not traced (many of them Windows and .NET names), 2 errors and 2 warnings. On two public extension collections (169 files): 6,202 proved, 2,686 not traced, 8 errors. All 12 are calls that cannot work on reading the code; two sit inside a `try` that hides them. None was reproduced in Revit.
-- An earlier count of 12 held one wrong finding (`room.Name` inside a correct fallback). The outside review found the rule, and it was changed before these numbers.
+- `db_api.py check` on pyRevit's `extensions` folder (commit e6d0114, 25 Dec 2026): 520 files, 9,620 uses proved, 8,211 not traced (many of them Windows and .NET names), 3 errors and 2 warnings; one warning is a fallback the author handles and is not counted. On two public extension collections (169 files): 6,202 proved, 2,686 not traced, 8 errors. All 12 are calls that cannot work on reading the code; some sit inside a `try` that hides them. None was reproduced in Revit.
+- An earlier count held that handled fallback as a fault. The outside review found the rule, and it was changed before these numbers.
 - On the saved benchmark answers, with and without the skill, it found no invented member: a strong assistant rarely invents one on common requests. How much it helps on unusual ones is not measured.
 - That a Python list is refused for `ICollection` and accepted for `IList` is read in IronPython 2.7's source (`ConversionBinder.cs`).
 - C#: only `Type.Member` names. `tests/test_api.py` has each fault and the correct code beside it.

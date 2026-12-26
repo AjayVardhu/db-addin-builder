@@ -24,6 +24,7 @@ import lzma
 import re
 import sys
 import tokenize
+import warnings
 from pathlib import Path
 
 DB = "Autodesk.Revit.DB."
@@ -250,7 +251,7 @@ class Tracer(ast.NodeVisitor):
         self.api, self.tree, self.wanted, self.ironpython = api, tree, years, ironpython
         self.found, self.proved, self.lost, self.fits, self.limits = {}, set(), set(), api.all, {}
         self.env, self.scopes, self.returns, self.arguments, self.loose = {}, [], {}, {}, set()
-        self.now, self.guarded, self.excused, self.report = api.all, 0, 0, False
+        self.now, self.guarded, self.excused, self.renamed, self.tried, self.report = api.all, 0, 0, 0, 0, False
         self.strangers = {}
         self.free = {}
         self.stars, self.result = set(), None
@@ -316,6 +317,7 @@ class Tracer(ast.NodeVisitor):
             self.seen_arguments, self.arguments = self.arguments, {}
             self.env = {"__revit__": ("obj", UI + "UIApplication")}
             self.scopes, self.now, self.guarded, self.excused = [], self.api.all, 0, 0
+            self.renamed = self.tried = 0
             self.body(self.tree.body)
             top = dict(self.env)
             for node in list(self.functions):
@@ -336,7 +338,7 @@ class Tracer(ast.NodeVisitor):
             if extra is not None:
                 self.env[extra.arg] = None
         self.result = []
-        self.now, self.guarded, self.excused = self.api.all, 0, 0
+        self.now, self.guarded, self.excused, self.renamed, self.tried = self.api.all, 0, 0, 0, 0
         cls = getattr(node, "db_class", None)
         self.me = (names[0], cls) if cls is not None and names else None
         self.body(node.body)
@@ -509,15 +511,19 @@ class Tracer(ast.NodeVisitor):
 
     def visit_Try(self, node):
         before = dict(self.env)
-        def catches(handler):
-            names = ast.dump(handler.type) if handler.type else "Exception"
-            return "'AttributeError'" in names or "'Exception'" in names or names == "Exception"
-        excused = any(catches(h) for h in node.handlers)
+        # except AttributeError: the script expects that the member may be missing. A broad except only hides it,
+        # unless it is the known way around a .Name that cannot be read.
+        excused = any(h.type is not None and "'AttributeError'" in ast.dump(h.type) for h in node.handlers)
+        renamed = excused or any(re.search(r"'(GetValue|__get__|name_of|ROOM_NAME|SYMBOL_NAME_PARAM|ALL_MODEL_TYPE_NAME)'", ast.dump(h)) for h in node.handlers)
         self.excused += excused
+        self.renamed += renamed
+        self.tried += bool(node.handlers)
         self.guarded += bool(node.handlers)         # "try the new call, except use the old one"
         self.body(node.body)
         self.body(node.orelse)
         self.excused -= excused
+        self.renamed -= renamed
+        self.tried -= bool(node.handlers)
         done = self.env
         for handler in node.handlers:
             self.env = self.merge(before, done)
@@ -778,8 +784,8 @@ class Tracer(ast.NodeVisitor):
                 return ("index", found)
             if check and all(m.access == "w" for m in found):
                 room = name == "Name" and DB + "SpatialElement" in self.api.above(kind)
-                if not self.excused:
-                    self.say(node, "ERROR", "%s.%s cannot be read: %s declares it write only, so Python stops with "
+                if not self.excused and not self.renamed:
+                    self.say(node, "WARN" if self.tried else "ERROR", "%s.%s cannot be read: %s declares it write only, so Python stops with "
                              "'AttributeError: %s'. Use %s." % (
                                  short(kind), name, short(first.owner), name,
                                  "get_Parameter(DB.BuiltInParameter.ROOM_NAME).AsString(); DB.Element.Name.GetValue(...) gives name and number"
@@ -807,7 +813,7 @@ class Tracer(ast.NodeVisitor):
                 hint += " It exists on %s%s." % (", ".join(owners[:3]), " and others" if len(owners) > 3 else "")
         what = "%s has no value %s" if api.kind(kind) == "enum" else "%s has no member %s"
         self.say(node, "WARN" if self.excused else "ERROR", (what + " in any Revit year from %d to %d.%s%s") % (
-            short(kind), name, api.years[0], api.years[-1], hint, " The code around it hides this: that part never works." if self.excused else ""))
+            short(kind), name, api.years[0], api.years[-1], hint, " The except around it always runs." if self.excused else ""))
 
     def set_member(self, node, owner, value):
         if not owner or owner[0] != "obj" or not self.api.known(owner[1]):
@@ -1334,6 +1340,49 @@ STRINGS = re.compile(r"(#[^\n]*)|(?<!\w)([uUrRbB]{0,2})(\"\"\"(?:\\.|[^\\])*?\"\
                      r"|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*')", re.S)
 
 
+def old_lambda(text):
+    """lambda (k, v): body   ->   lambda db_p0: (lambda k, v: body)(*(list(db_p0)))"""
+    skip = [m.span() for m in STRINGS.finditer(text)]
+
+    def walk(at, stops):
+        """The position of the first of these characters outside brackets and strings."""
+        depth = 0
+        while at < len(text):
+            inside = next((end for start, end in skip if start <= at < end), None)
+            if inside:
+                at = inside
+                continue
+            if depth == 0 and text[at] in stops:
+                return at
+            depth += (text[at] in "([{") - (text[at] in ")]}")
+            if depth < 0:
+                return at
+            at += 1
+        return at
+    found = [m for m in re.finditer(r"\blambda\s*(?=[^:\n]*\()", text) if not any(a <= m.start() < b for a, b in skip)]
+    for match in reversed(found):
+        colon = walk(match.end(), ":")
+        given, names, parts, start = [], [], [], match.end()
+        while start < colon:
+            end = min(walk(start, ","), colon)
+            parts.append(text[start:end].strip())
+            start = end + 1
+        if not any(re.match(r"\([\w\s,]+\)$", one) for one in parts):
+            continue
+        for n, one in enumerate(parts):
+            if one.startswith("("):
+                names.append("db_p%d" % n)
+                given.append((one.strip("() ,"), "list(db_p%d)" % n))
+            else:
+                names.append(one)
+                given.append((one.split("=")[0].strip(), "[%s]" % one.split("=")[0].strip()))
+        end = walk(colon + 1, ",\n")
+        text = "%slambda %s: (lambda %s:%s)(*(%s))%s" % (text[:match.start()], ", ".join(names), ", ".join(g[0] for g in given),
+                                                        text[colon + 1:end], " + ".join(g[1] for g in given), text[end:])
+        skip = [m.span() for m in STRINGS.finditer(text)]
+    return text
+
+
 def old_text(text):
     """Forms that are valid in Python 2 and stop Python 3 from reading the file."""
     parts, last = [], 0
@@ -1341,6 +1390,7 @@ def old_text(text):
         code = text[last:match.start()] if match else text[last:]
         code = re.sub(r"(?m)^(\s*except\s+[^:\n]+?)\s*,\s*(\w+)\s*:", r"\1 as \2:", code)
         code = code.replace("<>", "!=")
+        code = re.sub(r"`([^`\n]+)`", r"repr(\1)", code)
         code = re.sub(r"\b(0[xX][0-9a-fA-F]+|\d+)[lL]\b", r"\1", code)
         code = re.sub(r"(?<![\w.])0+([0-7]+)\b(?![.\w])", lambda m: "0o" + m.group(1) if m.group(1).strip("0") else "0", code)
         code = re.sub(r"(?<=\w)\.None\b", ".None_db", code)         # RevisionNumberType.None is valid in IronPython 2.7
@@ -1356,7 +1406,7 @@ def old_text(text):
             last = match.end()
     text = "".join(parts)
     text = re.sub(r"(?m)^(\s*raise\s+[\w.]+)\s*,\s*([^\n]+)$", r"\1(\2)", text)
-    text = re.sub(r"lambda\s*\(([\w\s,]+)\)\s*:\s*([^\n()]*(?:\([^\n()]*\)[^\n()]*)*)", r"lambda db_pair: (lambda \1: \2)(*db_pair)", text)
+    text = old_lambda(text)
     return "\n".join(re.match(r"[ \t]*", line).group().expandtabs(8) + line.lstrip(" \t") for line in text.split("\n"))
 
 
@@ -1368,7 +1418,7 @@ def old_print(text):
         return text
     lines, edits, first = text.split("\n"), [], True
     for i, token in enumerate(tokens):
-        if first and token.type == tokenize.NAME and token.string == "print":
+        if first and token.type == tokenize.NAME and token.string in ("print", "exec"):
             depth, end, closed = 0, None, None
             for k in range(i + 1, len(tokens)):
                 other = tokens[k]
@@ -1391,6 +1441,9 @@ def old_print(text):
         else:
             first = False
     for (row, col), (row2, col2), to_file in reversed(edits):
+        if lines[row - 1][:col].endswith("exec") and row == row2:       # exec code in names
+            lines[row - 1] = lines[row - 1][:col] + re.sub(r"\s+in\s+", ", ", lines[row - 1][col:col2]) + lines[row - 1][col2:]
+            col2 = len(lines[row - 1]) if col2 >= len(lines[row - 1]) else col2
         lines[row2 - 1] = lines[row2 - 1][:col2] + ")" + lines[row2 - 1][col2:]
         rest = lines[row - 1][col:]
         if to_file:
@@ -1408,6 +1461,12 @@ def python_3(text):
 def python_tree(text):
     """The syntax tree of a script. IronPython 2.7 code gets its old forms rewritten first."""
     text = text.replace("\r\n", "\n").lstrip("\ufeff")
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")             # "invalid escape sequence" is not news about a Revit tool
+        return python_tree_of(text)
+
+
+def python_tree_of(text):
     if python_3(text):
         return ast.parse(text)
     new_print = re.search(r"(?m)^from __future__ import [^\n]*print_function", text)
@@ -1593,7 +1652,7 @@ def check(api, paths, years=None):
                 try:
                     trace = check_python(api, text, years)
                 except Exception as error:          # one odd file must not stop the others
-                    print("%s: ERROR this file could not be read, so nothing in it is proved (%s)" % (name, error))
+                    print("%s: NOT CHECKED. It could not be read: Python 2 forms this check does not know, or a syntax fault (%s)" % (name, error))
                     errors, unread = errors + 1, unread + 1
                     continue
                 strangers += ["%s (%s:%d)" % (n, Path(name.split(" [")[0]).name, line) for n, line in trace.strangers.items()]
