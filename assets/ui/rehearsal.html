@@ -11,7 +11,7 @@ p.sub{font-size:27px;color:#9FB3AB;margin:20px 0 34px}
 .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:end;font-size:22px;color:#9FB3AB}.foot b{color:#fff;font-size:28px;font-weight:650}
 </style></head><body>
 <h1>The tool says 12 doors numbered.<br><em>Revit kept 0.</em></h1>
-<p class="sub">Found before anyone opened Revit.</p>
+<p class="sub">Found in a rehearsal, before anyone opened Revit.</p>
 <p class="label">A typical first script</p>
 <div class="box code"><b>with</b> revit.Transaction("Number doors"):<br>&nbsp;&nbsp;&nbsp;&nbsp;<b>for</b> i, d <b>in</b> enumerate(doors):<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;d.get_Parameter(MARK).Set(prefix + str(i + 1))<br>forms.alert("{} doors numbered".format(count))</div>
 <p class="label" style="margin-top:28px">The rehearsal</p>
