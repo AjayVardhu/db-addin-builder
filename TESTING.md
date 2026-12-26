@@ -249,6 +249,29 @@ Checked with the C# compiler and stand-in classes shaped like the documented Rev
 - RevitUnit, the Nice3point templates and the MSI and bundle routes: from those projects' own documentation; not run or built here.
 - Safety check: `swallowed-error`, `viewport-unchecked` and `cropbox-size` each have tests for the fault and for correct code (`tests/test_tools.py`).
 
+### 26 Dec 2026 - 0.10.0: outside review
+
+A fresh reviewer (Claude Opus, no earlier context) wrote about 60 scripts and tried to break both tools. Verdict: do not publish as it was. 25 findings, among them: `from Autodesk.Revit.DB import *` failed in 2024 to 2027, "pick until Esc" never ended, ordinary Python 2 forms were called errors, and a number set into a text parameter was missed. A second look at the fixes found twelve more points, the most serious an invented member under `except Exception` that was packed as proved. All were worked on the same day; `OutsideReview` in `tests/test_rehearse.py` and new cases in `tests/test_api.py` keep them fixed. The reviewer's 130 scripts were run again after the last change. New Python 2 forms can still turn up; they end in "not checked" or "not rehearsed".
+
+### 26 Dec 2026 - 0.10.0: rehearsal
+
+- `tests/test_rehearse.py`: each fault with the correct code beside it, and every pyRevit starter through every situation without an error. Outside Revit; nothing here was compared with a real Revit run yet.
+- It found a fault in this skill's own dialog and read starters: `.Name` on a room (fixed in 0.9.0).
+- On the saved benchmark answers (pyRevit tasks only): 2 answers without the skill report deleted sheets or templates that Revit did not delete, none with the skill. Several tasks end before a change because the small model has nothing for them, so this is not a score.
+- Floating windows are played with their `ExternalEvent`: the modeless starter and the two saved benchmark answers for that task run to the end. This found that the floating window and the docked panel did not check for elements changed in central (fixed).
+- `revit-tests/compare_script.py` asks 28 questions about the assumptions; all 28 give the expected answer in the stand-in. Nobody has run it in a real Revit yet; testers are welcome (test T0).
+- Checked against Autodesk's documentation on 26 Dec 2026: a change outside a transaction raises, and so does a transaction started from a modeless dialog (Developer's Guide, Transactions); moving a pinned element raises `InvalidOperationException` (`ElementTransformUtils.MoveElement`); deleting one gives a warning (`Element.Pinned`); setting a read-only parameter raises (`Parameter.Set`). From users' reports on Autodesk's forum only: elements a colleague owns roll back the whole transaction without an error the script can catch; the scale is read-only under a view template. Not documented: what `Set` with the wrong type returns (the stand-in says False and notes it).
+- By hand, from documentation and pyRevit's source: `Commit()` refusing on others' elements, `forms.alert(exitscript=True)`, pyRevit's silent refused commit.
+
+### 26 Dec 2026 - 0.10.0: API proof
+
+- `scripts/revit_api.xz`: read from the NuGet packages of RevitAPI.dll and RevitAPIUI.dll (2021.1.100, 2022.1.80, 2023.1.90, 2024.3.60, 2025.4.60, 2026.4.10, 2027.4.0). 2,783 types.
+- `db_api.py check` on pyRevit's `extensions` folder (commit e6d0114, 25 Dec 2026): 520 files, 9,620 uses proved, 8,211 not traced (many of them Windows and .NET names), 3 errors and 2 warnings; one warning is a fallback the author handles and is not counted. On two public extension collections (169 files): 6,202 proved, 2,686 not traced, 8 errors. All 12 are calls that cannot work on reading the code; some sit inside a `try` that hides them. None was reproduced in Revit.
+- An earlier count held that handled fallback as a fault. The outside review found the rule, and it was changed before these numbers.
+- On the saved benchmark answers, with and without the skill, it found no invented member: a strong assistant rarely invents one on common requests. How much it helps on unusual ones is not measured.
+- That a Python list is refused for `ICollection` and accepted for `IList` is read in IronPython 2.7's source (`ConversionBinder.cs`).
+- C#: only `Type.Member` names. `tests/test_api.py` has each fault and the correct code beside it.
+
 ### 24 Dec 2026 - 0.8.1: the window theme
 
 - `dbtheme.apply` and the four windows run in IronPython 2.7.12 with real WPF on GitHub (Windows), outside Revit (`tests/ipy_windows.py`): the theme loads and is not added twice, the preview shows Python rows, headings stand above their columns, no button is cut off at the smallest size. Drawn in light and dark; the pictures are the `ui-screenshots` download of each Checks run and were looked at once by eye.

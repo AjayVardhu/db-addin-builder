@@ -20,7 +20,7 @@ Rule cards for the faults that general coding knowledge misses in Revit, and rea
 
 1. `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind <kind> --tooltip "<one sentence>"` creates a complete tool and prints its script, what to tell the user, and the check for Revit.
 2. Change only what the request needs in that `script.py`. The printed texts describe the starter: when the tool makes something else (levels, not sheets), change them too. If the script does not show how, read references/quick-build.md, nothing else.
-3. `python scripts/db_finish.py <folder>` runs the safety check, makes the zip and prints the install steps for the user.
+3. `python scripts/db_finish.py <folder>` runs the safety check, compares the Revit calls with the real API, rehearses the tool on a stand-in model, makes the zip and prints the install steps for the user.
 4. Send a short message: the zip, those steps, the choices you made, the check for Revit, and that it has not been run in Revit yet.
 
 If one open point changes the result (the order of numbering, for example), ask that one question first. When nobody can answer, keep the starter's default and say so. For these jobs skip everything below.
@@ -102,6 +102,7 @@ Then write the target line from references/ask-first.md, every assumption marked
 | A window that should look modern or professional, looks old, or is unreadable in Revit's dark theme; colours, spacing, states | references/ux-look.md |
 | Judging or improving the UI/UX of a dialog, window, message or ribbon button | references/ux-review.md |
 | Deciding whether and how to build a tool, or checking a plan | references/plan-review.md |
+| What a finding of the rehearsal means, or a tool the rehearsal cannot finish | references/rehearsal.md |
 | A fact that depends on the user's model or Revit year, an assistant connected to Revit (MCP), or running a script in the open model | references/live-model.md |
 | Being stuck, a second opinion, or handing the work to someone else | references/verify-and-resume.md |
 
@@ -116,7 +117,7 @@ Then write the target line from references/ask-first.md, every assumption marked
 7. Error text names the elements and the next action. Never show a raw exception to the user.
 8. Keep target IDs tied to the intended open document and re-fetch elements; do not keep `Element` objects between user actions. Before writing, recheck the approved target and relevant current values.
 9. Write code that works in every supported Revit year. Where years differ (element id numbers, theme, data types), put the difference in one compatibility helper and call that everywhere.
-10. Do not invent API members, version numbers or facts about the user's setup. If unsure a member exists in the target Revit or pyRevit version, check it in the user's Revit (references/live-model.md) or say so and give the user a one-line check. A fact you did not read in the project, hear from the user or find in these pages is an assumption: label it.
+10. Do not invent API members, version numbers or facts about the user's setup. Look a Revit member up before using one you are not sure of: `python scripts/db_api.py Viewport.LabelOffset` gives the signature and the years, `db_api.py find label offset` searches. It answers faster than the web, and for every year. For pyRevit members, check the user's version (references/live-model.md) or say so and give a one-line check. A fact you did not read in the project, hear from the user or find in these pages is an assumption: label it.
 11. Revit translates the names of its own parameters. Get them by `BuiltInParameter` (C# `get_Parameter(BuiltInParameter.ALL_MODEL_MARK)`, pyRevit `dbcompat.find_param(el, DB.BuiltInParameter.ALL_MODEL_MARK)`), shared parameters by GUID, and use a name only for project parameters. The same applies to categories: `BuiltInCategory`, never a category name.
 12. When the tool asks the user to pick in Revit, Esc is a normal answer. Catch `Autodesk.Revit.Exceptions.OperationCanceledException` (not the `System` one) and stop quietly, and do every pick before the transaction starts.
 
@@ -125,6 +126,8 @@ Then write the target line from references/ask-first.md, every assumption marked
 Every piece of Revit code you write or review goes through the safety check first. It finds the card faults in a second and does not forget a rule.
 
 - **You can run code:** `python scripts/db_check.py <file or folder>`. It reads `.py`, `.cs`, `.csproj` and Dynamo `.dyn` files. For code that exists only in the chat (pasted, or shown from an online repository), save it to a file first, or pipe it: `python scripts/db_check.py - --lang pyrevit`. Languages: `pyrevit`, `pyrevit-cpython`, `dynamo`, `cs`.
+- **Then prove the Revit calls:** `python scripts/db_api.py check <file or folder> --years 2024-2026`. pyRevit code is never compiled, so an invented member shows up only when the user clicks. This follows the type of each variable and compares every call it can follow with the real `RevitAPI.dll` of 2021 to 2027: members, arguments, read-only and write-only properties, imports, years. What it could not trace it counts; check those by reading. For C# it checks the names only; the build does the rest.
+- **Then rehearse a pyRevit tool that writes:** `python scripts/db_rehearse.py <script.py>`. It runs the whole script on a small stand-in model with doors in groups, demolished ones, a colleague's elements, an issued sheet and more, and again when Revit refuses the change, when an error comes halfway and when the user backs out of each dialog. It reports what changed, how many Undo entries, and whether the tool told the user the truth. Give the inputs it needs with `--type "Prefix=A-"`, `--param "Fire Zone=1"`, `--view A103`, `--file list.xlsx`. "NOT REHEARSED" means the stand-in lacks that member: read that part yourself. It runs the script, so use it on code you wrote or have read. See references/rehearsal.md when a finding needs explaining.
 - **You cannot run code:** read the code against references/safety-check.md yourself, and say the check was done by reading.
 
 Fix every ERROR before the user sees the code; if you are sure one is a false positive, say why in one line. Fix each WARN or say why it is acceptable here. In one line, tell the user what ran. A clean check means none of the known faults was found; it does not mean the tool was run in Revit.

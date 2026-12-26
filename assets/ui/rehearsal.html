@@ -1,0 +1,25 @@
+<!-- Source of rehearsal.png. The report lines are the real output of db_rehearse.py for the script shown, shortened. -->
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}body{width:1200px;height:1200px;background:#17201D;color:#EDF2F0;font-family:Inter,sans-serif;padding:64px 64px 52px;display:flex;flex-direction:column}
+h1{font-size:60px;line-height:1.1;font-weight:650;letter-spacing:-.02em}h1 em{font-style:normal;color:#F0917A}
+p.sub{font-size:27px;color:#9FB3AB;margin:20px 0 34px}
+.box{border-radius:14px;padding:26px 30px;font-family:"DejaVu Sans Mono",monospace}
+.code{background:#101715;font-size:21px;line-height:1.55;color:#C6D3CE}.code b{color:#5CC9BB;font-weight:400}
+.label{font-family:Inter;font-size:20px;font-weight:600;color:#9FB3AB;margin:0 0 10px}
+.rep{background:#F6F8F7;color:#1B2622;font-size:21px;line-height:1.5}
+.rep div{margin-bottom:15px}.rep div:last-child{margin:0}.rep .n{color:#5A6B64}.rep .e{color:#B3341B;font-weight:700}.rep .w{color:#8A5A00;font-weight:700}
+.foot{margin-top:auto;display:flex;justify-content:space-between;align-items:end;font-size:22px;color:#9FB3AB}.foot b{color:#fff;font-size:28px;font-weight:650}
+</style></head><body>
+<h1>The tool says 12 doors numbered.<br><em>Revit kept 0.</em></h1>
+<p class="sub">Found before anyone opened Revit.</p>
+<p class="label">A typical first script</p>
+<div class="box code"><b>with</b> revit.Transaction("Number doors"):<br>&nbsp;&nbsp;&nbsp;&nbsp;<b>for</b> i, d <b>in</b> enumerate(doors):<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;d.get_Parameter(MARK).Set(prefix + str(i + 1))<br>forms.alert("{} doors numbered".format(count))</div>
+<p class="label" style="margin-top:28px">The rehearsal</p>
+<div class="box rep">
+<div><span class="n">normal model</span><br><span class="w">WARN</span> it changes an element that is in a group</div>
+<div><span class="n">shared with colleagues</span><br><span class="e">ERROR</span> it writes to elements a colleague owns or has changed.<br>Revit then refuses the whole run.</div>
+<div><span class="n">Revit refuses the change</span><br><span class="e">ERROR</span> Revit kept nothing, and the tool still says:<br>"12 doors numbered"</div>
+<div><span class="n">user backs out of "Prefix"</span><br><span class="e">ERROR</span> the user backed out, and the tool wrote<br>'None1' into the model</div>
+</div>
+<div class="foot"><img src="../brand/lockup-dark.png" height="76" alt=""><span>Runs on a stand-in for Revit, not in Revit</span></div>
+</body></html>

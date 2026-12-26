@@ -33,10 +33,14 @@ def first_position():
     return state
 
 
-def owned_by_other(doc, element_id):
+def held_by_others(doc, element_id):
+    """A colleague owns it, or it changed in central: one such element makes Revit refuse the whole run (card 5)."""
     if not doc.IsWorkshared:
         return False
-    return DB.WorksharingUtils.GetCheckoutStatus(doc, element_id) == DB.CheckoutStatus.OwnedByOtherUser
+    if DB.WorksharingUtils.GetCheckoutStatus(doc, element_id) == DB.CheckoutStatus.OwnedByOtherUser:
+        return True
+    updates = DB.WorksharingUtils.GetModelUpdatesStatus(doc, element_id)
+    return updates in (DB.ModelUpdatesStatus.UpdatedInCentral, DB.ModelUpdatesStatus.DeletedInCentral)
 
 
 def set_comments(uiapp, value):
@@ -51,7 +55,7 @@ def set_comments(uiapp, value):
         param = element.get_Parameter(DB.BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS) if element else None
         if param is None or param.IsReadOnly or param.StorageType != DB.StorageType.String:
             skipped += 1
-        elif owned_by_other(doc, eid):
+        elif held_by_others(doc, eid):
             skipped += 1
         elif (param.AsString() or "") != value:
             targets.append(param)
@@ -69,7 +73,7 @@ def set_comments(uiapp, value):
         raise
     if result != DB.TransactionStatus.Committed:
         return "Revit did not keep the edit. Nothing was changed."
-    return "{}: changed {}, skipped {} (no editable Comments, or owned by someone else)".format(
+    return "{}: changed {}, skipped {} (no editable Comments, or owned or changed by someone else)".format(
         doc.Title, changed, skipped + len(targets) - changed)
 
 

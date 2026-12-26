@@ -26,6 +26,7 @@ BUTTONS = [
     ("Set With Window", "window", None, None),
     ("Move Up", "read", TESTS / "move_up_script.py", "Card 3 test: moves the selection up by a typed distance."),
     ("Pick Esc Test", "read", TESTS / "pick_esc_script.py", "Card 9 test: what Esc does during a pick. Changes nothing."),
+    ("Compare With Rehearsal", "read", TESTS / "compare_script.py", "Tests what the skill's rehearsal assumes about Revit. Undoes everything."),
     ("Doors To CSV", "read", ASSETS / "csv_export_script.py", "Writes the doors to a CSV file for Excel. Changes nothing."),
     ("Doors From CSV", "read", ASSETS / "csv_import_script.py", "Reads the edited CSV file and writes only the cells that changed."),
     ("Modeless A", "read", "modeless-a", "Card 1 test A: deliberately non-persistent; use a saved disposable model."),

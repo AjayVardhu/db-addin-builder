@@ -1,0 +1,19 @@
+# Reads the public names in the Revit API of each year and prints them, packed, in the log.
+# Run it by hand, or push a branch named api-index, when a new Revit year or update is out; tools/make_api_index.py turns the log into the index.
+name: API index
+on:
+  workflow_dispatch:
+  push:
+    branches: [api-index]
+permissions:
+  contents: read
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet build tools/api-index -c Release -o tool
+      - run: python3 tools/api-index/dump.py tool/ApiIndex.dll

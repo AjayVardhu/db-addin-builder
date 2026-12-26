@@ -2,7 +2,21 @@
 
 All notable changes to db.Addin Builder. Dates are when the change reached `main`. Evidence levels for every card are in [TESTING.md](TESTING.md); this file lists what changed, not what is proven.
 
+## 0.10.0 - 26 December 2026
+
+The skill now checks a tool in ways an assistant cannot do from memory. This release also holds everything below that is listed as 0.9.0 and 0.8.1, which were never released on their own.
+
+- **API proof** (`scripts/db_api.py`): compares the Revit calls in a pyRevit or Dynamo script with the real `RevitAPI.dll` and `RevitAPIUI.dll` of 2021 to 2027. It follows types through variables, loops, functions, `isinstance` and collectors, and reports members that do not exist, wrong arguments, properties that cannot be read (`Name` on types and rooms) or set, Python lists where Revit needs a `List`, missing imports, and calls missing in a target year. It says in which years the script can run. Calls it cannot follow are counted, not guessed. In C# it checks names; the build does the rest.
+- **Rehearsal** (`scripts/db_rehearse.py`, `references/rehearsal.md`): runs a whole pyRevit script, with its real windows, on a stand-in for Revit built from the API index. Up to 13 situations: a normal model full of traps, a selection, colleagues' elements, a refused commit, an error halfway, the user backing out of each dialog, an empty model, a second run. It reports what changed, the Undo entries, and a tool that says something Revit did not do. Windows that stay open are played too, with their `ExternalEvent`. What the stand-in cannot play stops with "not rehearsed". `db_finish.py` rehearses the newest button before it packs.
+- **Compare With Rehearsal** (`revit-tests/compare_script.py`): one button that asks a real Revit the 28 things the stand-in assumes, and undoes everything.
+- The floating window and the docked panel leave out elements that changed in central, not only those a colleague owns: one of them made Revit refuse the whole run. Found by the rehearsal.
+- **API lookup:** `db_api.py Viewport.LabelOffset` gives the signature and the years; `db_api.py find <words>` searches.
+- `db_finish.py` does not pack a tool with a call that Revit does not have.
+- The index is built from the assemblies by the "API index" workflow and `tools/make_api_index.py`. It holds names, signatures and enum numbers only.
+
 ## 0.9.0 - 26 December 2026
+
+On `main` only; released as part of 0.10.0.
 
 Common tools in minutes: the assistant starts from a complete tool and changes only what the request needs.
 
@@ -22,7 +36,7 @@ Common tools in minutes: the assistant starts from a complete tool and changes o
 
 ## 0.8.1 - 25 December 2026
 
-On `main` only; released as part of 0.9.0.
+On `main` only; released as part of 0.10.0.
 
 Views on sheets and a stronger plan review, from a review of a view-placement tool (db.ViewPlacer) that found these points outside the skill's pages:
 

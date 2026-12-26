@@ -19,7 +19,7 @@ Rule cards for the faults that general coding knowledge misses in Revit, and rea
 
 1. `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind <kind> --tooltip "<one sentence>"` creates a complete tool and prints its script, what to tell the user, and the check for Revit.
 2. Change only what the request needs in that `script.py`. The printed texts describe the starter: when the tool makes something else (levels, not sheets), change them too. If the script does not show how, read references/quick-build.md, nothing else.
-3. `python scripts/db_finish.py <folder>` runs the safety check, makes the zip and prints the install steps for the user.
+3. `python scripts/db_finish.py <folder>` runs the safety check, compares the Revit calls with the real API, rehearses the tool on a stand-in model, makes the zip and prints the install steps for the user.
 4. Send a short message: the zip, those steps, the choices you made, the check for Revit, and that it has not been run in Revit yet.
 
 If one open point changes the result (the order of numbering, for example), ask that one question first. When nobody can answer, keep the starter's default and say so. For these jobs skip everything below.
@@ -101,6 +101,7 @@ Then write the target line from references/ask-first.md, every assumption marked
 | A window that should look modern or professional, looks old, or is unreadable in Revit's dark theme; colours, spacing, states | references/ux-look.md |
 | Judging or improving the UI/UX of a dialog, window, message or ribbon button | references/ux-review.md |
 | Deciding whether and how to build a tool, or checking a plan | references/plan-review.md |
+| What a finding of the rehearsal means, or a tool the rehearsal cannot finish | references/rehearsal.md |
 | A fact that depends on the user's model or Revit year, an assistant connected to Revit (MCP), or running a script in the open model | references/live-model.md |
 | Being stuck, a second opinion, or handing the work to someone else | references/verify-and-resume.md |
 
@@ -115,7 +116,7 @@ Then write the target line from references/ask-first.md, every assumption marked
 7. Error text names the elements and the next action. Never show a raw exception to the user.
 8. Keep target IDs tied to the intended open document and re-fetch elements; do not keep `Element` objects between user actions. Before writing, recheck the approved target and relevant current values.
 9. Write code that works in every supported Revit year. Where years differ (element id numbers, theme, data types), put the difference in one compatibility helper and call that everywhere.
-10. Do not invent API members, version numbers or facts about the user's setup. If unsure a member exists in the target Revit or pyRevit version, check it in the user's Revit (references/live-model.md) or say so and give the user a one-line check. A fact you did not read in the project, hear from the user or find in these pages is an assumption: label it.
+10. Do not invent API members, version numbers or facts about the user's setup. Look a Revit member up before using one you are not sure of: `python scripts/db_api.py Viewport.LabelOffset` gives the signature and the years, `db_api.py find label offset` searches. It answers faster than the web, and for every year. For pyRevit members, check the user's version (references/live-model.md) or say so and give a one-line check. A fact you did not read in the project, hear from the user or find in these pages is an assumption: label it.
 11. Revit translates the names of its own parameters. Get them by `BuiltInParameter` (C# `get_Parameter(BuiltInParameter.ALL_MODEL_MARK)`, pyRevit `dbcompat.find_param(el, DB.BuiltInParameter.ALL_MODEL_MARK)`), shared parameters by GUID, and use a name only for project parameters. The same applies to categories: `BuiltInCategory`, never a category name.
 12. When the tool asks the user to pick in Revit, Esc is a normal answer. Catch `Autodesk.Revit.Exceptions.OperationCanceledException` (not the `System` one) and stop quietly, and do every pick before the transaction starts.
 
@@ -124,6 +125,8 @@ Then write the target line from references/ask-first.md, every assumption marked
 Every piece of Revit code you write or review goes through the safety check first. It finds the card faults in a second and does not forget a rule.
 
 - **You can run code:** `python scripts/db_check.py <file or folder>`. It reads `.py`, `.cs`, `.csproj` and Dynamo `.dyn` files. For code that exists only in the chat (pasted, or shown from an online repository), save it to a file first, or pipe it: `python scripts/db_check.py - --lang pyrevit`. Languages: `pyrevit`, `pyrevit-cpython`, `dynamo`, `cs`.
+- **Then prove the Revit calls:** `python scripts/db_api.py check <file or folder> --years 2024-2026`. pyRevit code is never compiled, so an invented member shows up only when the user clicks. This follows the type of each variable and compares every call it can follow with the real `RevitAPI.dll` of 2021 to 2027: members, arguments, read-only and write-only properties, imports, years. What it could not trace it counts; check those by reading. For C# it checks the names only; the build does the rest.
+- **Then rehearse a pyRevit tool that writes:** `python scripts/db_rehearse.py <script.py>`. It runs the whole script on a small stand-in model with doors in groups, demolished ones, a colleague's elements, an issued sheet and more, and again when Revit refuses the change, when an error comes halfway and when the user backs out of each dialog. It reports what changed, how many Undo entries, and whether the tool told the user the truth. Give the inputs it needs with `--type "Prefix=A-"`, `--param "Fire Zone=1"`, `--view A103`, `--file list.xlsx`. "NOT REHEARSED" means the stand-in lacks that member: read that part yourself. It runs the script, so use it on code you wrote or have read. See references/rehearsal.md when a finding needs explaining.
 - **You cannot run code:** read the code against references/safety-check.md yourself, and say the check was done by reading.
 
 Fix every ERROR before the user sees the code; if you are sure one is a false positive, say why in one line. Fix each WARN or say why it is acceptable here. In one line, tell the user what ran. A clean check means none of the known faults was found; it does not mean the tool was run in Revit.
@@ -191,7 +194,7 @@ Tick list, inputs that remember the last value, a preview on every key press, a 
 - **Project parameters:** `dbcompat.find_param(element, "Fire Rating")`. Return `dbjob.Skip("Has no 'Fire Rating'")` when it is missing, `dbjob.Skip("Read-only")` when `param.IsReadOnly`.
 - **A number or length target:** `write` returns `param.SetValueString(new)`, which reads the text in the project's units (card 3, `references/units.md`).
 - **The room of a door or window:** `door.get_ToRoom(phase)` and `door.get_FromRoom(phase)`, one of the phases in `doc.Phases`; `door.ToRoom` uses the last phase, where there may be no rooms. Both are `None` outside, and the call raises when the door does not exist in that phase. Revit sets To and From from how the family was built, and a user can swap them in a schedule. Rooms in a linked model are not found.
-- **Names:** read with `dbcompat.name_of(element)`; `.Name` fails in IronPython on types and rooms. `dbjob.valid_name(new)` returns a Skip for an empty name or a character Revit forbids (`{3D}` has two), otherwise `None`. Two views of the same type cannot share a name.
+- **Names:** read with `dbcompat.name_of(element)`; `.Name` fails in IronPython on types and rooms. On a room it gives name and number together ("Office 1.01"); for the name alone read `BuiltInParameter.ROOM_NAME`. `dbjob.valid_name(new)` returns a Skip for an empty name or a character Revit forbids (`{3D}` has two), otherwise `None`. Two views of the same type cannot share a name.
 - **Levels from a list:** `level = DB.Level.Create(doc, feet)`, then `level.Name` and `level.Elevation = feet`: `Elevation` is the height shown on the level head, counted from the project or the shared origin as the level type's Elevation Base says, so setting it makes the head read what the list says. Ask whether the list holds heights from zero or floor to floor; with nobody to ask, take heights from zero and say so. A new level has no plan: `DB.ViewPlan.Create(doc, floor_plan_type_id, level.Id)`, with a `DB.ViewFamilyType` whose `ViewFamily` is `DB.ViewFamily.FloorPlan`. Its name must be free too: compare with the names of the floor plans in the model before `run`, and skip the row.
 - **A number in a stated unit:** `DB.UnitUtils.ConvertToInternalUnits(float(text), DB.UnitTypeId.Millimeters)`; `raise dbjob.Problem` or Skip when `float` fails.
 - **Lists:** `dbxl.read_table(path, {"key": ["Heading", "Other heading"]})`. A heading matches when it is equal without regard to case and spaces, in the first 20 rows. `row["key"]` is text (3200, not 3200.0), `row.line` the row in Excel, `row.problem` why it cannot be trusted. Tell the user: format number columns as Text, because Excel stores `001` as 1 and `1.10` as 1.1; hidden rows are read too. pyRevit 4.8 to 7.2 ships xlrd 1.1.0, which reads .xlsx.
@@ -2340,7 +2343,9 @@ public class CommentsPanel : System.Windows.Controls.Page, IDockablePaneProvider
         {
             Parameter p = doc.GetElement(id)?.get_Parameter(BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS);
             if (p == null || p.IsReadOnly || p.StorageType != StorageType.String) { skipped++; continue; }
-            if (doc.IsWorkshared && WorksharingUtils.GetCheckoutStatus(doc, id) == CheckoutStatus.OwnedByOtherUser) { skipped++; continue; }
+            if (doc.IsWorkshared && (WorksharingUtils.GetCheckoutStatus(doc, id) == CheckoutStatus.OwnedByOtherUser ||
+                    WorksharingUtils.GetModelUpdatesStatus(doc, id) == ModelUpdatesStatus.UpdatedInCentral ||
+                    WorksharingUtils.GetModelUpdatesStatus(doc, id) == ModelUpdatesStatus.DeletedInCentral)) { skipped++; continue; }
             if ((p.AsString() ?? "") != value) targets.Add(p);
         }
         if (targets.Count == 0) return doc.Title + ": no selected element needs this change. Nothing was changed.";
@@ -4991,6 +4996,53 @@ A clean result means none of these known faults were found. It does not prove th
 
 ---
 
+# references/rehearsal.md - Rehearsal: run the whole tool before Revit does
+
+**Status:** The stand-in follows the real API of each year for names, arguments and properties. What the members do is written by hand from Autodesk's documentation, pyRevit's source and these cards. It is not Revit: the check in Revit still comes last. `revit-tests/compare_script.py` in the repository tests these assumptions in a real Revit.
+
+`python scripts/db_rehearse.py <script.py or .pushbutton folder>`
+
+## The situations
+
+| Situation | What it answers |
+|---|---|
+| Normal model | Does it run to the end, what does it change, how many Undo entries |
+| With a selection (3 doors, 1 wall) | Does it respect the selection |
+| Shared with colleagues | Does it leave alone what Ana owns or has changed in central |
+| Revit refuses the change | Does it still say "12 doors numbered" when Revit kept none |
+| An error halfway | Is the model half changed, or everything undone |
+| The user backs out of dialog 1, 2, 3 ... | Does Cancel or Esc really stop it |
+| Empty model | Does it stop with a clear sentence |
+| Run twice | Does the second run change things again |
+
+The model has 12 doors (empty, duplicate and "None" Marks; one each in a group, in a secondary option, demolished, nested, pinned), 4 walls, 2 windows, 4 rooms (one not placed, two with the same number), 9 views with a template, a dependent view and `{3D}`, and 4 sheets (one issued, one placeholder).
+
+## What a finding means
+
+| Finding | Fix |
+|---|---|
+| Revit kept nothing, and the tool still says ... | Check that `Commit()` returned `Committed` before the result (references/transactions.md) |
+| It writes to elements a colleague owns or has changed | Check and borrow first, skip with a reason (references/worksharing.md) |
+| The user backed out, and the tool wrote 'None1' into the model, or changed it all the same | Test the answer of the dialog for `None` or `False` before the transaction (references/picking.md) |
+| One click makes several entries in the Undo list | One transaction, or a group with `Assimilate()` (references/transactions.md) |
+| It changes an element that is in a group, demolished, nested ... | Skip it with a reason, or say in the result that this is wanted (references/model-traps.md) |
+| After the error the model stays half changed | One transaction around the loop, rolled back on an error |
+| The script stops with an error | The line is named. If the error is one Revit would not give, the stand-in is wrong: say so and check in Revit |
+| `Set(...)` on a parameter that stores another type | Give text for a text, `float(...)` for a length, an ElementId for an element, and look at what `Set` returns |
+| Not rehearsed from line N | The stand-in lacks that member. Everything before it was rehearsed; read the rest yourself |
+
+## Limits
+
+- pyRevit scripts only. It knows parameters, names, types, views, sheets, viewports, selection, deleting and moving best. Tags, dimensions, colour overrides, changing the type of a wall, `SetValueString`, revisions, filters, schedules, floors, geometry, families and exports end in "not rehearsed".
+- It runs on Python 3 and translates the usual Python 2 forms. What it cannot translate ends in "not rehearsed", with the line.
+- A window that stays open is played too: its clicks come outside Revit's turn, so a transaction started there fails as in Revit, and an `ExternalEvent` runs after the click. One click on the main button, then the window is closed.
+- Windows from XAML: names, texts, ticks, lists and handlers work; the drawing does not. The main button needs `IsDefault="True"`.
+- A small model says nothing about speed.
+- It runs the script on this computer. It stops the script when it starts a program, uses the network or changes a file outside a temporary folder, but it is not a sandbox: do not rehearse code from strangers.
+
+
+---
+
 # references/live-model.md - Check a fact in the open model instead of guessing
 
 **Status:** From docs and from source, read 24 December 2026: Autodesk's help and announcement for the Revit Public MCP Server, and pyRevit's agent documentation and server source at tags 7.1.0 and 7.2.0. Autodesk calls its server a Technical Preview and pyRevit marks its own as beta, so tools and names can change. Neither was run in Revit by this project.
@@ -5112,7 +5164,7 @@ The read starter and cards 2 and 3 were run in Revit 2024 with pyRevit 6.5 and I
 
 - **In depth:** the cards, starters and pages routed above.
 - **Lighter here:** building geometry in the family editor, creating views, view templates and graphics, dimensions, MEP systems and structural analysis, Revit LT, Autodesk Platform Services, Rhino.Inside.Revit. For these, work from Autodesk's documentation for the target year and keep the rules of SKILL.md section 3.
-- **Member signatures:** Autodesk's API documentation for the target year is the reference.
+- **Member signatures:** `python scripts/db_api.py <Type.Member>` reads them from the real API of each year, 2021 to 2027. What a member does is in Autodesk's documentation for the target year.
 - **Tool versions:** references/tool-versions.md.
 
 When the task or the user's setup goes beyond these pages, or something here does not match what Revit does on their machine:

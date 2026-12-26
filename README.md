@@ -21,11 +21,13 @@
   <a href="https://github.com/AjayVardhu/db-addin-builder/actions/workflows/checks.yml"><img src="https://github.com/AjayVardhu/db-addin-builder/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
   <a href="#honest-status"><img src="https://img.shields.io/badge/C%23%20compile%20coverage-Revit%202021%E2%80%932027-2FA898.svg" alt="C# compile coverage: Revit 2021 to 2027"></a>
-  <img src="https://img.shields.io/badge/version-0.9.0-1F3D34.svg" alt="Version 0.9.0">
+  <img src="https://img.shields.io/badge/version-0.10.0-1F3D34.svg" alt="Version 0.10.0">
 </p>
 
 db.Addin Builder is an open-source skill that teaches an AI assistant how Autodesk® Revit® behaves, so the tool it writes follows Revit's rules and not only the compiler's. It is for anyone who builds Revit tools with AI: architects, engineers and BIM coordinators writing their first script, BIM managers and computational designers automating their office, and developers who ship add-ins to whole offices. **C#, pyRevit and Dynamo · Revit 2021 to 2027 · new, half-built or existing tools.**
 
+- **It rehearses the tool before you open Revit.** The whole script runs on a small stand-in model full of traps: a colleague's elements, doors in groups, a refused change, an error halfway, Cancel in every dialog. It is strongest on parameters, names, views and sheets, and says so when a tool needs something it cannot play. A tool that says "12 doors numbered" when Revit kept none is caught here, not in your project.
+- **It proves the Revit calls.** pyRevit code is never compiled, so an invented member shows up only when you click. The skill follows each variable through the script and compares every call whose type it can follow with the real Revit API of seven years; the rest it counts. On 689 public pyRevit files it found 12 calls that cannot work, confirmed by reading the code, not in Revit.
 - **16 rule cards** for what breaks inside Revit, from one-step Undo and project units to docked panels, workshared models, families, IFC and views on sheets.
 - **It asks before it builds**, one question at a time, and suggests an answer when you do not know.
 - **It does not start from an empty file.** For common jobs the assistant starts from code that is tested on every push, in pyRevit and C#, and changes only what you asked for, so there is less to write and less to go wrong.
@@ -131,6 +133,8 @@ Plus pages for common jobs, architecture, UI/UX patterns, look, defaults and rev
 
 | Tool | What it does |
 |---|---|
+| `db_api.py` | Compares the Revit calls in a script with the real Revit API of 2021 to 2027, counts what it cannot follow, and looks up any member with its years |
+| `db_rehearse.py` | Runs a whole pyRevit tool on a stand-in for Revit, in up to 13 situations, and compares what it did with what it told the user |
 | `db_check.py` | Finds the card faults in `.py`, `.cs`, `.csproj` and `.dyn` files |
 | `db_decode.py` | Explains 34 Revit, pyRevit and Visual Studio errors: cause, fix, card, source |
 | `db_dyn.py` | Lists what is inside a Dynamo graph before it is moved |
@@ -140,7 +144,7 @@ Plus pages for common jobs, architecture, UI/UX patterns, look, defaults and rev
 
 Standard library only, covered by tests, and runnable without an assistant: `python skills/db-addin-builder/scripts/db_check.py path/to/extension`.
 
-**For developers:** the safety check runs as a GitHub Action (`uses: AjayVardhu/db-addin-builder@v0.9.0`) or a [pre-commit](https://pre-commit.com) hook (`id: db-check`). A [reusable workflow](.github/workflows/revit-build.yml) builds an add-in for every Revit year with no Revit installed. `pip install git+https://github.com/AjayVardhu/db-addin-builder` gives `db-check`, `db-decode` and `db-dyn`.
+**For developers:** the safety check runs as a GitHub Action (`uses: AjayVardhu/db-addin-builder@v0.10.0`) or a [pre-commit](https://pre-commit.com) hook (`id: db-check`). A [reusable workflow](.github/workflows/revit-build.yml) builds an add-in for every Revit year with no Revit installed. `pip install git+https://github.com/AjayVardhu/db-addin-builder` gives `db-check`, `db-decode` and `db-dyn`.
 
 ## Honest status
 
@@ -150,7 +154,7 @@ Evidence is kept per card and per Revit year, and never rounded up: **Ran in Rev
 |---|---|
 | **Ran in Revit** | Revit 2024.3 with pyRevit 6.5.4 (28 Nov 2026): the read-only starter, card 2 (13 doors, one Undo entry), card 3 (metric and imperial). |
 | **Compiles** | The C# of cards 1 to 7 and 9 to 16, and the C# starter, for every year 2021 to 2027, on every push. |
-| **Tested outside Revit** | pyRevit starters and helpers in IronPython 2.7 and 3.4 and CPython 3; every window used in real WPF, in pyRevit's engine and in C#; all six scripts. |
+| **Tested outside Revit** | pyRevit starters and helpers in IronPython 2.7 and 3.4 and CPython 3; every window used in real WPF, in pyRevit's engine and in C#; all eight scripts. |
 
 The next Revit 2024 session is written step by step in [revit-tests/TEST-SESSION.md](revit-tests/TEST-SESSION.md); the full record is [TESTING.md](TESTING.md).
 
@@ -160,11 +164,11 @@ The next Revit 2024 session is written step by step in [revit-tests/TEST-SESSION
 
 **Revit testers are wanted for 2025, 2026 and 2027**, and for 2021 to 2023. Pick one card, run its Verify step on a copy of a model (most take 5 minutes) and send the [card test form](https://github.com/AjayVardhu/db-addin-builder/issues/new?template=card_test.yml). Each result goes into [TESTING.md](TESTING.md) under your name. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-**Roadmap:** 0.9 (this release) adds complete starters for the common tools, in pyRevit and C#, with the views and sheets card, a light and dark theme for every window and safe use of AI in the live model; 1.0 has every card run in Revit by at least one person, with each tester named. See the [changelog](CHANGELOG.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
+**Roadmap:** 0.10 (this release) compares a script's Revit calls with the real API and rehearses whole pyRevit tools outside Revit, with complete starters for the common tools; next, the rehearsal is compared with a real Revit by testers, and grows from what they find; 1.0 has every card run in Revit by at least one person, with each tester named. See the [changelog](CHANGELOG.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Security, license and scope
 
-The scripts only read the files you name, and the generators write only to the folder you give them: no network calls, no telemetry. The skill is text and runs nothing inside Revit. Do not paste client names, models or contract details into an AI; see [SECURITY.md](SECURITY.md).
+The scripts read the files you name, and the generators write only to the folder you give them: no network calls, no telemetry. One script runs code: `db_rehearse.py` executes the pyRevit script you give it, on your computer (`db_finish.py` starts it before it packs), so use it on code you wrote or have read. The skill runs nothing inside Revit. Do not paste client names, models or contract details into an AI; see [SECURITY.md](SECURITY.md).
 
 [MIT](LICENSE). Built from public Autodesk and pyRevit documentation and the author's own experience, with no employer or client material.
 
