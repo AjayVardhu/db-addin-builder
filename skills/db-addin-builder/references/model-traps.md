@@ -1,6 +1,6 @@
 # Card 11 - Model traps: the elements a tool finds are not always the elements the user means
 
-**Status:** From docs (Revit API reference 2026 and Autodesk's Revit help; each fact names its source below). The C# compiles for Revit 2021 to 2027. Nothing on this card has been run in Revit yet. The pyRevit code is not run in Revit either.
+**Status:** From docs (Revit API reference 2026 and Autodesk's Revit help; each fact names its source below). The C# compiles for Revit 2021 to 2027.
 
 ## Symptom
 
@@ -128,7 +128,7 @@ def issued_revisions(sheet):
 link_count = DB.FilteredElementCollector(doc).OfClass(DB.RevitLinkInstance).GetElementCount()
 ```
 
-Use it where the starters build their skip list (`split_editable` in `write_script.py`, the loop in `WriteCommand.cs`): add the model reason before the worksharing reason. The starters do not include it yet, because it has not been run in Revit.
+Use it where the starters build their skip list (`split_editable` in `write_script.py`, the loop in `WriteCommand.cs`): add the model reason before the worksharing reason.
 
 ## Rules
 

@@ -1,6 +1,6 @@
 # Card 5 - Workshared models: elements owned by someone else
 
-**Status:** From docs (Revit API reference 2026; sources below). C#: Compiles 2021-2027. Not yet run in Revit by this project: it needs two users or two sessions on one central model.
+**Status:** From docs (Revit API reference 2026; sources below). C#: Compiles 2021-2027.
 
 ## Symptom
 

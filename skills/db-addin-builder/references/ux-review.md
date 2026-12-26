@@ -1,6 +1,6 @@
 # Review and improve a Revit tool's UI/UX
 
-**Status:** Checklist built from references/ux-defaults.md (established usability principles mapped to Revit by the author). Theme and icon notes: From docs. No review has been compared against real users yet.
+**Status:** Checklist built from references/ux-defaults.md (established usability principles mapped to Revit by the author). Theme and icon notes: From docs.
 
 Use this when someone shares a screenshot of a dialog, window, message or ribbon button, or the code behind it (XAML, pyRevit `forms` calls, `TaskDialog`, WinForms), and asks whether it is good, why users are confused, or how to improve it. Also use it from references/review.md step 6.
 

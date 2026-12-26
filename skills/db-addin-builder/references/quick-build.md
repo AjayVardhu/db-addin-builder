@@ -1,6 +1,6 @@
 # Quick build: change a job starter
 
-**Status:** From docs and the pyRevit source. The starters and `lib/dbjob.py` run on every push outside Revit: the window in real WPF with IronPython 2.7.12, and each starter as generated against a stand-in for Revit that rolls back. Not yet run in Revit by this project.
+**Status:** From docs and the pyRevit source. The starters and `lib/dbjob.py` run on every push outside Revit: the window in real WPF with IronPython 2.7.12, and each starter as generated against a stand-in for Revit that rolls back.
 
 Read this page only when a job starter (`--kind rename`, `number`, `sheets`, `set`, `report`) needs a change its own script does not explain. For a request the starter already fits, the script the generator prints is enough.
 

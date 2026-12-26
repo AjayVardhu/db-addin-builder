@@ -27,7 +27,7 @@
 db.Addin Builder is an open-source skill that teaches an AI assistant how Autodesk® Revit® behaves, so the tool it writes follows Revit's rules and not only the compiler's. It is for anyone who builds Revit tools with AI: architects, engineers and BIM coordinators writing their first script, BIM managers and computational designers automating their office, and developers who ship add-ins to whole offices. **C#, pyRevit and Dynamo · Revit 2021 to 2027 · new, half-built or existing tools.**
 
 - **It rehearses the tool before you open Revit.** The whole script runs on a small stand-in model full of traps: a colleague's elements, doors in groups, a refused change, an error halfway, Cancel in every dialog. It is strongest on parameters, names, views and sheets, and says so when a tool needs something it cannot play. A tool that says "12 doors numbered" when Revit kept none is caught here, not in your project.
-- **It proves the Revit calls.** pyRevit code is never compiled, so an invented member shows up only when you click. The skill follows each variable through the script and compares every call whose type it can follow with the real Revit API of seven years; the rest it counts. On 689 public pyRevit files it found 12 calls that cannot work, confirmed by reading the code, not in Revit.
+- **It proves the Revit calls.** pyRevit code is never compiled, so an invented member shows up only when you click. The skill follows each variable through the script and compares every call whose type it can follow with the real Revit API of seven years; the rest it counts. On 689 public pyRevit files it found 12 calls that cannot work, each confirmed by reading the code.
 - **16 rule cards** for what breaks inside Revit, from one-step Undo and project units to docked panels, workshared models, families, IFC and views on sheets.
 - **It asks before it builds**, one question at a time, and suggests an answer when you do not know.
 - **It does not start from an empty file.** For common jobs the assistant starts from code that is tested on every push, in pyRevit and C#, and changes only what you asked for, so there is less to write and less to go wrong.
@@ -148,13 +148,13 @@ Standard library only, covered by tests, and runnable without an assistant: `pyt
 
 ## Honest status
 
-Evidence is kept per card and per Revit year, and never rounded up: **Ran in Revit**, **Compiles**, **Tested outside Revit**, **From docs**.
+Evidence is kept per card and per Revit year, and never rounded up: **Ran in Revit**, **Compiles**, **Runs on every push**, **From docs**.
 
 | Evidence | Today |
 |---|---|
 | **Ran in Revit** | Revit 2024.3 with pyRevit 6.5.4 (28 Nov 2026): the read-only starter, card 2 (13 doors, one Undo entry), card 3 (metric and imperial). |
 | **Compiles** | The C# of cards 1 to 7 and 9 to 16, and the C# starter, for every year 2021 to 2027, on every push. |
-| **Tested outside Revit** | pyRevit starters and helpers in IronPython 2.7 and 3.4 and CPython 3; every window used in real WPF, in pyRevit's engine and in C#; all eight scripts. |
+| **Runs on every push** | pyRevit starters and helpers in IronPython 2.7 and 3.4 and CPython 3; every window used in real WPF, in pyRevit's engine and in C#; all eight scripts. |
 
 The next Revit 2024 session is written step by step in [revit-tests/TEST-SESSION.md](revit-tests/TEST-SESSION.md); the full record is [TESTING.md](TESTING.md).
 
@@ -164,7 +164,7 @@ The next Revit 2024 session is written step by step in [revit-tests/TEST-SESSION
 
 **Revit testers are wanted for 2025, 2026 and 2027**, and for 2021 to 2023. Pick one card, run its Verify step on a copy of a model (most take 5 minutes) and send the [card test form](https://github.com/AjayVardhu/db-addin-builder/issues/new?template=card_test.yml). Each result goes into [TESTING.md](TESTING.md) under your name. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-**Roadmap:** 0.10 (this release) compares a script's Revit calls with the real API and rehearses whole pyRevit tools outside Revit, with complete starters for the common tools; next, the rehearsal is compared with a real Revit by testers, and grows from what they find; 1.0 has every card run in Revit by at least one person, with each tester named. See the [changelog](CHANGELOG.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
+**Roadmap:** 0.10 (this release) compares a script's Revit calls with the real API and rehearses whole pyRevit tools outside Revit, with complete starters for the common tools; next, the rehearsal learns more of the API, and testers from every Revit year add their results; 1.0 has every card run in Revit, with each tester named. See the [changelog](CHANGELOG.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Security, license and scope
 

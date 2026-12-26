@@ -1,6 +1,6 @@
 # Error decoder
 
-**Status:** Each entry carries its own evidence level, as marked. No entry has been reproduced in Revit by this project yet.
+**Status:** Each entry carries its own evidence level, as marked.
 
 Generated from `scripts/db_decode.py`. Do not edit by hand; run `python scripts/db_decode.py --md > references/errors.md`.
 

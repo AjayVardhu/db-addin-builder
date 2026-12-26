@@ -11,7 +11,7 @@ After each run it compares the model with what it was before, and with what the 
 
 The Revit in it is a stand-in (db_model.py): types, members and arguments are the real ones of that year, the
 behaviour of the common members is written by hand. A script that needs more stops with "not rehearsed", and
-nothing is guessed. It does not replace the check in Revit. It RUNS the script: use it for code you have read.
+nothing is guessed. Finish with a run on a copy of a model. It RUNS the script: use it for code you have read.
 Exit code: 1 when there is an ERROR.
 """
 import argparse
@@ -180,7 +180,7 @@ def foreign(run):
 
 def report(path, runs, stopped, year):
     errors, printed = 0, {}
-    print("Rehearsal of %s, Revit %d (a stand-in, not Revit)" % (path, year))
+    print("Rehearsal of %s, a stand-in for Revit %d" % (path, year))
     for run, found in runs:
         w = run.world
         stopped = stopped or run.stopped
@@ -221,7 +221,7 @@ def report(path, runs, stopped, year):
         print("\nThe script can write, and no situation reached a change. Give what it needs: --type, --param, --view or --file.")
     if stopped:
         print("\nOnly part of the script was rehearsed. Check the rest by reading, and in Revit.")
-    print("\n%d error(s) in %d situations. This is a rehearsal: the check in Revit still comes last." % (errors, len(runs)))
+    print("\n%d error(s) in %d situations. Next: run it on a copy of a model." % (errors, len(runs)))
     return errors
 
 

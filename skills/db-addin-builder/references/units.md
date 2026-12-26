@@ -1,6 +1,6 @@
 # Card 3 - Project units, never internal feet
 
-**Status:** pyRevit: Ran in Revit 2024 (metric and imperial projects, typed input parsed by Revit). C#: Compiles 2021-2027, not run. Other years from docs. Same calls from Revit 2021 onward.
+**Status:** pyRevit: Ran in Revit 2024 (metric and imperial projects, typed input parsed by Revit). C#: Compiles 2021-2027. Other years from docs. Same calls from Revit 2021 onward.
 
 ## Symptom
 

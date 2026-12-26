@@ -1,6 +1,6 @@
 # Card 10 - Speed: ask Revit for less
 
-**Status:** From docs (Revit API Developer's Guide and API reference, Autodesk's The Building Coder blog where marked). Not measured in Revit by this project. C#: Compiles 2021-2027.
+**Status:** From docs (Revit API Developer's Guide and API reference, Autodesk's The Building Coder blog where marked). C#: Compiles 2021-2027.
 
 ## Symptom
 

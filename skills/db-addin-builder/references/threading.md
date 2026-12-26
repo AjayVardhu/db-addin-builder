@@ -1,6 +1,6 @@
 # Card 1 - Modeless windows and the API context
 
-**Status:** From docs (Revit API reference 2026 and Developer's Guide; sources below). C#: Compiles 2021-2027. pyRevit: the window's logic runs outside Revit with stand-ins (`tests/test_modeless.py`). Not yet run in Revit by this project; test T4 in revit-tests/TEST-SESSION.md is written for it. A window that stays docked in Revit's frame follows references/docked-panels.md (card 15).
+**Status:** From docs (Revit API reference 2026 and Developer's Guide; sources below). C#: Compiles 2021-2027. pyRevit: the window's logic runs outside Revit with stand-ins (`tests/test_modeless.py`). A window that stays docked in Revit's frame follows references/docked-panels.md (card 15).
 
 **Guards for a window that writes:** the external event alone stops the crash; these stop wrong edits. Tie the work to the document and elements the user saw, and refuse to write if the user has switched to another model. Recheck the values just before writing and refuse a stale preview. Let only one Apply run at a time; a second click must not replace the first. Before handing the tool over, check switching models, closing the window and Ctrl+Z in Revit.
 

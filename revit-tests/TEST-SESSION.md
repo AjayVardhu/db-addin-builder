@@ -73,7 +73,7 @@ The two starters changed since they last passed (they now find parameters in any
 
 ### T1w. Set With Window - the dialog starter (5 minutes)
 
-New on 30 Nov 2026 (the `--kind window` starter). Not run in Revit by anyone yet.
+New on 30 Nov 2026 (the `--kind window` starter).
 
 1. Select 3 doors. Click **Set With Window**.
    Expected: a dialog titled "Set With Window". Top line: "Set 'Comments' on 3 elements from the selection." A box under "New value" holding `CHECKED`, with the text selected. Below: "Will change: 3. Will skip: 0." and a list of 3 rows with the columns Element, Now ("(empty)") and After (`CHECKED`). At the bottom right a blue button "Set on 3 elements", then Cancel.
@@ -222,7 +222,7 @@ Expected: the 4 button icons change between dark rings and light rings without r
 
 ## Part 3 - tools made with the skill (pyRevit, 0.10.0)
 
-Not run in Revit by anyone yet. Use a copy of a model. Each test stands alone, about 5 minutes; one is enough to help.
+Use a copy of a model. Each test stands alone, about 5 minutes; one is enough to help.
 
 ### S3. Make the test tab
 

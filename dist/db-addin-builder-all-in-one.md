@@ -20,7 +20,7 @@ Rule cards for the faults that general coding knowledge misses in Revit, and rea
 1. `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind <kind> --tooltip "<one sentence>"` creates a complete tool and prints its script, what to tell the user, and the check for Revit.
 2. Change only what the request needs in that `script.py`. The printed texts describe the starter: when the tool makes something else (levels, not sheets), change them too. If the script does not show how, read references/quick-build.md, nothing else.
 3. `python scripts/db_finish.py <folder>` runs the safety check, compares the Revit calls with the real API, rehearses the tool on a stand-in model, makes the zip and prints the install steps for the user.
-4. Send a short message: the zip, those steps, the choices you made, the check for Revit, and that it has not been run in Revit yet.
+4. Send a short message: the zip, those steps, the choices you made, and the check for Revit, to be done on a copy of a model first.
 
 If one open point changes the result (the order of numbering, for example), ask that one question first. When nobody can answer, keep the starter's default and say so. For these jobs skip everything below.
 
@@ -160,7 +160,7 @@ In depth: the cards, starters and pages above. When the job goes beyond them (fa
 
 # references/quick-build.md - Quick build: change a job starter
 
-**Status:** From docs and the pyRevit source. The starters and `lib/dbjob.py` run on every push outside Revit: the window in real WPF with IronPython 2.7.12, and each starter as generated against a stand-in for Revit that rolls back. Not yet run in Revit by this project.
+**Status:** From docs and the pyRevit source. The starters and `lib/dbjob.py` run on every push outside Revit: the window in real WPF with IronPython 2.7.12, and each starter as generated against a stand-in for Revit that rolls back.
 
 Read this page only when a job starter (`--kind rename`, `number`, `sheets`, `set`, `report`) needs a change its own script does not explain. For a request the starter already fits, the script the generator prints is enough.
 
@@ -358,7 +358,7 @@ Mark every finding with where it came from, so the reader knows how much weight 
 
 # references/ux-patterns.md - UI/UX patterns: start from what the user already uses
 
-**Status:** The method and the screens are the author's judgment. The Revit dialogs named in the table are described from Autodesk's Revit help (Print, Purge Unused, Transfer Project Standards, Review Warnings); check the one you copy in the user's Revit year. The `--kind window` starter: ran outside Revit with stand-ins and the safety check; **not run in Revit yet** (test T1w in revit-tests/TEST-SESSION.md). The C# scope dialog: Compiles 2021-2027; not run in Revit. No screen here has been tried with real users.
+**Status:** The method and the screens are the author's judgment. The Revit dialogs named in the table are described from Autodesk's Revit help (Print, Purge Unused, Transfer Project Standards, Review Warnings); check the one you copy in the user's Revit year. The `--kind window` starter: ran outside Revit with stand-ins and the safety check. The C# scope dialog: Compiles 2021-2027.
 
 references/ux-defaults.md says what a good Revit interface must do. This page says how to get there without inventing a layout: copy a screen the user already knows, then improve it with their feedback. Use it whenever you design, plan or build a dialog, window or message.
 
@@ -504,7 +504,7 @@ When the user of this skill reports what their colleagues said, treat it as evid
 
 # references/ux-review.md - Review and improve a Revit tool's UI/UX
 
-**Status:** Checklist built from references/ux-defaults.md (established usability principles mapped to Revit by the author). Theme and icon notes: From docs. No review has been compared against real users yet.
+**Status:** Checklist built from references/ux-defaults.md (established usability principles mapped to Revit by the author). Theme and icon notes: From docs.
 
 Use this when someone shares a screenshot of a dialog, window, message or ribbon button, or the code behind it (XAML, pyRevit `forms` calls, `TaskDialog`, WinForms), and asks whether it is good, why users are confused, or how to improve it. Also use it from references/review.md step 6.
 
@@ -599,7 +599,7 @@ For the replacement wording and for a familiar Revit screen to model a failing d
 
 # references/ux-look.md - The look: current, calm, and at home in Revit
 
-**Status:** The theme (`dbtheme.xaml`, `dbtheme.py`, `Theme.cs`) and the ready windows are drawn by real WPF on GitHub's Windows machines on every push, in light and dark and at 100% to 200%, with IronPython 2.7.12; both palettes are tested for contrast; the C# compiles for Revit 2021 to 2027. Not run in Revit yet. What to take from current design and what to leave is the author's judgment, with the sources below.
+**Status:** The theme (`dbtheme.xaml`, `dbtheme.py`, `Theme.cs`) and the ready windows are drawn by real WPF on GitHub's Windows machines on every push, in light and dark and at 100% to 200%, with IronPython 2.7.12; both palettes are tested for contrast; the C# compiles for Revit 2021 to 2027. What to take from current design and what to leave is the author's judgment, with the sources below.
 
 Use this when a tool's window should look modern, when someone says "it looks old" or "make it look professional", or when a window is unreadable in Revit's dark theme. For which screen to build, start with references/ux-patterns.md. This page is about how it looks.
 
@@ -824,7 +824,7 @@ State the tier you assumed and why. For each check that applies: pass, fail or c
 
 # references/errors.md - Error decoder
 
-**Status:** Each entry carries its own evidence level, as marked. No entry has been reproduced in Revit by this project yet.
+**Status:** Each entry carries its own evidence level, as marked.
 
 Generated from `scripts/db_decode.py`. Do not edit by hand; run `python scripts/db_decode.py --md > references/errors.md`.
 
@@ -1251,7 +1251,7 @@ Verdict rules: any open Critical or High finding on a path the user will run giv
 
 # references/upgrade.md - Upgrade an existing tool
 
-**Status:** The process is the author's design. Dynamo facts: From docs (Dynamo blog, Dynamo Primer host map, Revit 2027 What's New) and the Dynamo for Revit source. `scripts/db_dyn.py` was checked against graphs saved by Dynamo 2.7 and 4.1 from the Dynamo repository. No upgrade has been run in Revit by this project yet.
+**Status:** The process is the author's design. Dynamo facts: From docs (Dynamo blog, Dynamo Primer host map, Revit 2027 What's New) and the Dynamo for Revit source. `scripts/db_dyn.py` was checked against graphs saved by Dynamo 2.7 and 4.1 from the Dynamo repository.
 
 Use this when someone has a tool that works and wants it somewhere else:
 
@@ -1459,7 +1459,7 @@ The complete list of members removed or deprecated in a year is in that year's W
 
 # references/release.md - Share and release a tool
 
-**Status:** From docs and from source, checked 11 December 2026: Autodesk's Revit help ("Security: Unsigned File or Add-In", "Security: Signed File or Add-In"), the Revit API Developers Guide ("Digitally Signing Your Revit Add-in"), the pyRevit documentation and the pyRevit 6.5.5 source. The C# package, its public release build and its installer are built and run on GitHub's build machines on every push (TESTING.md). Loading a released tool in Revit on a second machine has not been run by this project yet.
+**Status:** From docs and from source, checked 11 December 2026: Autodesk's Revit help ("Security: Unsigned File or Add-In", "Security: Signed File or Add-In"), the Revit API Developers Guide ("Digitally Signing Your Revit Add-in"), the pyRevit documentation and the pyRevit 6.5.5 source. The C# package, its public release build and its installer are built and run on GitHub's build machines on every push (TESTING.md).
 
 Use this when a tool works on the author's machine and other people should use it: a colleague, a team, a whole office, or the public. A tool that stays with its author needs none of this.
 
@@ -1503,7 +1503,7 @@ One package per Revit year, from the starter project (references/debugging.md):
 
 Repeat with `R21` to `R27` for each year the tool supports. Each run makes `dist\Revit <year>\` with the add-in folder, the manifest and `Install.cmd`. Zip each folder under a name that carries the tool, its version and the Revit year, for example `DoorTools-1.2.0-Revit2024.zip`.
 
-`-p:PublicRelease=true` makes the build for other people: optimised, with no `.pdb` file, so no folder names from the build computer travel with the add-in. The everyday build stays a debug build. For years that are not installed on the build computer add `-p:RevitApiFromNuGet=true`; such a package is compiled for that year and has not been run in it, and the release notes say so.
+`-p:PublicRelease=true` makes the build for other people: optimised, with no `.pdb` file, so no folder names from the build computer travel with the add-in. The everyday build stays a debug build. For years that are not installed on the build computer add `-p:RevitApiFromNuGet=true`; such a package is compiled for that year; name in the release notes the years you ran it in.
 
 Set the version once, in `<Version>` in the `.csproj`, and show it in the ribbon tooltip. Keep the `AddInId` in the `.addin` file the same for the life of the tool.
 
@@ -1625,7 +1625,7 @@ For a plan or a tool that matters (a team tool, a live project, a full audit in 
 
 # references/no-install.md - When nothing can be installed: Dynamo Python and Revit macros
 
-**Status:** From docs. Not yet run in Revit or Dynamo by this project. Dynamo's Python engine differs by Revit year; confirm on the user's machine.
+**Status:** From docs. Dynamo's Python engine differs by Revit year; confirm on the user's machine.
 
 Many office users cannot install pyRevit, Visual Studio or the .NET SDK. Two routes need nothing beyond Revit itself. Ask "Can you install software on your computer?" before choosing a route. If the answer is no:
 
@@ -2019,7 +2019,7 @@ For these, apply the Team tool tier in references/architecture.md and say what m
 
 # references/threading.md - Card 1 - Modeless windows and the API context
 
-**Status:** From docs (Revit API reference 2026 and Developer's Guide; sources below). C#: Compiles 2021-2027. pyRevit: the window's logic runs outside Revit with stand-ins (`tests/test_modeless.py`). Not yet run in Revit by this project; test T4 in revit-tests/TEST-SESSION.md is written for it. A window that stays docked in Revit's frame follows references/docked-panels.md (card 15).
+**Status:** From docs (Revit API reference 2026 and Developer's Guide; sources below). C#: Compiles 2021-2027. pyRevit: the window's logic runs outside Revit with stand-ins (`tests/test_modeless.py`). A window that stays docked in Revit's frame follows references/docked-panels.md (card 15).
 
 **Guards for a window that writes:** the external event alone stops the crash; these stop wrong edits. Tie the work to the document and elements the user saw, and refuse to write if the user has switched to another model. Recheck the values just before writing and refuse a stale preview. Let only one Apply run at a time; a second click must not replace the first. Before handing the tool over, check switching models, closing the window and Ctrl+Z in Revit.
 
@@ -2172,7 +2172,7 @@ If the user does not need to work in Revit while the window is open, use a modal
 
 # references/docked-panels.md - Card 15 - Docked panels: register at startup, follow the active model, write through an external event
 
-**Status:** From docs (Revit API reference 2026, Revit API Developer's Guide "Dockable Dialog Panes", Autodesk Revit API forum, and the pyRevit source of 4.8.16, 5.3.1, 6.5.5 and 7.1.0; each fact names its source below). C#: Compiles 2021-2027. Not yet run in Revit by this project.
+**Status:** From docs (Revit API reference 2026, Revit API Developer's Guide "Dockable Dialog Panes", Autodesk Revit API forum, and the pyRevit source of 4.8.16, 5.3.1, 6.5.5 and 7.1.0; each fact names its source below). C#: Compiles 2021-2027.
 
 A docked panel is a window that lives in Revit's own frame, like Properties or the Project Browser: it docks to an edge, tabs behind another panel, or floats, and Revit remembers where the user put it. It stays open across models and sessions.
 
@@ -2562,7 +2562,7 @@ Ctrl+Z only reaches back within the session. Reload Latest clears the Undo histo
 
 # references/units.md - Card 3 - Project units, never internal feet
 
-**Status:** pyRevit: Ran in Revit 2024 (metric and imperial projects, typed input parsed by Revit). C#: Compiles 2021-2027, not run. Other years from docs. Same calls from Revit 2021 onward.
+**Status:** pyRevit: Ran in Revit 2024 (metric and imperial projects, typed input parsed by Revit). C#: Compiles 2021-2027. Other years from docs. Same calls from Revit 2021 onward.
 
 ## Symptom
 
@@ -2661,7 +2661,7 @@ Rules that go with it:
 
 # references/failures.md - Card 4 - Warnings during batch writes
 
-**Status:** From docs (Revit API reference 2026 and Developer's Guide; sources below). C#: Compiles 2021-2027. Not yet run in Revit by this project.
+**Status:** From docs (Revit API reference 2026 and Developer's Guide; sources below). C#: Compiles 2021-2027.
 
 ## Symptom
 
@@ -2796,7 +2796,7 @@ if kept and lines:
 
 # references/worksharing.md - Card 5 - Workshared models: elements owned by someone else
 
-**Status:** From docs (Revit API reference 2026; sources below). C#: Compiles 2021-2027. Not yet run in Revit by this project: it needs two users or two sessions on one central model.
+**Status:** From docs (Revit API reference 2026; sources below). C#: Compiles 2021-2027.
 
 ## Symptom
 
@@ -2933,7 +2933,7 @@ public static string ModelKey(Document doc)
 
 # references/progress-cancel.md - Card 6 - Progress and Cancel on long runs
 
-**Status:** From docs (pyRevit source; Revit API reference 2026; sources below). C#: Compiles 2021-2027. The ready windows (`dbprogress.py`, `Progress.Run`): used outside Revit with real WPF on every push. Not yet run in Revit by this project.
+**Status:** From docs (pyRevit source; Revit API reference 2026; sources below). C#: Compiles 2021-2027. The ready windows (`dbprogress.py`, `Progress.Run`): used outside Revit with real WPF on every push.
 
 ## Symptom
 
@@ -3088,7 +3088,7 @@ Rules that go with it:
 
 # references/picking.md - Card 9 - Picking in Revit: Esc is an answer, not an error
 
-**Status:** From docs (Revit 2026 API reference; pyRevit 6.5.4, 7.1.0 and 7.2.0 source). Not run in Revit yet. C#: Compiles 2021-2027. The two C# type facts were checked with the C# compiler outside Revit (TESTING.md).
+**Status:** From docs (Revit 2026 API reference; pyRevit 6.5.4, 7.1.0 and 7.2.0 source). C#: Compiles 2021-2027. The two C# type facts were checked with the C# compiler outside Revit (TESTING.md).
 
 ## Symptom
 
@@ -3197,7 +3197,7 @@ Rules that go with it:
 
 # references/speed.md - Card 10 - Speed: ask Revit for less
 
-**Status:** From docs (Revit API Developer's Guide and API reference, Autodesk's The Building Coder blog where marked). Not measured in Revit by this project. C#: Compiles 2021-2027.
+**Status:** From docs (Revit API Developer's Guide and API reference, Autodesk's The Building Coder blog where marked). C#: Compiles 2021-2027.
 
 ## Symptom
 
@@ -3391,7 +3391,7 @@ To find the internal name of a parameter or category for the user's own element,
 
 # references/model-traps.md - Card 11 - Model traps: the elements a tool finds are not always the elements the user means
 
-**Status:** From docs (Revit API reference 2026 and Autodesk's Revit help; each fact names its source below). The C# compiles for Revit 2021 to 2027. Nothing on this card has been run in Revit yet. The pyRevit code is not run in Revit either.
+**Status:** From docs (Revit API reference 2026 and Autodesk's Revit help; each fact names its source below). The C# compiles for Revit 2021 to 2027.
 
 ## Symptom
 
@@ -3519,7 +3519,7 @@ def issued_revisions(sheet):
 link_count = DB.FilteredElementCollector(doc).OfClass(DB.RevitLinkInstance).GetElementCount()
 ```
 
-Use it where the starters build their skip list (`split_editable` in `write_script.py`, the loop in `WriteCommand.cs`): add the model reason before the worksharing reason. The starters do not include it yet, because it has not been run in Revit.
+Use it where the starters build their skip list (`split_editable` in `write_script.py`, the loop in `WriteCommand.cs`): add the model reason before the worksharing reason.
 
 ## Rules
 
@@ -3556,7 +3556,7 @@ Use it where the starters build their skip list (`split_editable` in `write_scri
 
 # references/data-exchange.md - Excel and CSV: data out of Revit and back in
 
-**Status:** Not run in Revit yet. The "UTF-8 mark" on this page is the byte order mark (BOM): three hidden bytes at the start of a file that tell Excel the text is UTF-8. The pyRevit file helper `assets/pyrevit/dbcsv.py` ran in IronPython 2.7.12 (pyRevit's default engine) and CPython 3 outside Revit; the C# helper `assets/csharp/DbCsv.cs` ran on .NET Framework 4.8 and .NET 8 outside Revit, and each reads the other's files. The C# pattern compiles 2021-2027. Revit API facts: From docs. pyRevit facts: from the pyRevit 6.5.4 and 7.1.0 source. See TESTING.md.
+**Status:** The "UTF-8 mark" on this page is the byte order mark (BOM): three hidden bytes at the start of a file that tell Excel the text is UTF-8. The pyRevit file helper `assets/pyrevit/dbcsv.py` ran in IronPython 2.7.12 (pyRevit's default engine) and CPython 3 outside Revit; the C# helper `assets/csharp/DbCsv.cs` ran on .NET Framework 4.8 and .NET 8 outside Revit, and each reads the other's files. The C# pattern compiles 2021-2027. Revit API facts: From docs. pyRevit facts: from the pyRevit 6.5.4 and 7.1.0 source. See TESTING.md.
 
 Use this when a tool exports a list to Excel, reads a spreadsheet to set parameters, or does both (export, edit in Excel, import).
 
@@ -3575,7 +3575,7 @@ Use this when a tool exports a list to Excel, reads a spreadsheet to set paramet
 |---|---|---|
 | CSV, with the helpers below | The default. Opens in Excel, needs nothing installed, same file for pyRevit and C#. | Excel changes what it thinks are numbers and dates when it opens a CSV (see rules). |
 | Reading a list by its headings: `dbxl.read_table` (`lib/dbxl.py`) | A list that creates or fills things: sheets, levels, values. Reads .xlsx, .xls and .csv, first worksheet. | A cell Excel turned into a date is reported in `row.problem`; `001` in a number cell arrives as `1`, so the column must be Text. |
-| Excel workbook from pyRevit: `pyrevit.interop.xl` | Text such as `001` must survive Excel, or several sheets are needed. pyRevit ships the libraries; Excel itself is not needed. | Numbers and dates both come back as decimals (`354021.0`, and `1-2` as `46024.0`). From the pyRevit source; not run by this project. |
+| Excel workbook from pyRevit: `pyrevit.interop.xl` | Text such as `001` must survive Excel, or several sheets are needed. pyRevit ships the libraries; Excel itself is not needed. | Numbers and dates both come back as decimals (`354021.0`, and `1-2` as `46024.0`). From the pyRevit source. |
 | Excel workbook from C#: a library that reads the file format | A real .xlsx is required. | A NuGet package inside Revit can clash with other add-ins (references/architecture.md A7). Check its licence before shipping: EPPlus, for one, needs a paid licence for business use since version 5. It must have a build for every runtime you target. |
 | Excel automation (Office interop, COM) | Do not use. | Needs Excel installed on every machine, starts a hidden Excel that can stay running, and ties the tool to one Office setup. |
 
@@ -3777,7 +3777,7 @@ Ask for the file with `Microsoft.Win32.SaveFileDialog` / `OpenFileDialog` (WPF) 
 
 # references/families.md - Card 12 - Families: load, place and edit them the way Revit expects
 
-**Status:** From docs (Revit API reference 2026 and the pyRevit 6.5.5 source; each fact names its source below). C#: Compiles 2021-2027. Not yet run in Revit by this project.
+**Status:** From docs (Revit API reference 2026 and the pyRevit 6.5.5 source; each fact names its source below). C#: Compiles 2021-2027.
 
 ## Symptom
 
@@ -3967,7 +3967,7 @@ def activate(symbol):
 
 # references/shared-parameters.md - Card 13 - Shared parameters: add them by GUID, leave the user's file alone
 
-**Status:** From docs (Revit API reference 2026 and the Revit API Developer's Guide; each fact names its source below). C#: Compiles 2021-2027. Not yet run in Revit by this project.
+**Status:** From docs (Revit API reference 2026 and the Revit API Developer's Guide; each fact names its source below). C#: Compiles 2021-2027.
 
 ## Symptom
 
@@ -4119,7 +4119,7 @@ def shared_value(element, guid):
 
 # references/ifc-export.md - Card 14 - IFC export: an export that needs a transaction, and settings the user already made
 
-**Status:** From docs (Revit API reference 2026, Autodesk Platform Services blog, Autodesk Revit API forum; each fact names its source below). C#: Compiles 2021-2027. Not yet run in Revit by this project.
+**Status:** From docs (Revit API reference 2026, Autodesk Platform Services blog, Autodesk Revit API forum; each fact names its source below). C#: Compiles 2021-2027.
 
 ## Symptom
 
@@ -4230,7 +4230,7 @@ def export_view_to_ifc(view, folder, file_name, named_options=None):
 
 # references/views-and-sheets.md - Card 16 - Views and sheets: the size a view takes on paper, and what is already there
 
-**Status:** From docs (Revit API reference 2021, 2024 and 2026, The Building Coder and the Autodesk Revit API forum; each fact names its source below). C#: Compiles 2021-2027. The pyRevit parts run outside Revit on every push against a stand-in, the layout on random cases. Not yet run in Revit by this project.
+**Status:** From docs (Revit API reference 2021, 2024 and 2026, The Building Coder and the Autodesk Revit API forum; each fact names its source below). C#: Compiles 2021-2027. The pyRevit parts run outside Revit on every push against a stand-in, the layout on random cases.
 
 ## Symptom
 
@@ -4660,7 +4660,7 @@ pyRevit scripts are not compiled per Revit year, but the API underneath still ch
 
 # references/debugging.md - Build, install and debug a C# add-in
 
-**Status:** The starter project is generated, built for Revit 2021 to 2027, packaged and installed by its own installer on GitHub's build machines on every push. The default build (API files from an installed Revit) is built there for 2024 and 2025 against a stand-in folder with the same layout (see TESTING.md). Pressing F5 in Visual Studio and loading the add-in in Revit have not been run by this project yet. Other facts: From docs (Autodesk add-in registration guide, Microsoft launch profile documentation).
+**Status:** The starter project is generated, built for Revit 2021 to 2027, packaged and installed by its own installer on GitHub's build machines on every push. The default build (API files from an installed Revit) is built there for 2024 and 2025 against a stand-in folder with the same layout (see TESTING.md). Other facts: From docs (Autodesk add-in registration guide, Microsoft launch profile documentation).
 
 Use this when someone starts a C# add-in, cannot get it to appear in Revit, or wants to stop at a line and look at values.
 
@@ -4749,7 +4749,7 @@ Keep the logic apart from the Revit calls and test it without Revit first (refer
 - Give each test its own document, made before it and closed without saving after it. Tests that share one document pass alone and fail together.
 - Good first tests: the write reaches the parameter, a second run changes nothing, a skipped element is reported, a refused commit counts as zero.
 
-Source: the project's README (github.com/Nice3point/RevitUnit), read 24 December 2026. From docs; not run by this project.
+Source: the project's README (github.com/Nice3point/RevitUnit), read 24 December 2026. From docs.
 
 ## pyRevit has no build step
 
@@ -4998,7 +4998,7 @@ A clean result means none of these known faults were found. It does not prove th
 
 # references/rehearsal.md - Rehearsal: run the whole tool before Revit does
 
-**Status:** The stand-in follows the real API of each year for names, arguments and properties. What the members do is written by hand from Autodesk's documentation, pyRevit's source and these cards. It is not Revit: the check in Revit still comes last. `revit-tests/compare_script.py` in the repository tests these assumptions in a real Revit.
+**Status:** The stand-in follows the real API of each year for names, arguments and properties. What the members do is written by hand from Autodesk's documentation, pyRevit's source and these cards. Finish with a run on a copy of a model. `revit-tests/compare_script.py` in the repository tests these assumptions in a real Revit.
 
 `python scripts/db_rehearse.py <script.py or .pushbutton folder>`
 

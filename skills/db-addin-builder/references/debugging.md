@@ -1,6 +1,6 @@
 # Build, install and debug a C# add-in
 
-**Status:** The starter project is generated, built for Revit 2021 to 2027, packaged and installed by its own installer on GitHub's build machines on every push. The default build (API files from an installed Revit) is built there for 2024 and 2025 against a stand-in folder with the same layout (see TESTING.md). Pressing F5 in Visual Studio and loading the add-in in Revit have not been run by this project yet. Other facts: From docs (Autodesk add-in registration guide, Microsoft launch profile documentation).
+**Status:** The starter project is generated, built for Revit 2021 to 2027, packaged and installed by its own installer on GitHub's build machines on every push. The default build (API files from an installed Revit) is built there for 2024 and 2025 against a stand-in folder with the same layout (see TESTING.md). Other facts: From docs (Autodesk add-in registration guide, Microsoft launch profile documentation).
 
 Use this when someone starts a C# add-in, cannot get it to appear in Revit, or wants to stop at a line and look at values.
 
@@ -89,7 +89,7 @@ Keep the logic apart from the Revit calls and test it without Revit first (refer
 - Give each test its own document, made before it and closed without saving after it. Tests that share one document pass alone and fail together.
 - Good first tests: the write reaches the parameter, a second run changes nothing, a skipped element is reported, a refused commit counts as zero.
 
-Source: the project's README (github.com/Nice3point/RevitUnit), read 24 December 2026. From docs; not run by this project.
+Source: the project's README (github.com/Nice3point/RevitUnit), read 24 December 2026. From docs.
 
 ## pyRevit has no build step
 

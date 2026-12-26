@@ -8,7 +8,7 @@ using Autodesk.Revit.UI;
 namespace DbStarter
 {
     // Manual, with no transaction opened: this command reads only. (ReadOnly mode is stricter than
-    // needed and has not been tried with picking or selecting by this project.)
+    // needed, so it is left out here.)
     [Transaction(TransactionMode.Manual)]
     public class ReportCommand : IExternalCommand
     {

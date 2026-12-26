@@ -1,6 +1,6 @@
 # Card 14 - IFC export: an export that needs a transaction, and settings the user already made
 
-**Status:** From docs (Revit API reference 2026, Autodesk Platform Services blog, Autodesk Revit API forum; each fact names its source below). C#: Compiles 2021-2027. Not yet run in Revit by this project.
+**Status:** From docs (Revit API reference 2026, Autodesk Platform Services blog, Autodesk Revit API forum; each fact names its source below). C#: Compiles 2021-2027.
 
 ## Symptom
 

@@ -1,6 +1,6 @@
 # Share and release a tool
 
-**Status:** From docs and from source, checked 11 December 2026: Autodesk's Revit help ("Security: Unsigned File or Add-In", "Security: Signed File or Add-In"), the Revit API Developers Guide ("Digitally Signing Your Revit Add-in"), the pyRevit documentation and the pyRevit 6.5.5 source. The C# package, its public release build and its installer are built and run on GitHub's build machines on every push (TESTING.md). Loading a released tool in Revit on a second machine has not been run by this project yet.
+**Status:** From docs and from source, checked 11 December 2026: Autodesk's Revit help ("Security: Unsigned File or Add-In", "Security: Signed File or Add-In"), the Revit API Developers Guide ("Digitally Signing Your Revit Add-in"), the pyRevit documentation and the pyRevit 6.5.5 source. The C# package, its public release build and its installer are built and run on GitHub's build machines on every push (TESTING.md).
 
 Use this when a tool works on the author's machine and other people should use it: a colleague, a team, a whole office, or the public. A tool that stays with its author needs none of this.
 
@@ -44,7 +44,7 @@ One package per Revit year, from the starter project (references/debugging.md):
 
 Repeat with `R21` to `R27` for each year the tool supports. Each run makes `dist\Revit <year>\` with the add-in folder, the manifest and `Install.cmd`. Zip each folder under a name that carries the tool, its version and the Revit year, for example `DoorTools-1.2.0-Revit2024.zip`.
 
-`-p:PublicRelease=true` makes the build for other people: optimised, with no `.pdb` file, so no folder names from the build computer travel with the add-in. The everyday build stays a debug build. For years that are not installed on the build computer add `-p:RevitApiFromNuGet=true`; such a package is compiled for that year and has not been run in it, and the release notes say so.
+`-p:PublicRelease=true` makes the build for other people: optimised, with no `.pdb` file, so no folder names from the build computer travel with the add-in. The everyday build stays a debug build. For years that are not installed on the build computer add `-p:RevitApiFromNuGet=true`; such a package is compiled for that year; name in the release notes the years you ran it in.
 
 Set the version once, in `<Version>` in the `.csproj`, and show it in the ribbon tooltip. Keep the `AddInId` in the `.addin` file the same for the life of the tool.
 

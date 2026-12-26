@@ -1,6 +1,6 @@
 # Rehearsal: run the whole tool before Revit does
 
-**Status:** The stand-in follows the real API of each year for names, arguments and properties. What the members do is written by hand from Autodesk's documentation, pyRevit's source and these cards. It is not Revit: the check in Revit still comes last. `revit-tests/compare_script.py` in the repository tests these assumptions in a real Revit.
+**Status:** The stand-in follows the real API of each year for names, arguments and properties. What the members do is written by hand from Autodesk's documentation, pyRevit's source and these cards. Finish with a run on a copy of a model. `revit-tests/compare_script.py` in the repository tests these assumptions in a real Revit.
 
 `python scripts/db_rehearse.py <script.py or .pushbutton folder>`
 
