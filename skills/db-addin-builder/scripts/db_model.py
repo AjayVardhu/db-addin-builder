@@ -1216,7 +1216,7 @@ def delete(self, what):
         el = must(one)
         world.touch(el, "deleted")
         if el._d["Pinned"]:
-            world.note("deleted a pinned element: %s" % el.db_label())
+            world.warnings.append("A pinned element was deleted.")            # Element.Pinned, API reference: a warning is issued
         todo = [el]
         while todo:
             each = todo.pop()

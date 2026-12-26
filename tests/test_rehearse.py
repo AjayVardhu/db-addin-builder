@@ -105,6 +105,11 @@ class Behaviour(unittest.TestCase):
         self.assertEqual(run.changed, [])
         self.assertIn("same: 27, DIFFERENT: 0, not tested: 0", [t for _k, t, _w in run.world.told])
 
+    def test_deleting_a_pinned_element_warns(self):
+        runs, _stopped = rehearse("wall = [w for w in DB.FilteredElementCollector(doc).OfClass(DB.Wall) if w.Pinned][0]\n"
+                                  "with revit.Transaction('Delete wall'):\n    doc.Delete(wall.Id)\n")
+        self.assertEqual(runs["normal model"][0].world.warning_dialogs, 1)
+
     def test_a_window_that_stays_open(self):
         assets = SCRIPTS.parent / "assets" / "pyrevit"
         with tempfile.TemporaryDirectory() as tmp:

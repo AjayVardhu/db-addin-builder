@@ -255,7 +255,8 @@ Checked with the C# compiler and stand-in classes shaped like the documented Rev
 - It found a fault in this skill's own dialog and read starters: `.Name` on a room (fixed in 0.9.0).
 - On the saved benchmark answers (pyRevit tasks only): 2 answers without the skill report deleted sheets or templates that Revit did not delete, none with the skill. Several tasks end before a change because the small model has nothing for them, so this is not a score.
 - Floating windows are played with their `ExternalEvent`: the modeless starter and the two saved benchmark answers for that task run to the end. This found that the floating window and the docked panel did not check for elements changed in central (fixed).
-- `revit-tests/compare_script.py` asks 27 questions about the assumptions; all 27 give the expected answer in the stand-in. Its run in a real Revit is still to be done (test T0).
+- `revit-tests/compare_script.py` asks 27 questions about the assumptions; all 27 give the expected answer in the stand-in. Nobody has run it in a real Revit yet; testers are welcome (test T0).
+- Checked against Autodesk's documentation on 26 Dec 2026: a change outside a transaction raises, and so does a transaction started from a modeless dialog (Developer's Guide, Transactions); moving a pinned element raises `InvalidOperationException` (`ElementTransformUtils.MoveElement`); deleting one gives a warning (`Element.Pinned`); setting a read-only parameter raises (`Parameter.Set`). From users' reports on Autodesk's forum only: elements a colleague owns roll back the whole transaction without an error the script can catch; the scale is read-only under a view template. Not documented: what `Set` with the wrong type returns (the stand-in says False and notes it).
 - By hand, from documentation and pyRevit's source: `Commit()` refusing on others' elements, `forms.alert(exitscript=True)`, pyRevit's silent refused commit.
 
 ### 26 Dec 2026 - API proof (not released yet)
