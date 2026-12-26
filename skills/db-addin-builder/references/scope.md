@@ -8,7 +8,7 @@ The read starter and cards 2 and 3 were run in Revit 2024 with pyRevit 6.5 and I
 
 - **In depth:** the cards, starters and pages routed above.
 - **Lighter here:** building geometry in the family editor, creating views, view templates and graphics, dimensions, MEP systems and structural analysis, Revit LT, Autodesk Platform Services, Rhino.Inside.Revit. For these, work from Autodesk's documentation for the target year and keep the rules of SKILL.md section 3.
-- **Member signatures:** Autodesk's API documentation for the target year is the reference.
+- **Member signatures:** `python scripts/db_api.py <Type.Member>` reads them from the real API of each year, 2021 to 2027. What a member does is in Autodesk's documentation for the target year.
 - **Tool versions:** references/tool-versions.md.
 
 When the task or the user's setup goes beyond these pages, or something here does not match what Revit does on their machine:

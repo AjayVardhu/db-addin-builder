@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 # db-check: skip-file -- a Python 3 tool of this skill, not Revit code
-"""Finish a pyRevit tool: run the safety check, zip the extension, print the install steps for the user.
+"""Finish a pyRevit tool: run the safety check, prove the Revit calls, zip the extension, print the install steps for the user.
 
   python db_finish.py <folder that holds the .extension folder>
 
-Stops before the zip when the check finds an ERROR. Standard library only.
+Stops before the zip when a check finds an ERROR. Standard library only.
 """
 import sys
 import zipfile
 from pathlib import Path
 
+import db_api
 import db_check
 
 
@@ -25,6 +26,9 @@ def main(argv=None):
         raise SystemExit("There is no .extension folder in %s" % folder)
     if db_check.main([str(path) for path in found]):
         print("Not packed: fix the errors above first.")
+        return 1
+    if db_api.check(db_api.Api(), [str(path) for path in found]):
+        print("Not packed: these calls stop the tool in Revit. Look up the right one: db_api.py <Type.Member>")
         return 1
     for extension in found:
         target = folder / (extension.stem + ".zip")

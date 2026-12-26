@@ -19,11 +19,11 @@ def files():
 
 
 def content():
-    """{name in the zip: bytes}. Line ends are made the same on every computer; .cmd keeps Windows ones."""
+    """{name in the zip: bytes}. Line ends are made the same on every computer; .cmd keeps Windows ones, .xz is packed data."""
     out = {}
     for path in files():
         data = path.read_bytes()
-        if path.suffix != ".cmd":
+        if path.suffix not in (".cmd", ".xz"):
             data = data.replace(b"\r\n", b"\n")
         out[(Path(SKILL.name) / path.relative_to(SKILL)).as_posix()] = data
     return out

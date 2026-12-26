@@ -249,6 +249,15 @@ Checked with the C# compiler and stand-in classes shaped like the documented Rev
 - RevitUnit, the Nice3point templates and the MSI and bundle routes: from those projects' own documentation; not run or built here.
 - Safety check: `swallowed-error`, `viewport-unchecked` and `cropbox-size` each have tests for the fault and for correct code (`tests/test_tools.py`).
 
+### 26 Dec 2026 - API proof (not released yet)
+
+- `scripts/revit_api.xz`: read from the NuGet packages of RevitAPI.dll and RevitAPIUI.dll (2021.1.100, 2022.1.80, 2023.1.90, 2024.3.60, 2025.4.60, 2026.4.10, 2027.4.0). 2,783 types.
+- `db_api.py check` on pyRevit's `extensions` folder (commit e6d0114, 25 Dec 2026): 520 files, 9,446 uses proved, 4,504 not traced, 5 errors. All 5 are faults on reading the code: `LabelUtils.GetLabelForBuiltInParameter` given a BuiltInParameter, `DB.MEPHiddenLineSettings` (it is in `DB.Mechanical`), `ParameterElement.GetDataType`, and `.Name` read from a TextNoteType and from a Room. None was reproduced in Revit. A fault it misses would not show here.
+- The same on two public extension collections it was not tuned on (169 files, 6,190 uses proved): 7 errors in one, none in the other. All 7 are invalid calls on reading the code, for example `FamilyManager.Rename` (it is `RenameParameter`) and `Material.Create()` without arguments. Not reproduced in Revit.
+- On the saved benchmark answers, with and without the skill, it found no invented member: a strong assistant rarely invents one on common requests. How much it helps on unusual ones is not measured.
+- That a Python list is refused for `ICollection` and accepted for `IList` is read in IronPython 2.7's source (`ConversionBinder.cs`).
+- C#: only `Type.Member` names. `tests/test_api.py` has each fault and the correct code beside it.
+
 ### 24 Dec 2026 - 0.8.1: the window theme
 
 - `dbtheme.apply` and the four windows run in IronPython 2.7.12 with real WPF on GitHub (Windows), outside Revit (`tests/ipy_windows.py`): the theme loads and is not added twice, the preview shows Python rows, headings stand above their columns, no button is cut off at the smallest size. Drawn in light and dark; the pictures are the `ui-screenshots` download of each Checks run and were looked at once by eye.

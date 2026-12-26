@@ -3,8 +3,6 @@
 name: API index
 on:
   workflow_dispatch:
-  push:
-    paths: ['tools/api-index/**', '.github/workflows/api-index.yml']
 permissions:
   contents: read
 jobs:

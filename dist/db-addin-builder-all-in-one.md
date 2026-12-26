@@ -19,7 +19,7 @@ Rule cards for the faults that general coding knowledge misses in Revit, and rea
 
 1. `python scripts/db_new_pyrevit.py --out <folder> --button "<Name>" --kind <kind> --tooltip "<one sentence>"` creates a complete tool and prints its script, what to tell the user, and the check for Revit.
 2. Change only what the request needs in that `script.py`. The printed texts describe the starter: when the tool makes something else (levels, not sheets), change them too. If the script does not show how, read references/quick-build.md, nothing else.
-3. `python scripts/db_finish.py <folder>` runs the safety check, makes the zip and prints the install steps for the user.
+3. `python scripts/db_finish.py <folder>` runs the safety check, proves every Revit call against the real API, makes the zip and prints the install steps for the user.
 4. Send a short message: the zip, those steps, the choices you made, the check for Revit, and that it has not been run in Revit yet.
 
 If one open point changes the result (the order of numbering, for example), ask that one question first. When nobody can answer, keep the starter's default and say so. For these jobs skip everything below.
@@ -115,7 +115,7 @@ Then write the target line from references/ask-first.md, every assumption marked
 7. Error text names the elements and the next action. Never show a raw exception to the user.
 8. Keep target IDs tied to the intended open document and re-fetch elements; do not keep `Element` objects between user actions. Before writing, recheck the approved target and relevant current values.
 9. Write code that works in every supported Revit year. Where years differ (element id numbers, theme, data types), put the difference in one compatibility helper and call that everywhere.
-10. Do not invent API members, version numbers or facts about the user's setup. If unsure a member exists in the target Revit or pyRevit version, check it in the user's Revit (references/live-model.md) or say so and give the user a one-line check. A fact you did not read in the project, hear from the user or find in these pages is an assumption: label it.
+10. Do not invent API members, version numbers or facts about the user's setup. Look a Revit member up before using one you are not sure of: `python scripts/db_api.py Viewport.LabelOffset` gives the signature and the years, `db_api.py find label offset` searches. It answers faster than the web, and for every year. For pyRevit members, check the user's version (references/live-model.md) or say so and give a one-line check. A fact you did not read in the project, hear from the user or find in these pages is an assumption: label it.
 11. Revit translates the names of its own parameters. Get them by `BuiltInParameter` (C# `get_Parameter(BuiltInParameter.ALL_MODEL_MARK)`, pyRevit `dbcompat.find_param(el, DB.BuiltInParameter.ALL_MODEL_MARK)`), shared parameters by GUID, and use a name only for project parameters. The same applies to categories: `BuiltInCategory`, never a category name.
 12. When the tool asks the user to pick in Revit, Esc is a normal answer. Catch `Autodesk.Revit.Exceptions.OperationCanceledException` (not the `System` one) and stop quietly, and do every pick before the transaction starts.
 
@@ -124,6 +124,7 @@ Then write the target line from references/ask-first.md, every assumption marked
 Every piece of Revit code you write or review goes through the safety check first. It finds the card faults in a second and does not forget a rule.
 
 - **You can run code:** `python scripts/db_check.py <file or folder>`. It reads `.py`, `.cs`, `.csproj` and Dynamo `.dyn` files. For code that exists only in the chat (pasted, or shown from an online repository), save it to a file first, or pipe it: `python scripts/db_check.py - --lang pyrevit`. Languages: `pyrevit`, `pyrevit-cpython`, `dynamo`, `cs`.
+- **Then prove the Revit calls:** `python scripts/db_api.py check <file or folder> --years 2024-2026`. pyRevit code is never compiled, so an invented member shows up only when the user clicks. This follows the type of each variable and compares every call with the real `RevitAPI.dll` of 2021 to 2027: members, arguments, read-only and write-only properties, imports, years. What it could not trace it counts; check those by reading. For C# it checks the names only; the build does the rest.
 - **You cannot run code:** read the code against references/safety-check.md yourself, and say the check was done by reading.
 
 Fix every ERROR before the user sees the code; if you are sure one is a false positive, say why in one line. Fix each WARN or say why it is acceptable here. In one line, tell the user what ran. A clean check means none of the known faults was found; it does not mean the tool was run in Revit.
@@ -5112,7 +5113,7 @@ The read starter and cards 2 and 3 were run in Revit 2024 with pyRevit 6.5 and I
 
 - **In depth:** the cards, starters and pages routed above.
 - **Lighter here:** building geometry in the family editor, creating views, view templates and graphics, dimensions, MEP systems and structural analysis, Revit LT, Autodesk Platform Services, Rhino.Inside.Revit. For these, work from Autodesk's documentation for the target year and keep the rules of SKILL.md section 3.
-- **Member signatures:** Autodesk's API documentation for the target year is the reference.
+- **Member signatures:** `python scripts/db_api.py <Type.Member>` reads them from the real API of each year, 2021 to 2027. What a member does is in Autodesk's documentation for the target year.
 - **Tool versions:** references/tool-versions.md.
 
 When the task or the user's setup goes beyond these pages, or something here does not match what Revit does on their machine:

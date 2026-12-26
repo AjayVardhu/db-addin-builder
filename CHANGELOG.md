@@ -2,6 +2,13 @@
 
 All notable changes to db.Addin Builder. Dates are when the change reached `main`. Evidence levels for every card are in [TESTING.md](TESTING.md); this file lists what changed, not what is proven.
 
+## Unreleased
+
+- **API proof** (`scripts/db_api.py`): checks every Revit call in a pyRevit or Dynamo script against the real `RevitAPI.dll` and `RevitAPIUI.dll` of 2021 to 2027. It follows types through variables, loops, functions, `isinstance` and collectors, and reports members that do not exist, wrong arguments, properties that cannot be read (`Name` on types and rooms) or set, Python lists where Revit needs a `List`, missing imports, and calls missing in a target year. It says in which years the script can run. Calls it cannot follow are counted, not guessed. In C# it checks names; the build does the rest.
+- **API lookup:** `db_api.py Viewport.LabelOffset` gives the signature and the years; `db_api.py find <words>` searches.
+- `db_finish.py` does not pack a tool with a call that Revit does not have.
+- The index is built from the assemblies by the "API index" workflow and `tools/make_api_index.py`. It holds names and signatures only.
+
 ## 0.9.0 - 26 December 2026
 
 Common tools in minutes: the assistant starts from a complete tool and changes only what the request needs.
