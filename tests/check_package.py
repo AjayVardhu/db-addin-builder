@@ -48,19 +48,15 @@ before = single.read_text(encoding="utf-8") if single.exists() else ""
 subprocess.check_output([sys.executable, str(root / "tools" / "make_single_file.py")])
 assert single.read_text(encoding="utf-8") == before, "run tools/make_single_file.py and commit dist/"
 
-# The zip for Claude.ai holds the skill as it is now, and the plugin files carry the package's version
-import json
+# The zip for Claude.ai holds the skill as it is now
 import zipfile
 sys.path.insert(0, str(root / "tools"))
 import make_skill_zip
 with zipfile.ZipFile(str(make_skill_zip.ZIP)) as packed:
     held = {name: packed.read(name) for name in packed.namelist()}
 assert held == make_skill_zip.content(), "run tools/make_skill_zip.py and commit dist/"
-plugin = json.loads((root / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-market = json.loads((root / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
 version = re.search(r'^version = "([^"]+)"', (root / "pyproject.toml").read_text(encoding="utf-8"), re.M).group(1)
-assert plugin["version"] == version, "plugin.json version differs from pyproject.toml"
-assert plugin["name"] == market["plugins"][0]["name"] == skill.name, "plugin name"
+assert "version-%s-" % version in (root / "README.md").read_text(encoding="utf-8"), "README badge differs from pyproject.toml"
 
 # The static checker separates a known-bad sample from a known-good one
 bad = "foreach (var d in doors)\n{\n    using (var t = new Transaction(doc, \"x\"))\n    {\n    }\n}\n"

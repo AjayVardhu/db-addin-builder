@@ -212,6 +212,61 @@ Expected: the 4 button icons change between dark rings and light rings without r
 
 ---
 
+## Part 3 - tools made with the skill (pyRevit, 0.9.0)
+
+Not run in Revit by anyone yet. Use a copy of a model. Each test stands alone, about 5 minutes; one is enough to help.
+
+### S3. Make the test tab
+
+With the skill installed, ask your assistant: *"Make a pyRevit extension named DbTry with one button for each kind: rename, number, set, sheets, place and report. Pack it."* It gives you `DbTry.zip` and the install steps. By hand, from a copy of this repository, run this once for each kind and button name, then the last line:
+
+```
+python skills/db-addin-builder/scripts/db_new_pyrevit.py --out try --extension DbTry --button "Rename Views" --kind rename
+python skills/db-addin-builder/scripts/db_finish.py try
+```
+
+Expected: after Reload a **DbTry** tab with your buttons, and no error window.
+
+### T11. Rename views
+
+1. Select nothing, click **Rename Views**, tick two views, type `TEST_` as the prefix.
+   Expected: the list shows each name now and after, and changes while you type. The main button names the number of views.
+2. Run it.
+   Expected: 2 renamed. One Ctrl+Z brings both names back.
+3. Rename one view to a name that another view of the same type has.
+   Expected: it is skipped, with the reason.
+
+### T12. Number doors
+
+1. Empty the Mark of two doors. Click **Number Doors**, choose the whole model, run.
+   Expected: 2 numbered, after the highest number in the model. One Ctrl+Z empties them again.
+2. Put one door without a Mark into a group and run again.
+   Expected: that door is skipped, with the reason.
+
+### T13. Set Comments
+
+1. Select two elements, run with a new text.
+   Expected: 2 changed. One Ctrl+Z brings the old values back.
+2. Leave the box empty.
+   Expected: nothing can be changed until you type a text or tick the box that empties the parameter.
+
+### T14. Sheets from Excel
+
+1. Make a list with the headings Sheet Number and Sheet Name and three rows: a new number, a number that exists, and a row without a name. Close Excel or leave it open.
+   Expected: 1 sheet created, 2 skipped with reasons. One Ctrl+Z removes the sheet.
+
+### T15. Place views
+
+1. Open an empty test sheet with a title block, add a text note. Click **Place Views**, tick a plan, a legend and a schedule, drag a box over the free part of the sheet.
+   Expected: nothing overlaps, nothing covers the note, nothing leaves the box. One Ctrl+Z removes all three.
+
+### T16. Model report
+
+1. Click **Model Report**.
+   Expected: the number of warnings equals Manage > Review Warnings. A link in each table selects its element. Ctrl+Z has nothing new to undo.
+
+---
+
 ## What to send back
 
 For each test: PASS, or what was different, with a screenshot. The three screenshots that matter most even if everything passes:
