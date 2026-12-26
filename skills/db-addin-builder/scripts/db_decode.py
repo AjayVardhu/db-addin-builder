@@ -20,6 +20,7 @@ from __future__ import print_function
 
 import argparse
 import io
+import os
 import re
 import sys
 
@@ -693,7 +694,7 @@ def errors_markdown():
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Decode a Revit / pyRevit error message.")
-    parser.add_argument("source", nargs="?", help="file with the error text, or - for stdin")
+    parser.add_argument("source", nargs="?", help="the error text in quotes, a file that holds it, or - for stdin")
     parser.add_argument("--md", action="store_true", help="print references/errors.md")
     parser.add_argument("--all", action="store_true", help="show every match, not just the best three")
     args = parser.parse_args(argv)
@@ -706,9 +707,11 @@ def main(argv=None):
         return 2
     if args.source == "-":
         text = sys.stdin.read()
-    else:
+    elif os.path.isfile(args.source):
         with io.open(args.source, encoding="utf-8", errors="replace") as handle:
             text = handle.read()
+    else:
+        text = args.source                      # the error text itself
     hits = decode(text)
     if not hits:
         print(NO_MATCH)

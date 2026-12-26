@@ -12,6 +12,7 @@ The skill now checks a tool in ways an assistant cannot do from memory. This rel
 - The floating window and the docked panel leave out elements that changed in central, not only those a colleague owns: one of them made Revit refuse the whole run. Found by the rehearsal.
 - `dbui.choose_scope` takes a list of categories, so "all doors and windows" offers the whole model. `dbcompat.room_name(room)` gives the name without the number.
 - **API lookup:** `db_api.py Viewport.LabelOffset` gives the signature and the years; `db_api.py find <words>` searches.
+- `db_decode.py "the error text"` works, next to a file and stdin.
 - `db_finish.py` does not pack a tool with a call that Revit does not have.
 - The index is built from the assemblies by the "API index" workflow and `tools/make_api_index.py`. It holds names, signatures and enum numbers only.
 
@@ -85,7 +86,7 @@ Docked panels, cloud models and an audit of every card, before the release:
 - Complete pyRevit panel in `assets/pyrevit/` (`panel_startup.py`, `panel_ui.xaml`, `panel_open_script.py`), tested with stand-ins (`tests/test_panel.py`), its XAML loaded by WPF in CI, and added to the Revit test download with test T4p.
 - Choosing the window: SKILL.md section 1, ask-first question 7, the UI/UX patterns page and PROMPT.md offer no window, a dialog, a floating window or a docked panel, with a suggestion for each. Architecture A2 names the panel as the one thing registered at startup.
 - **Cloud models** (Autodesk Docs, BIM 360) on card 5: `doc.PathName` is not a folder; one model name for every user's local copy (`dbcompat.model_key`, C# `ModelKey`). The Excel/CSV round trip now names the model this way, so a file a colleague exported from the same central model is accepted.
-- Audit of cards 1 to 14: status lines match TESTING.md (no more "Untested" where the C# compiles or the pyRevit logic is tested); a "Why" section on cards 2, 4, 5 and 6; sources listed on cards 1 to 6; a pyRevit pattern for card 4 (warnings).
+- Audit of cards 1 to 14: status lines match TESTING.md; a "Why" section on cards 2, 4, 5 and 6; sources listed on cards 1 to 6; a pyRevit pattern for card 4 (warnings).
 - Safety check: `dockable-pane-not-at-startup`, `dockable-pane-random-id`, `dockable-pane-no-guard`; the pyRevit panel functions are known `forms` members.
 - Error decoder: 33 messages, adding "The symbol is not active", EditFamily with an open transaction, IFC export with no transaction, a docked panel registered twice and a docked panel asked for with no model open.
 
